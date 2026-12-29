@@ -81,7 +81,6 @@ Eden is built directly on top of **SillyTavern**:
 
 - **Upstream repository:** <https://github.com/SillyTavern/SillyTavern>
 - **Upstream documentation:** <https://docs.sillytavern.app/>
-- **Archived original README:** [`README.upstream.md`](README.upstream.md)
 
 The full upstream Git commit history, copyright notices, and `LICENSE` file have been preserved intact. All commits and contributors in the Git log up through upstream commit `591f1ebe6` are the work of the SillyTavern project and its contributors, not Eden.
 
