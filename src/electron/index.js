@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import yargs from 'yargs';
 import { serverEvents, EVENT_NAMES } from '../server-events.js';
+import { APP_NAME } from '../../public/scripts/branding.js';
 
 const cliArguments = yargs(process.argv)
     .usage('Usage: <your-start-script> [options]')
@@ -29,6 +30,8 @@ function createSillyTavernWindow() {
     new BrowserWindow({
         height: cliArguments.height,
         width: cliArguments.width,
+        title: APP_NAME,
+        icon: fileURLToPath(new URL('../../public/img/logo.png', import.meta.url)),
     }).loadURL(appUrl);
 }
 

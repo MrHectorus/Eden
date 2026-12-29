@@ -592,7 +592,7 @@
   "Text Shadow Width": "ขนาดของเงาอักษร",
   "Strength of the text shadows": "ความหนาของเงาอักษร",
   "Disables animations and transitions": "ปิดแอนิเมชั่นและการเปลี่ยนภาพ",
-  "Reduced Motion": "ลดการเคลื่อนไหว",
+  "Reduce motion": "ลดการเคลื่อนไหว",
   "removes blur from window backgrounds": "ลบความเบลอภาพพื้นหลัง",
   "No Blur Effect": "ไม่มีเอฟเฟกต์เบลอ",
   "Remove text shadow effect": "ลบเงาตัวอักษร",

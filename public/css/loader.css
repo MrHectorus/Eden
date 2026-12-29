@@ -9,10 +9,9 @@
     height: 100vh;
     width: 100dvw;
     height: 100dvh;
-    background-color: var(--SmartThemeBlurTintColor);
-    color: var(--SmartThemeBodyColor);
-    /*for some reason the full screen blur does not work on iOS*/
-    backdrop-filter: blur(30px);
+    display: grid;
+    place-items: center;
+    background: radial-gradient(ellipse at center, #1b3024 0%, #13251f 43%, #131715 85%);
     opacity: 1;
 }
 
@@ -54,35 +53,155 @@
     color: color-mix(in srgb, currentColor 40%, #e74c3c 60%);
 }
 
-/* Splash screen styles for branded loading */
+/* Startup artwork is available before the Eden extension and its theme settings load. */
 #loader.splash-screen {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4rem;
+    display: grid;
+    place-items: center;
     width: 100%;
     height: 100%;
-    transition: all var(--animation-duration-2x) ease-out;
+    transition: opacity var(--animation-duration-2x) ease-out, filter var(--animation-duration-2x) ease-out;
 }
 
 #loader.splash-screen #load-spinner {
     position: static;
-    top: unset;
-    left: unset;
 }
 
-.splash-logo {
-    /* max original px, or 50% on mobile */
-    width: min(150px, 50%);
-    height: auto;
-    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
-}
-
-.splash-message {
+dialog.popup:has(#loader.splash-screen) {
+    inset: 0;
+    width: 100%;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none;
+    min-width: 0;
+    min-height: 0;
     margin: 0;
-    font-size: 1.25rem;
+    padding: 0;
+}
+
+dialog.popup:has(#loader.splash-screen)::backdrop {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.popup:has(#loader.splash-screen) :is(.popup-body, .popup-content) {
+    max-height: none;
+    padding: 0;
+    margin: 0;
+}
+
+.eden-startup, #loader.splash-screen #load-spinner.eden-startup {
+    --eden-loader-gold: #d6b77d;
+    --eden-loader-jade: #7fbf9a;
+    --eden-loader-leaf: #b7d98e;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 24px;
+    width: auto;
+    height: auto;
+    color: #eef6e3;
+    font-family: 'Chivo', 'Noto Sans', system-ui, sans-serif;
+}
+
+/* CoreSpin Loader by @kumail_ali_r, adapted for Eden. */
+.eden-corespin {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 104px;
+    block-size: 104px;
+    isolation: isolate;
+}
+
+.eden-corespin::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -20px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(127 191 154 / 19%), transparent 68%);
+    animation: eden-corespin-breathe 3s ease-in-out infinite alternate;
+}
+
+.eden-corespin > span {
+    position: absolute;
+    border-radius: 50%;
+    animation: eden-corespin-turn 4s linear infinite;
+}
+
+.eden-corespin > .eden-corespin-dashes {
+    inset: 0;
+    border: 1px dashed rgb(183 217 142 / 36%);
+    animation-duration: 12s;
+}
+
+.eden-corespin > .eden-corespin-arc {
+    inset: 5px;
+    border: 2px solid transparent;
+    border-block-start-color: var(--eden-loader-gold);
+    filter: drop-shadow(0 0 4px rgb(214 183 125 / 48%));
+    animation-duration: 2s;
+}
+
+.eden-corespin > .eden-corespin-reverse {
+    inset: 13px;
+    border: 2px solid transparent;
+    border-block-end-color: var(--eden-loader-jade);
+    animation-duration: 3s;
+    animation-direction: reverse;
+}
+
+.eden-corespin > .eden-corespin-inner {
+    inset: 23px;
+    border: 1px solid transparent;
+    border-inline-start-color: var(--eden-loader-leaf);
+    animation-duration: 1.4s;
+    animation-timing-function: ease-in-out;
+}
+
+.eden-corespin > .eden-corespin-orbit {
+    inset: 0;
+}
+
+.eden-corespin-orbit::after {
+    content: '';
+    position: absolute;
+    inset-block-start: -2px;
+    inset-inline-start: calc(50% - 2px);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--eden-loader-gold);
+    box-shadow: 0 0 8px var(--eden-loader-gold);
+}
+
+.eden-corespin-logo {
+    width: 32px;
+    height: 32px;
+    filter: drop-shadow(0 0 7px rgb(214 183 125 / 33%));
+    animation: eden-corespin-breathe 2.6s ease-in-out infinite alternate;
+}
+
+.eden-startup .splash-message {
+    margin: 0;
+    font-size: 0.75rem;
     font-weight: 500;
-    opacity: 0.9;
-    letter-spacing: 0.02em;
+    color: var(--eden-loader-leaf);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+}
+
+@keyframes eden-corespin-turn {
+    to { transform: rotate(1turn); }
+}
+
+@keyframes eden-corespin-breathe {
+    from { opacity: .68; }
+    to { opacity: 1; }
+}
+
+body.reduced-motion .eden-corespin :is(span, img),
+body.reduced-motion .eden-corespin::before {
+    animation: none;
 }

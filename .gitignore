@@ -59,3 +59,17 @@ public/scripts/extensions/third-party
 yarn.lock
 *.code-workspace
 test-results/
+
+# API keys, secrets, chats, characters, and local backups
+.env.*
+cookie-secret.txt
+*.key
+*.pem
+chats/
+group chats/
+characters/
+User Avatars/
+sillytavern-customization/phase-one/*-review.png
+sillytavern-customization/README.md
+sillytavern-customization/phase-one/QA.md
+sillytavern-customization/phase-one-backup-before-official/

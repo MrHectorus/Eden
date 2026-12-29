@@ -2,19 +2,21 @@
 <html>
 
 <head>
-    <title>SillyTavern</title>
+    <title>Eden</title>
     <base href="/">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, viewport-fit=cover, initial-scale=1, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Eden">
     <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="Eden">
     <meta name="darkreader-lock">
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#333">
+    <meta name="theme-color" content="#13251f">
     <style>
         /* Put critical CSS here. The rest should go in stylesheets. */
         body {
-            background-color: rgb(36, 36, 37);
+            background-color: #13251f;
         }
     </style>
     <link rel="preload" as="style" href="style.css">
@@ -44,12 +46,24 @@
     <link rel="stylesheet" type="text/css" href="css/mobile-styles.css">
     <link rel="stylesheet" type="text/css" href="css/macros.css">
     <link rel="stylesheet" type="text/css" href="css/user.css">
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="icon" type="image/x-icon" href="favicon.ico?v=eden-apple">
     <!-- Scripts are loaded at the end of the body to improve page load speed -->
 </head>
 
 <body class="no-blur">
-    <div id="preloader"></div>
+    <div id="preloader">
+        <div id="eden-startup" class="eden-startup" role="status">
+            <div class="eden-corespin" aria-hidden="true">
+                <span class="eden-corespin-dashes"></span>
+                <span class="eden-corespin-arc"></span>
+                <span class="eden-corespin-reverse"></span>
+                <span class="eden-corespin-inner"></span>
+                <span class="eden-corespin-orbit"></span>
+                <img class="eden-corespin-logo" src="img/logo.png" width="32" height="32" alt="">
+            </div>
+            <p class="splash-message" data-i18n="Initializing…">Initializing…</p>
+        </div>
+    </div>
     <div id="bg1"></div>
     <div id="character_context_menu" class="hidden">
         <ul>
@@ -5037,6 +5051,10 @@
                 </div>
                 <div id="user-settings-block-content" class="flex-container spaceEvenly">
                     <div name="UserSettingsFirstColumn" id="UI-Theme-Block" class="flex-container flexFlowColumn wide100p flex1">
+                        <label for="reduced_motion" class="checkbox_label" title="Disables animations and transitions" data-i18n="[title]Disables animations and transitions">
+                            <input id="reduced_motion" type="checkbox" />
+                            <small data-i18n="Reduce motion">Reduce motion</small>
+                        </label>
                         <div id="UI-presets-block" class="flex-container flexFlowColumn">
                             <h4 class="title_restorable">
                                 <span data-i18n="UI Theme">UI Theme</span>
@@ -5199,10 +5217,6 @@
                             <div name="themeToggles">
                                 <!-- <h4 data-i18n="Theme Toggles">Theme Toggles</h4> -->
 
-                                <label for="reduced_motion" class="checkbox_label" title="Disable animations and transitions" data-i18n="[title]Disables animations and transitions">
-                                    <input id="reduced_motion" type="checkbox" />
-                                    <small data-i18n="Reduced Motion">Reduced Motion</small>
-                                </label>
                                 <label for="fast_ui_mode" class="checkbox_label" title="Remove blur from window backgrounds, for faster rendering." data-i18n="[title]removes blur from window backgrounds">
                                     <input id="fast_ui_mode" type="checkbox" />
                                     <small data-i18n="No Blur Effect">No Blur Effect</small>
@@ -7603,16 +7617,13 @@
 
         <div id="onboarding_template" class="template_element">
             <div class="onboarding">
-                <h3 data-i18n="Welcome to SillyTavern!">Welcome to SillyTavern!</h3>
+                <h3 data-i18n="Welcome to Eden">Welcome to Eden</h3>
                 <div id="onboarding-UI-language-block" class="flex-container alignItemsBaseline">
                     <span data-i18n="UI Language">Language:</span>
                     <select id="onboarding_ui_language_select" class="flex1 margin0">
                         <option value="en">English</option>
                     </select>
                 </div>
-                <b data-i18n="SillyTavern is aimed at advanced users.">
-                    SillyTavern is aimed at advanced users.
-                </b>
                 <ul class="justifyLeft marginTopBot5">
                     <li><span data-i18n="welcome_message_part_1">Read the</span> <a href="https://docs.sillytavern.app/" target="_blank" data-i18n="welcome_message_part_2">Official Documentation</a><span data-i18n="welcome_message_part_3">.</span></li>
                     <li><span data-i18n="welcome_message_part_4">Type</span> <code>/help</code> <span data-i18n="welcome_message_part_5">in chat for commands and macros.</span></li>

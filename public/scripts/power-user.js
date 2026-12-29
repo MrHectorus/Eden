@@ -330,6 +330,7 @@ export const power_user = {
     },
     restore_user_input: true,
     reduced_motion: false,
+    reduced_motion_explicit: false,
     compact_input_area: true,
     show_swipe_num_all_messages: false,
     auto_connect: false,
@@ -510,20 +511,10 @@ function switchMessageActions() {
 }
 
 function switchReducedMotion() {
-    const osReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (osReduced) {
-        power_user.reduced_motion = true;
-    }
     jQuery.fx.off = power_user.reduced_motion;
     const overrideDuration = power_user.reduced_motion ? 0 : ANIMATION_DURATION_DEFAULT;
     setAnimationDuration(overrideDuration);
     $('#reduced_motion').prop('checked', power_user.reduced_motion);
-    $('#reduced_motion').prop('disabled', osReduced);
-    $('#reduced_motion').closest('label').attr('title',
-        osReduced
-            ? t`Controlled by your operating system's reduced motion setting`
-            : t`Disable animations and transitions`,
-    );
     $('body').toggleClass('reduced-motion', power_user.reduced_motion);
 }
 
@@ -1413,13 +1404,6 @@ function applyTheme(name) {
             },
         },
         {
-            key: 'reduced_motion',
-            action: () => {
-                $('#reduced_motion').prop('checked', power_user.reduced_motion);
-                switchReducedMotion();
-            },
-        },
-        {
             key: 'compact_input_area',
             action: () => {
                 $('#compact_input_area').prop('checked', power_user.compact_input_area);
@@ -1591,6 +1575,10 @@ export async function loadPowerUserSettings(settings, data) {
         }
         Object.assign(power_user, settings.power_user);
     }
+
+    // Older versions could save the system setting as though it were a user choice.
+    power_user.reduced_motion_explicit = settings.power_user?.reduced_motion_explicit === true;
+    power_user.reduced_motion = power_user.reduced_motion_explicit && settings.power_user?.reduced_motion === true;
 
     if (power_user.stscript === undefined) {
         power_user.stscript = defaultStscript;
@@ -1801,7 +1789,6 @@ export async function loadPowerUserSettings(settings, data) {
     $('#bot-mes-blur-tint-color-picker').attr('color', power_user.bot_mes_blur_tint_color);
     $('#shadow-color-picker').attr('color', power_user.shadow_color);
     $('#border-color-picker').attr('color', power_user.border_color);
-    $('#reduced_motion').prop('checked', power_user.reduced_motion);
     $('#auto-connect-checkbox').prop('checked', power_user.auto_connect);
     $('#auto-load-chat-checkbox').prop('checked', power_user.auto_load_chat);
     $('#forbid_external_media').prop('checked', power_user.forbid_external_media);
@@ -4043,6 +4030,7 @@ jQuery(() => {
 
     $('#reduced_motion').on('input', function () {
         power_user.reduced_motion = !!$(this).prop('checked');
+        power_user.reduced_motion_explicit = true;
         switchReducedMotion();
         saveSettingsDebounced();
     });

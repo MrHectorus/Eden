@@ -11,6 +11,7 @@ import {
     lodash,
 } from './lib.js';
 
+import { APP_NAME } from './scripts/branding.js';
 import { humanizedDateTime, favsToHotswap, getMessageTimeStamp, dragElement, isMobile, initRossMods } from './scripts/RossAscends-mods.js';
 import { userStatsHandler, statMesProcess, initStats } from './scripts/stats.js';
 import {
@@ -445,7 +446,7 @@ let chatOpenCount = 0;
 let firstRun = false;
 export let settingsReady = false;
 let currentVersion = '0.0.0';
-export let displayVersion = 'SillyTavern';
+export let displayVersion = APP_NAME;
 
 let generation_started = new Date();
 /** @type {Character[]} */
@@ -529,7 +530,7 @@ async function getClientVersion() {
         const response = await fetch('/version');
         const data = await response.json();
         CLIENT_VERSION = data.agent;
-        displayVersion = `SillyTavern ${data.pkgVersion}`;
+        displayVersion = `${APP_NAME} ${data.pkgVersion}`;
         currentVersion = data.pkgVersion;
 
         if (data.gitRevision && data.gitBranch) {
@@ -732,19 +733,13 @@ async function firstLoadInit() {
     const initLoaderOverlay = loader.createOverlay();
     initLoaderOverlay.classList.add('splash-screen');
 
-    const splashLogo = document.createElement('img');
-    splashLogo.src = '/img/logo.png';
-    splashLogo.alt = 'SillyTavern';
-    splashLogo.className = 'splash-logo';
-    splashLogo.ariaLabel = t`SillyTavern Logo`;
-
-    const splashMessage = document.createElement('h2');
-    splashMessage.className = 'splash-message';
-    splashMessage.textContent = t`Initializing…`;
-    splashMessage.dataset.i18n = 'Initializing…';
-
-    initLoaderOverlay.prepend(splashLogo);
-    initLoaderOverlay.appendChild(splashMessage);
+    const startup = document.getElementById('eden-startup');
+    const spinner = initLoaderOverlay.querySelector('#load-spinner');
+    if (startup && spinner) {
+        // Move the preloader artwork into the startup overlay for the rest of initialization.
+        startup.id = spinner.id;
+        spinner.replaceWith(startup);
+    }
 
     const initLoaderHandle = loader.show({
         slug: 'app-init',
@@ -2787,7 +2782,8 @@ export function updateMessageElement(mes, { messageId = chat.length - 1, message
     });
 
     messageElement.find('.avatar img').attr('src', avatarImg);
-    messageElement.find('.ch_name .name_text').text(mes.name);
+    // Keep the stored system identity for existing chats and extensions.
+    messageElement.find('.ch_name .name_text').text(mes.name === systemUserName ? t`System` : mes.name);
     messageElement.find('.timestamp').text(timestamp).attr('title', `${mes.extra?.api ? mes.extra.api + ' - ' : ''}${mes.extra?.model ?? ''}`);
     messageElement.find('.mesIDDisplay').text(`#${messageId}`);
     tokenCount && messageElement.find('.tokenCounterDisplay').text(`${tokenCount}t`);
@@ -12582,7 +12578,7 @@ jQuery(async function () {
             }
 
             if (selected_group && format === 'json') {
-                toastr.warning(t`Only SillyTavern's own format is supported for group chat imports. Sorry!`);
+                toastr.warning(t`Import group chats in JSONL format.`);
                 continue;
             }
 

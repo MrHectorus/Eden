@@ -125,6 +125,8 @@
         "movingUIState": {},
         "movingUIPreset": "Default",
         "noShadows": true,
+        "reduced_motion": false,
+        "reduced_motion_explicit": false,
         "theme": "Dark Lite",
         "auto_swipe": false,
         "auto_swipe_minimum_length": 0,

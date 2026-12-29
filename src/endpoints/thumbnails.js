@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 import express from 'express';
 import sanitize from 'sanitize-filename';
@@ -20,6 +21,25 @@ export const ALLOWED_IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif'
 const thumbnailsEnabled = !!getConfigValue('thumbnails.enabled', true, 'boolean');
 const quality = Math.min(100, Math.max(1, parseInt(getConfigValue('thumbnails.quality', 95, 'number'))));
 const pngFormat = String(getConfigValue('thumbnails.format', 'jpg')).toLowerCase().trim() === 'png';
+const legacyAssistantPixels = '3f14cfd2ed93212715e2dcec37730c6f835270abb086360187187388d5c06cf0';
+
+/**
+ * Detects a generated assistant that still uses the previous stock artwork.
+ * @param {string} avatarPath Character card path
+ * @returns {Promise<boolean>} Whether the card uses the stock pixels
+ */
+async function usesLegacyAssistantArt(avatarPath) {
+    try {
+        const buffer = await fs.promises.readFile(avatarPath);
+        const { width, height, type } = sizeOf(buffer);
+        if (type !== 'png' || width !== 400 || height !== 600) return false;
+        const image = await Jimp.read(buffer);
+        return createHash('sha256').update(image.bitmap.data).digest('hex') === legacyAssistantPixels;
+    } catch {
+        // The normal thumbnail path handles missing and unreadable cards.
+        return false;
+    }
+}
 
 /**
  * @typedef {'bg' | 'avatar' | 'persona'} ThumbnailType
@@ -256,6 +276,11 @@ publicRouter.get('/', async function (request, response) {
 
         const file = sanitize(rawFile);
         if (file !== rawFile) return response.sendStatus(403);
+
+        if (type === 'avatar' && file === 'default_Assistant.png'
+            && await usesLegacyAssistantArt(path.join(request.user.directories.characters, file))) {
+            return response.redirect('/img/five.png');
+        }
 
         const serveOriginal = () => {
             const folder = getOriginalFolder(request.user.directories, type);

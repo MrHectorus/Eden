@@ -19,6 +19,7 @@ import bodyParser from 'body-parser';
 
 // local library imports
 import './fetch-patch.js';
+import { APP_NAME } from '../public/scripts/branding.js';
 import { serverDirectory } from './server-directory.js';
 
 import { serverEvents, EVENT_NAMES } from './server-events.js';
@@ -286,7 +287,7 @@ async function preSetupTasks() {
 
     // Print formatted header
     console.log();
-    console.log(`SillyTavern ${version.pkgVersion}`);
+    console.log(`${APP_NAME} ${version.pkgVersion}`);
     if (version.gitBranch && version.commitDate) {
         const date = new Date(version.commitDate);
         const localDate = date.toLocaleString('en-US', { timeZoneName: 'short' });
@@ -418,9 +419,9 @@ async function postSetupTasks(result) {
         setInterval(writeHeartbeat, intervalMs).unref();
     }
 
-    setWindowTitle('SillyTavern WebServer');
+    setWindowTitle(`${APP_NAME} Web Server`);
 
-    let logListen = 'SillyTavern is listening on';
+    let logListen = `${APP_NAME} is listening on`;
 
     if (result.useIPv6 && !result.v6Failed) {
         logListen += color.green(
@@ -434,7 +435,7 @@ async function postSetupTasks(result) {
         );
     }
 
-    const goToLog = `Go to: ${color.blue(browserLaunchUrl)} to open SillyTavern`;
+    const goToLog = `Go to: ${color.blue(browserLaunchUrl)} to open ${APP_NAME}`;
     const plainGoToLog = removeColorFormatting(goToLog);
 
     console.log(logListen);

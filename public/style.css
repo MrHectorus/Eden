@@ -254,6 +254,10 @@ table.responsiveTable {
     visibility: hidden !important;
 }
 
+body.reduced-motion :is(.fa-beat, .fa-beat-fade, .fa-bounce, .fa-fade, .fa-flip, .fa-pulse, .fa-shake, .fa-spin, .fa-spin-pulse) {
+    animation: none;
+}
+
 .animated {
     -webkit-animation-duration: var(--animation-duration, 3s) !important;
     animation-duration: var(--animation-duration, 3s) !important;

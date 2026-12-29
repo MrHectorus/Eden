@@ -586,7 +586,7 @@
     "Text Shadow Width": "عرض ظل النص",
     "Strength of the text shadows": "قوة ظلال النص",
     "Disables animations and transitions": "تعطيل الرسوم المتحركة والانتقالات",
-    "Reduced Motion": "تقليل الحركة",
+    "Reduce motion": "تقليل الحركة",
     "removes blur from window backgrounds": "إزالة الضبابية من خلفيات النوافذ لتسريع التقديم",
     "No Blur Effect": "عدم وجود تأثير ضبابية",
     "Remove text shadow effect": "إزالة تأثير الظل النصي",

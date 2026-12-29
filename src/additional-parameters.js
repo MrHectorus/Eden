@@ -148,7 +148,7 @@ export function getAdditionalHeaders(parameters) {
     for (const mapping of mappings) {
         for (const [name, value] of Object.entries(mapping)) {
             if (RESERVED_HEADERS.test(name)) {
-                console.warn(`Additional parameters: the header "${name}" is set by SillyTavern and was ignored.`);
+                console.warn(`Additional parameters: the server sets the header "${name}", so the override was ignored.`);
                 continue;
             }
             if (value === null || value === undefined || typeof value === 'object') {

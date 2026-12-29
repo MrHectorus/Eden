@@ -583,7 +583,7 @@
     "Text Shadow Width": "文字陰影寬度",
     "Strength of the text shadows": "文字陰影的強度",
     "Disables animations and transitions": "停用動畫和過渡效果",
-    "Reduced Motion": "停用動畫過渡效果",
+    "Reduce motion": "停用動畫過渡效果",
     "removes blur from window backgrounds": "從視窗背景中移除模糊效果，以加快算繪速度。",
     "No Blur Effect": "停用模糊效果",
     "Remove text shadow effect": "移除文字陰影效果。",

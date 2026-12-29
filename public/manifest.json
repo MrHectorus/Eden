@@ -1,10 +1,10 @@
 {
-    "name": "SillyTavern",
-    "short_name": "SillyTavern",
+    "name": "Eden",
+    "short_name": "Eden",
     "start_url": "/",
     "display": "standalone",
-    "theme_color": "#202124",
-    "background_color": "#202124",
+    "theme_color": "#13251f",
+    "background_color": "#13251f",
     "icons": [
         {
             "src": "img/apple-icon-57x57.png",

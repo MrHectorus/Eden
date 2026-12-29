@@ -9,6 +9,7 @@ import { RateLimiterMemory, RateLimiterRes } from 'rate-limiter-flexible';
 import { getAllUserHandles, toKey, getPasswordHash } from '../users.js';
 import { getConfigValue, safeReadFileSync } from '../util.js';
 import { getIpAddress, retryAfter } from '../express-common.js';
+import { APP_NAME } from '../../public/scripts/branding.js';
 
 const PER_USER_BASIC_AUTH = !!getConfigValue('perUserBasicAuth', false, 'boolean');
 const ENABLE_ACCOUNTS = !!getConfigValue('enableUserAccounts', false, 'boolean');
@@ -23,7 +24,7 @@ const basicAuthLimiter = new RateLimiterMemory({
 const basicAuthMiddleware = async function (request, response, callback) {
     const unauthorizedResponse = (res) => {
         const unauthorizedWebpage = safeReadFileSync(path.join(globalThis.DATA_ROOT, '_errors', 'unauthorized.html')) ?? '';
-        res.set('WWW-Authenticate', 'Basic realm="SillyTavern", charset="UTF-8"');
+        res.set('WWW-Authenticate', `Basic realm="${APP_NAME}", charset="UTF-8"`);
         return res.status(401).send(unauthorizedWebpage);
     };
 

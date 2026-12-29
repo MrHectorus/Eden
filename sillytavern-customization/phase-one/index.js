@@ -1,0 +1,1378 @@
+import {
+    doNavbarIconClick, getCurrentChatDetails, getCurrentChatId, selectCharacterById, newAssistantChat,
+    openCharacterChat, setActiveCharacter, setActiveGroup, saveSettingsDebounced, isChatSaving, closeCurrentChat,
+} from '/script.js';
+import { getGroupAvatar, openGroupById, openGroupChat } from '/scripts/group-chats.js';
+import { timestampToMoment } from '/scripts/utils.js';
+import { mountHome } from './home.js';
+import { THEMES, applyEdenTheme, getSavedThemeId, saveThemeId } from './themes.js';
+import { applyLocale, t, translate } from '/scripts/i18n.js';
+import { gsap } from './lib/gsap/index.js';
+
+const context = SillyTavern.getContext;
+const appName = 'Eden';
+// A fragment leaves upstream jQuery UI fragment-only tabs on the same origin and path.
+const layoutFragment = location.hash;
+const $ = (selector, root = document) => root.querySelector(selector);
+const icons = {
+    home: '<path d="m3 10 9-7 9 7v10H15v-7H9v7H3Z"/>',
+    worlds: '<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/>',
+    menu: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9 5v14m-3-10h.01m0 3h.01m0 3h.01"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>', back: '<path d="m14 6-6 6 6 6"/>', next: '<path d="m9 6 6 6-6 6"/>',
+    compose: '<path d="M13 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-7m-9 3 1-4 7-7 3 3-7 7-4 1Z"/>',
+    search: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
+    history: '<path d="M3 11a9 9 0 1 1 2.6 7.4M3 5v6h6m3-4v5l3 2"/>',
+    characters: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1m1-15a3 3 0 0 1 0 6m5 9v-1a5 5 0 0 0-4-4.9"/>',
+    persona: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="2.5"/><path d="M7 18v-.5c0-2 2-3.5 5-3.5s5 1.5 5 3.5v.5"/>',
+    book: '<path d="M12 6C9 4 6 4 3 5v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v13"/>',
+    media: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 4-4 3 3 4-5 5 6"/>',
+    model: '<path d="M4 7h16M4 12h16M4 17h16"/><path d="M8 5v4m8 1v4m-5 1v4"/>',
+    plug: '<path d="M9 3v5m6-5v5M7 8h10v2a5 5 0 0 1-5 5 5 5 0 0 1-5-5V8Zm5 7v6"/>',
+    type: '<path d="M5 7V5h14v2M12 5v14m-3 0h6"/>',
+    extensions: '<path d="M4 5h6a2 2 0 1 1 4 0h5v5a2 2 0 1 1 0 4v5h-5a2 2 0 1 0-4 0H4v-5a2 2 0 1 0 0-4V5Z"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="m9 3-1 3-3 1-2 3 2 2-1 4 3 2 3-1 2 4 3-1 1-3 3-1 2-3-2-2 1-4-3-2-3 1-2-3H9Z"/>',
+};
+const svg = (key) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${icons[key]}</svg>`;
+const tools = [
+    ['settings', 'Application settings', 'settings'], ['model', 'Model configuration', 'model'],
+    ['extensions', 'Extensions', 'extensions'], ['media', 'Media and backgrounds', 'media'],
+    ['characters', 'Character manager', 'characters'], ['personas', 'Personas', 'persona'],
+    ['lore', 'Lorebooks', 'book'], ['history', 'Conversation history', 'history'], ['classic', 'Original start page', 'home'],
+];
+const models = [['connections', 'API connections', 'plug'], ['response', 'Response settings', 'model'], ['format', 'Response formatting', 'type']];
+const media = [['backgrounds', 'Backgrounds', 'media'], ['gallery', 'Character gallery', 'characters'], ['attachments', 'Data Bank', 'book']];
+const optionalMedia = { gallery: '#show_gallery_wand_button', attachments: '#manageAttachments' };
+const native = {
+    characters: ['rightNavHolder', 'Characters'], personas: ['persona-management-button', 'Personas'],
+    lore: ['WI-SP-button', 'Lorebooks'], backgrounds: ['backgrounds-button', 'Backgrounds'],
+    connections: ['sys-settings-button', 'API connections'], response: ['ai-config-button', 'Response settings'],
+    format: ['advanced-formatting-button', 'Response formatting'], extensions: ['extensions-settings-button', 'Extensions'],
+    settings: ['user-settings-button', 'Application settings'],
+};
+const row = ([key, label, icon]) => `<button type="button" class="st-shell-row" data-route="${key}">${svg(icon)}<span data-i18n="${label}">${label}</span>${['model', 'media', 'tools'].includes(key) ? svg('next') : ''}</button>`;
+const iconButton = (id, icon, label) => `<button type="button" id="${id}" class="st-shell-icon" aria-label="${label}" title="${label}" data-i18n="[aria-label]${label};[title]${label}">${svg(icon)}</button>`;
+const storageKey = 'st-phase-one-shell-layout';
+const sidebarShortcut = '§';
+const isMotionReduced = () => context().powerUserSettings.reduced_motion;
+const size = matchMedia('(max-width: 760px), (max-width: 1024px) and (pointer: coarse)');
+const desktopDock = matchMedia('(min-width: 1100px)');
+const dockMaxScale = 1.15;
+const dockSnapScale = .8;
+const dockCollapseScale = .6;
+const dockKeyboardStep = 12;
+const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+function pairComposerAsterisk(event) {
+    if (event.defaultPrevented || !event.cancelable || event.isComposing || event.inputType !== 'insertText' || event.data !== '*') return;
+
+    const textarea = event.currentTarget;
+    const { selectionStart: start, selectionEnd: end, selectionDirection: direction, value } = textarea;
+    const backslashes = value.slice(0, start).match(/\\+$/)?.[0];
+    if (backslashes && backslashes.length % 2 === 1) return;
+
+    event.preventDefault();
+    const replacement = '*' + value.slice(start, end) + '*';
+    // Use a native edit to keep the textarea's undo history.
+    const inserted = document.execCommand('insertText', false, replacement);
+    if (!inserted) textarea.setRangeText(replacement, start, end, 'end');
+    textarea.setSelectionRange(start + 1, end + 1, direction);
+    if (!inserted) textarea.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function init() {
+    if (layoutFragment === '#st-shell-stock') return;
+    const stock = $('#top-settings-holder');
+    const chat = $('#sheld');
+    const targets = Object.fromEntries(Object.entries(native).map(([key, [id, label]]) => [key, {
+        toggle: $(`#${id} > .drawer-toggle`), panel: $(`#${id} > .drawer-content`), label,
+    }]));
+    if (!stock || !chat || Object.values(targets).some(x => !x.toggle || !x.panel) || $('#st-shell')) return;
+
+    const root = document.createElement('div');
+    root.id = 'st-shell';
+    root.innerHTML = applyLocale(`
+        <header class="st-shell-mobile" aria-label="Conversation controls">
+            ${iconButton('st-shell-mobile-menu', 'menu', 'Open navigation')}
+            ${iconButton('st-shell-native-back', 'back', 'Back to conversation')}
+            <div class="st-shell-mobile-title"><span id="st-shell-title">${appName}</span><small id="st-shell-subtitle"></small></div>
+            ${iconButton('st-shell-mobile-new', 'compose', 'New conversation')}
+        </header>
+        <div class="st-shell-desktop">
+            ${iconButton('st-shell-desktop-back', 'back', 'Back to conversation')}
+            <div class="st-shell-desktop-title">
+                <span id="st-shell-desktop-title"></span>
+            </div>
+            <div class="st-shell-desktop-actions">
+                <button type="button" class="st-shell-header-action" id="st-shell-temporary">
+                    <i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span data-i18n="Temporary Chat">Temporary Chat</span>
+                </button>
+                <div class="st-shell-theme-wrap">
+                    <button type="button" class="st-shell-header-action" id="st-shell-theme-trigger"
+                        aria-label="Select theme" title="Select theme" data-i18n="[aria-label]Select theme;[title]Select theme"
+                        aria-haspopup="menu" aria-expanded="false" aria-controls="st-shell-theme-menu">
+                        <i class="fa-solid fa-palette" aria-hidden="true"></i>
+                    </button>
+                    <div id="st-shell-theme-menu" class="st-shell-theme-menu" role="menu" aria-label="Theme" data-i18n="[aria-label]Theme" hidden></div>
+                </div>
+            </div>
+        </div>
+        <div class="st-shell-edge" aria-hidden="true"></div><div class="st-shell-backdrop" aria-hidden="true"></div>
+        <div id="st-shell-resize" role="separator" aria-orientation="vertical" aria-controls="st-shell-drawer"
+            aria-valuemin="0" aria-valuenow="0" tabindex="0" aria-label="Resize navigation sidebar" title="Resize navigation sidebar"
+            data-i18n="[aria-label]Resize navigation sidebar;[title]Resize navigation sidebar"></div>
+        <aside id="st-shell-drawer" role="navigation" aria-label="Application navigation" inert>
+            <div class="st-shell-drawer-head">
+                ${iconButton('st-shell-view-back', 'back', 'Back to navigation')}
+                <button type="button" class="st-shell-home st-shell-brand" id="st-shell-brand-home"
+                    title="Open home screen" data-i18n="[title]Open home screen">
+                    <span>${appName}</span>
+                    <img src="img/logo.svg" width="31" height="31" alt="">
+                </button>
+                <h2 id="st-shell-view-title" hidden></h2>
+                ${iconButton('st-shell-close', 'close', 'Close navigation')}
+            </div>
+            <nav data-view="main" class="eden-destinations">
+                ${row(['home', 'Home', 'home'])}
+                ${row(['worlds', 'Worlds', 'worlds'])}
+                <div class="eden-history-head">
+                    <span data-i18n="Conversations">Conversations</span>
+                    ${iconButton('eden-search', 'search', 'Search conversations')}
+                    ${iconButton('eden-new', 'compose', 'New conversation')}
+                </div>
+            </nav>
+            <div class="st-shell-scroller">
+                <section data-view="tools" hidden>
+                    ${tools.map(row).join('')}
+                    ${row(['temporary', 'Temporary Chat', 'compose'])}
+                    <div class="eden-layout"><label for="st-shell-layout" data-i18n="Layout on this device">Layout on this device</label><select id="st-shell-layout"><option value="auto" data-i18n="Automatic">Automatic</option><option value="mobile" data-i18n="Mobile">Mobile</option><option value="desktop" data-i18n="Desktop">Desktop</option></select></div>
+                </section>
+                <section data-view="model" hidden aria-label="Model configuration">${models.map(row).join('')}</section>
+                <section data-view="media" hidden aria-label="Media and backgrounds">${media.map(row).join('')}</section>
+                <section data-view="conversations" hidden aria-label="Saved conversations" data-i18n="[aria-label]Saved conversations">
+                    <form id="st-shell-search" role="search" hidden>${svg('search')}<input type="search" aria-label="Search saved conversations" placeholder="Search saved conversations" data-i18n="[aria-label]Search saved conversations;[placeholder]Search saved conversations" autocomplete="off" enterkeyhint="search" spellcheck="false"></form>
+                    <div class="st-shell-list" aria-label="Conversations"></div>
+                    <div class="st-shell-status" role="status" aria-live="polite"></div>
+                    <button class="st-shell-more" type="button" hidden></button>
+                    <button class="st-shell-manage" type="button" data-action="manage" data-i18n="Manage chat files">Manage chat files</button>
+                </section>
+            </div>
+            <footer class="st-shell-footer" data-view="main">${row(['tools', 'Settings', 'settings'])}</footer>
+        </aside>
+        <button type="button" id="st-shell-desktop-menu" class="st-shell-icon st-shell-nav-toggle"
+            aria-label="Toggle navigation sidebar" title="Toggle navigation sidebar">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                <g class="st-nav-chevrons">
+                    <path d="M11.5 7.5 7 12l4.5 4.5"/>
+                    <path d="M17 7.5 12.5 12l4.5 4.5"/>
+                </g>
+                <g class="st-nav-lines">
+                    <path d="M5 7.5h14"/>
+                    <path d="M5 12h10.5"/>
+                    <path d="M5 16.5h7"/>
+                </g>
+            </svg>
+        </button>`);
+    document.body.append(root);
+    const drawer = $('#st-shell-drawer', root);
+    const resizeHandle = $('#st-shell-resize', root);
+    const standardWidth = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--st-sidebar-standard-width'));
+    const maxWidth = standardWidth * dockMaxScale;
+    const snapWidth = standardWidth * dockSnapScale;
+    const collapseWidth = standardWidth * dockCollapseScale;
+    resizeHandle.setAttribute('aria-valuemax', String(Math.round(maxWidth)));
+    const conversation = $('#chat', chat);
+    const composerArea = $('#form_sheld', chat);
+    if (composerArea) {
+        $('#send_but', composerArea)?.classList.replace('fa-paper-plane', 'fa-arrow-up');
+        $('#send_textarea', composerArea)?.addEventListener('beforeinput', pairComposerAsterisk);
+        let composerHeight = -1;
+        const composerResize = new ResizeObserver(() => {
+            const height = composerArea.offsetHeight;
+            if (height === composerHeight) return;
+            composerHeight = height;
+            const atBottom = conversation.scrollHeight - conversation.clientHeight - conversation.scrollTop <= 2;
+            chat.style.setProperty('--st-composer-clearance', height ? `calc(${height}px + var(--st-composer-bottom))` : '0px');
+            if (atBottom && !document.body.matches('.movingUI, .waifuMode') && context().powerUserSettings.auto_scroll_chat_to_bottom) {
+                conversation.scrollTo({ top: conversation.scrollHeight, behavior: 'instant' });
+            }
+        });
+        chat.classList.add('st-floating-composer');
+        composerResize.observe(composerArea, { box: 'border-box' });
+    }
+    const triggers = [$('#st-shell-mobile-menu', root), $('#st-shell-desktop-menu', root)];
+    const brandHome = $('#st-shell-brand-home', root);
+    const viewTitle = $('#st-shell-view-title', root);
+    const layouts = $('#st-shell-layout', root);
+    const scroller = $('.st-shell-scroller', root);
+    const backdrop = $('.st-shell-backdrop', root);
+    const edge = $('.st-shell-edge', root);
+    const form = $('#st-shell-search', root);
+    const input = $('input', form);
+    const list = $('.st-shell-list', root);
+    const status = $('.st-shell-status', root);
+    const more = $('.st-shell-more', root);
+    const viewBack = $('#st-shell-view-back', root);
+    const closeButton = $('#st-shell-close', root);
+    const mobileBar = $('.st-shell-mobile', root);
+    const desktopBar = $('.st-shell-desktop', root);
+    const drawerHead = $('.st-shell-drawer-head', root);
+    const drawerContent = [drawerHead, $('.eden-destinations', root), scroller, $('.st-shell-footer', root)];
+    $('#eden-search', root).dataset.route = 'search';
+    $('#eden-new', root).dataset.route = 'new';
+    const desktopMenuBtn = triggers[1];
+    const desktopBackBtn = $('#st-shell-desktop-back', root);
+    const desktopActions = $('.st-shell-desktop-actions', root);
+    const themeWrap = $('.st-shell-theme-wrap', root);
+    const themeTrigger = $('#st-shell-theme-trigger', root);
+    const themeMenu = $('#st-shell-theme-menu', root);
+    const navChevrons = [...desktopMenuBtn.querySelectorAll('.st-nav-chevrons path')];
+    const navLines = [...desktopMenuBtn.querySelectorAll('.st-nav-lines path')];
+    const desktopTitleSlot = $('.st-shell-desktop-title', root);
+    const desktopTitle = $('#st-shell-desktop-title', root);
+    const introNameSelector = ':scope > .mes[mesid="0"][is_user="false"][is_system="false"]:not([type="assistant_message"]) .name_text';
+    let mode, open = false, view = 'main', previousFocus, sidebarTl = null, navToggleVisualOpen = null;
+    let activeThemeId = getSavedThemeId(context), themeMenuOpen = false;
+    const dockState = { width: 0, drawerWidth: standardWidth, padStart: 58, contentOpacity: 0 };
+    let entries = [], pageSize = 30, searchTimer, request, requestKey = 0;
+    let drag, viewportFrame = 0, titleScrollFrame = 0, clickBlockedUntil = 0, nativeNavigation = 0;
+    let openingChat = false;
+    const library = mountHome(root, { activate, goHome, openCharacter });
+    let dockWidth = standardWidth, dockDrag;
+    try { layouts.value = localStorage.getItem(storageKey) || 'auto'; } catch { layouts.value = 'auto'; }
+    if (!layouts.value) layouts.value = 'auto';
+    for (const button of triggers) {
+        button.setAttribute('aria-controls', drawer.id);
+        button.setAttribute('aria-keyshortcuts', sidebarShortcut);
+    }
+    triggers[1].title = t`Toggle navigation sidebar (${sidebarShortcut})`;
+
+    function pulse(ms = 9) {
+        if (!isMotionReduced() && mode === 'mobile' && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms);
+    }
+
+    function applyDockFrame(visibleW, contentOpacity, padStart, drawerW = dockState.drawerWidth || dockWidth || standardWidth) {
+        const clampedVisible = Math.max(0, visibleW);
+        const realDrawerW = Math.max(standardWidth * dockCollapseScale, drawerW);
+        const drawerX = Math.min(0, clampedVisible - realDrawerW);
+        dockState.width = clampedVisible;
+        dockState.drawerWidth = realDrawerW;
+        dockState.contentOpacity = contentOpacity;
+        dockState.padStart = padStart;
+        document.body.style.setProperty('--st-dock-width', `${clampedVisible}px`);
+        document.body.style.setProperty('--st-sidebar-width', `${clampedVisible}px`);
+        root.style.setProperty('--st-drawer-width', `${realDrawerW}px`);
+        root.style.setProperty('--st-drawer-x', `${drawerX}px`);
+        root.style.setProperty('--st-desktop-bar-pad-start', `${padStart}px`);
+        for (const el of drawerContent) el.style.opacity = String(contentOpacity);
+        resizeHandle.setAttribute('aria-valuenow', String(Math.round(clampedVisible)));
+    }
+
+    function computeNavToggleCoords(isOpen, widthOverride = null) {
+        const btnSize = desktopMenuBtn.offsetWidth || 38;
+        if (isOpen) {
+            const w = widthOverride !== null ? widthOverride : (root.hasAttribute('data-docked') ? (dockWidth || standardWidth) : (drawer.offsetWidth || standardWidth));
+            const rightPad = root.hasAttribute('data-docked') ? Math.min(14, w / 8) : 16;
+            const headH = drawerHead.offsetHeight || 65;
+            return {
+                x: Math.max(12, Math.round(w - rightPad - btnSize)),
+                y: Math.round((headH - btnSize) / 2),
+            };
+        }
+        const barEl = desktopBar.offsetHeight ? desktopBar : $('#top-bar');
+        const barRect = barEl ? barEl.getBoundingClientRect() : { top: 5, height: 66 };
+        const barTop = barRect.height ? barRect.top : 5;
+        const barH = barRect.height || 66;
+        return {
+            x: 12,
+            y: Math.max(5, Math.round(barTop + (barH - btnSize) / 2)),
+        };
+    }
+
+    function computeTitleLayout(targetOpen, targetW, targetPadStart) {
+        const backVisible = desktopBackBtn.getClientRects().length > 0;
+        const backOffset = backVisible ? desktopBackBtn.offsetWidth + 8 : 0;
+        const actionsW = desktopActions.offsetWidth ? desktopActions.offsetWidth + 8 : 0;
+        const viewW = window.innerWidth;
+        const barW = Math.max(0, viewW - targetW);
+        const slotLeft = targetW + targetPadStart + backOffset + 8;
+        const slotRight = Math.max(slotLeft, viewW - 24 - actionsW - 8);
+        const slotW = Math.max(0, slotRight - slotLeft);
+        const titleW = Math.min(desktopTitle.scrollWidth, slotW);
+        let targetScreenX = slotLeft;
+        if (!targetOpen && titleW > 0 && slotW > 0) {
+            const desiredLeft = targetW + (barW - titleW) / 2;
+            targetScreenX = Math.max(slotLeft, Math.min(slotRight - titleW, desiredLeft));
+        }
+        return { slotLeft, targetScreenX, backOffset };
+    }
+
+    function setNavIconsImmediate(showOpen) {
+        gsap.set(navChevrons, { opacity: showOpen ? 1 : 0, x: 0, scale: showOpen ? 1 : 0.72, svgOrigin: '12 12' });
+        gsap.set(navLines, { opacity: showOpen ? 0 : 1, x: 0, scaleX: showOpen ? 0 : 1, svgOrigin: '12 12' });
+    }
+
+    function syncDesktopTitlePosition() {
+        if (mode !== 'desktop' || !desktopTitle.textContent) {
+            desktopTitle.style.setProperty('--st-title-shift', '0px');
+            return;
+        }
+        const docked = root.hasAttribute('data-docked');
+        const w = docked ? dockState.width : 0;
+        const { slotLeft, targetScreenX } = computeTitleLayout(open, w, dockState.padStart);
+        desktopTitle.style.setProperty('--st-title-shift', `${Math.max(0, targetScreenX - slotLeft)}px`);
+    }
+
+    function syncDesktopSidebar({ animate = true, targetWidth = null } = {}) {
+        if (mode !== 'desktop') return;
+        const docked = root.hasAttribute('data-docked');
+        const toOpen = open;
+        const toW = docked ? (toOpen ? (targetWidth ?? dockWidth) : 0) : 0;
+        const toPad = toOpen ? 16 : 58;
+        const toOp = toOpen ? 1 : 0;
+        const { x: toBtnX, y: toBtnY } = computeNavToggleCoords(toOpen, docked ? toW : null);
+        const label = toOpen ? t`Close navigation (${sidebarShortcut})` : t`Open navigation (${sidebarShortcut})`;
+        desktopMenuBtn.setAttribute('aria-label', label);
+        desktopMenuBtn.title = label;
+
+        const hasTitle = Boolean(desktopTitle.textContent && desktopTitleSlot.clientWidth);
+        const fromTitleScreenX = hasTitle ? desktopTitle.getBoundingClientRect().left : 0;
+        const { slotLeft: toSlotLeft, targetScreenX: toTitleScreenX, backOffset } = computeTitleLayout(toOpen, toW, toPad);
+
+        sidebarTl?.kill();
+        sidebarTl = null;
+
+        const toDrawerW = toOpen ? (targetWidth ?? dockWidth) : (dockWidth || standardWidth);
+        if (!animate || isMotionReduced() || navToggleVisualOpen === null) {
+            root.removeAttribute('data-animating');
+            applyDockFrame(toW, toOp, toPad, toDrawerW);
+            if (!docked) {
+                for (const el of drawerContent) el.style.opacity = '1';
+            }
+            gsap.set(desktopMenuBtn, { x: toBtnX, y: toBtnY });
+            setNavIconsImmediate(toOpen);
+            desktopTitle.style.setProperty('--st-title-shift', `${hasTitle ? Math.max(0, toTitleScreenX - toSlotLeft) : 0}px`);
+            navToggleVisualOpen = toOpen;
+            return;
+        }
+
+        const stateChanged = navToggleVisualOpen !== toOpen;
+        navToggleVisualOpen = toOpen;
+        root.setAttribute('data-animating', '');
+
+        const duration = 0.25;
+        const ease = 'power2.inOut';
+        const fromDrawerW = dockState.drawerWidth || toDrawerW;
+        const proxy = {
+            w: dockState.width,
+            drawerW: fromDrawerW,
+            pad: dockState.padStart,
+            tx: fromTitleScreenX,
+        };
+
+        const tl = gsap.timeline({
+            defaults: { overwrite: 'auto' },
+            onComplete: () => {
+                if (sidebarTl !== tl) return;
+                sidebarTl = null;
+                root.removeAttribute('data-animating');
+                applyDockFrame(toW, docked ? toOp : 1, toPad, toDrawerW);
+                syncDesktopTitlePosition();
+                scheduleTitleScroll();
+            },
+        });
+        sidebarTl = tl;
+
+        // 1. Coordinated sidebar translateX travel across its full width, chat/top-bar offset, and title glide.
+        tl.to(proxy, {
+            w: toW,
+            drawerW: toDrawerW,
+            pad: toPad,
+            tx: toTitleScreenX,
+            duration,
+            ease,
+            onUpdate: () => {
+                const visibleW = Math.max(0, proxy.w);
+                const drawerX = Math.min(0, visibleW - proxy.drawerW);
+                dockState.width = visibleW;
+                dockState.drawerWidth = proxy.drawerW;
+                dockState.padStart = proxy.pad;
+                document.body.style.setProperty('--st-dock-width', `${visibleW}px`);
+                document.body.style.setProperty('--st-sidebar-width', `${visibleW}px`);
+                root.style.setProperty('--st-drawer-width', `${proxy.drawerW}px`);
+                root.style.setProperty('--st-drawer-x', `${drawerX}px`);
+                root.style.setProperty('--st-desktop-bar-pad-start', `${proxy.pad}px`);
+                resizeHandle.setAttribute('aria-valuenow', String(Math.round(visibleW)));
+                if (hasTitle) {
+                    const liveSlotLeft = visibleW + proxy.pad + backOffset + 8;
+                    desktopTitle.style.setProperty('--st-title-shift', `${proxy.tx - liveSlotLeft}px`);
+                }
+            },
+        }, 0);
+
+        // 2. Menu content opacity stays readable across the full 700ms travel.
+        if (docked) {
+            tl.to(drawerContent, {
+                opacity: toOpen ? 1 : 0.15,
+                duration,
+                ease,
+                onUpdate: () => { dockState.contentOpacity = parseFloat(drawerHead.style.opacity) || 0; },
+            }, 0);
+        } else {
+            for (const el of drawerContent) el.style.opacity = '1';
+        }
+
+        // 3. Single animated navigation control position + SVG icon morph across the 700ms travel.
+        tl.to(desktopMenuBtn, { x: toBtnX, y: toBtnY, duration, ease }, 0);
+        if (stateChanged) {
+            if (toOpen) {
+                tl.to(navLines, {
+                    scaleX: 0, x: 0, opacity: 0, duration: 0.09, stagger: 0.015, ease: 'power2.in', svgOrigin: '12 12',
+                }, 0.01);
+                tl.fromTo(navChevrons,
+                    { opacity: 0, x: 0, scale: 0.72, svgOrigin: '12 12' },
+                    { opacity: 1, x: 0, scale: 1, duration: 0.14, stagger: 0.015, ease: 'power2.out', svgOrigin: '12 12' },
+                    0.08,
+                );
+            } else {
+                tl.to(navChevrons, {
+                    x: 0, opacity: 0, scale: 0.72, duration: 0.09, stagger: 0.015, ease: 'power2.in', svgOrigin: '12 12',
+                }, 0.01);
+                tl.fromTo(navLines,
+                    { opacity: 0, scaleX: 0, x: 0, svgOrigin: '12 12' },
+                    { opacity: 1, scaleX: 1, x: 0, duration: 0.14, stagger: 0.015, ease: 'power2.out', svgOrigin: '12 12' },
+                    0.08,
+                );
+            }
+        }
+    }
+
+    function syncIntroTitleVisibility() {
+        if (root.hasAttribute('data-native-panel')) {
+            root.removeAttribute('data-title-hidden');
+            return;
+        }
+        const introName = conversation.querySelector(introNameSelector);
+        if (!introName || !introName.getClientRects().length) {
+            root.removeAttribute('data-title-hidden');
+            return;
+        }
+        const headerEl = mode === 'mobile' ? mobileBar : desktopBar;
+        const headerBottom = headerEl ? headerEl.getBoundingClientRect().bottom : 0;
+        root.toggleAttribute('data-title-hidden', introName.getBoundingClientRect().bottom > headerBottom);
+    }
+
+    function scheduleTitleScroll() {
+        if (titleScrollFrame) return;
+        titleScrollFrame = requestAnimationFrame(() => {
+            titleScrollFrame = 0;
+            syncIntroTitleVisibility();
+        });
+    }
+
+    function updateHeader() {
+        const panel = Object.values(targets).findLast(x => x.panel.classList.contains('openDrawer'));
+        if (root.hasAttribute('data-native-panel') && !panel && library.active()) library.refresh();
+        root.toggleAttribute('data-native-panel', Boolean(panel));
+        const details = getCurrentChatDetails();
+        const pageTitle = library.active() ? library.title() : '';
+        $('#st-shell-title', root).textContent = panel?.label || pageTitle || details.characterName || appName;
+        $('#st-shell-subtitle', root).textContent = !panel && details.sessionName && details.characterName ? t`Conversation` : '';
+        desktopTitle.textContent = pageTitle || details.characterName || '';
+        triggers[0].setAttribute('aria-label', panel ? 'Open navigation from ' + panel.label : 'Open navigation');
+        syncIntroTitleVisibility();
+        if (!sidebarTl) syncDesktopTitlePosition();
+        scheduleTitleScroll();
+    }
+
+    function renderThemeMenu() {
+        const fragment = document.createDocumentFragment();
+        const heading = document.createElement('div');
+        heading.className = 'st-shell-theme-heading';
+        heading.setAttribute('role', 'presentation');
+        heading.textContent = t`Theme`;
+        fragment.append(heading);
+        for (const theme of THEMES) {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'st-shell-theme-option';
+            option.setAttribute('role', 'menuitemradio');
+            option.dataset.themeId = theme.id;
+            option.setAttribute('aria-checked', String(theme.id === activeThemeId));
+
+            const swatch = document.createElement('span');
+            swatch.className = 'st-shell-theme-swatch';
+            swatch.setAttribute('aria-hidden', 'true');
+            swatch.textContent = 'Aa';
+            if (theme.preview?.bg) swatch.style.setProperty('--st-swatch-bg', theme.preview.bg);
+            if (theme.preview?.surface) swatch.style.setProperty('--st-swatch-surface', theme.preview.surface);
+            if (theme.preview?.accent) swatch.style.setProperty('--st-swatch-accent', theme.preview.accent);
+            if (theme.preview?.highlight) swatch.style.setProperty('--st-swatch-highlight', theme.preview.highlight);
+            if (theme.preview?.text) swatch.style.setProperty('--st-swatch-text', theme.preview.text);
+            if (theme.preview?.border) swatch.style.setProperty('--st-swatch-border', theme.preview.border);
+            if (theme.preview?.fontWeight) swatch.style.setProperty('--st-swatch-weight', theme.preview.fontWeight);
+            if (theme.fonts?.display || theme.fonts?.body) {
+                swatch.style.setProperty('--st-swatch-font', theme.fonts.display || theme.fonts.body);
+            }
+
+            const label = document.createElement('span');
+            label.className = 'st-shell-theme-label';
+            label.textContent = translate(theme.name);
+
+            const check = document.createElement('i');
+            check.className = 'fa-solid fa-check st-shell-theme-check';
+            check.setAttribute('aria-hidden', 'true');
+
+            option.append(swatch, label, check);
+            fragment.append(option);
+        }
+        themeMenu.replaceChildren(fragment);
+    }
+
+    function setThemeMenuOpen(next, { focus = false } = {}) {
+        const value = Boolean(next);
+        if (value === themeMenuOpen) return;
+        themeMenuOpen = value;
+        themeMenu.hidden = !themeMenuOpen;
+        themeTrigger.setAttribute('aria-expanded', String(themeMenuOpen));
+        if (themeMenuOpen) {
+            if (focus) {
+                const current = themeMenu.querySelector('[aria-checked="true"]') || themeMenu.querySelector('.st-shell-theme-option');
+                current?.focus({ preventScroll: true });
+            }
+        } else if (focus) {
+            themeTrigger.focus({ preventScroll: true });
+        }
+    }
+
+    function selectTheme(id, { persist = true } = {}) {
+        const applied = applyEdenTheme(id, {
+            onFontsReady: () => { if (!sidebarTl) syncDesktopTitlePosition(); },
+        });
+        activeThemeId = applied.id;
+        if (persist) saveThemeId(context, saveSettingsDebounced, applied.id);
+        for (const option of themeMenu.querySelectorAll('.st-shell-theme-option')) {
+            option.setAttribute('aria-checked', String(option.dataset.themeId === activeThemeId));
+        }
+    }
+
+    function applyLayout() {
+        const next = layouts.value === 'auto' ? (size.matches ? 'mobile' : 'desktop') : layouts.value;
+        if (next === mode) return;
+        setThemeMenuOpen(false);
+        finishDockResize();
+        if (open || drag) { finishDrag(true); setOpen(false, false); }
+        sidebarTl?.kill();
+        sidebarTl = null;
+        root.removeAttribute('data-animating');
+        mode = next;
+        document.body.dataset.stShell = mode;
+        root.dataset.layout = mode;
+        syncModal();
+        if (mode === 'mobile') {
+            for (const el of drawerContent) el.style.removeProperty('opacity');
+        }
+        if (root.hasAttribute('data-docked')) setOpen(true, false, { animate: false });
+        updateHeader();
+        if (mode === 'desktop') syncDesktopSidebar({ animate: false });
+        scheduleViewport();
+    }
+
+    function scheduleViewport() {
+        if (viewportFrame) return;
+        viewportFrame = requestAnimationFrame(() => {
+            viewportFrame = 0;
+            const vv = window.visualViewport;
+            const active = document.activeElement;
+            const editing = active?.matches('textarea, input:not([type=button]):not([type=checkbox]):not([type=range]), [contenteditable=true]');
+            const keyboard = mode === 'mobile' && vv && editing && Math.abs(vv.scale - 1) < .02 && document.documentElement.clientHeight - vv.height > 100;
+            document.body.style.setProperty('--st-shell-viewport', keyboard ? `${Math.round(vv.height)}px` : '100dvh');
+            document.body.style.setProperty('--st-shell-offset', keyboard ? `${Math.round(vv.offsetTop)}px` : '0px');
+            root.toggleAttribute('data-keyboard', Boolean(keyboard));
+            document.body.toggleAttribute('data-st-shell-keyboard', Boolean(keyboard));
+        });
+    }
+
+    function canDock() {
+        return mode === 'desktop' && desktopDock.matches && !document.body.matches('.movingUI, .waifuMode');
+    }
+
+    function syncModal() {
+        const docked = canDock();
+        const modal = open && (mode === 'mobile' || !docked);
+        root.toggleAttribute('data-docked', docked);
+        root.toggleAttribute('data-modal', modal);
+        if (modal) {
+            drawer.setAttribute('role', 'dialog');
+            drawer.setAttribute('aria-modal', 'true');
+        } else {
+            drawer.setAttribute('role', 'navigation');
+            drawer.removeAttribute('aria-modal');
+        }
+        for (const node of [stock, chat, library.element, $('.st-shell-mobile', root), $('.st-shell-desktop', root)]) {
+            if (modal && !node.inert) { node.inert = true; node.dataset.stShellInert = ''; }
+            if (!modal && node.hasAttribute('data-st-shell-inert')) { node.inert = false; delete node.dataset.stShellInert; }
+        }
+    }
+
+    function updateDocking() {
+        if (mode !== 'desktop') return;
+        const wasDocked = root.hasAttribute('data-docked');
+        const docked = canDock();
+        if (wasDocked && !docked) {
+            finishDockResize();
+            if (open) setOpen(false, drawer.contains(document.activeElement), { animate: false });
+        }
+        syncModal();
+        if (!sidebarTl || wasDocked !== docked || isMotionReduced()) syncDesktopSidebar({ animate: false });
+    }
+
+    function setOpen(value, focus = true, { animate = true, targetWidth = null } = {}) {
+        const resizing = root.hasAttribute('data-resizing');
+        if (value === open) {
+            const targetOp = value ? 1 : 0;
+            if (!resizing && mode === 'desktop' && targetWidth !== null && (Math.abs(targetWidth - dockState.width) > 0.5 || Math.abs(dockState.contentOpacity - targetOp) > 0.05)) {
+                syncDesktopSidebar({ animate, targetWidth });
+            }
+            return;
+        }
+        open = value;
+        root.toggleAttribute('data-open', open);
+        drawer.inert = !open;
+        for (const button of triggers) button.setAttribute('aria-expanded', String(open));
+        if (open) {
+            setThemeMenuOpen(false);
+            previousFocus = document.activeElement;
+            showView('main');
+            syncModal();
+            if (focus) (mode === 'mobile' ? closeButton : $('[data-route=home]', drawer)).focus({ preventScroll: true });
+        } else {
+            cancelSearch();
+            syncModal();
+            if (focus) {
+                const target = previousFocus instanceof HTMLElement && previousFocus.closest('.st-shell-mobile, .st-shell-desktop') ? previousFocus : triggers[Number(mode === 'desktop')];
+                setTimeout(() => target.focus({ preventScroll: true }), 0);
+            } else if (document.activeElement?.closest('#st-shell-drawer')) document.activeElement.blur();
+        }
+        if (!resizing && mode === 'desktop') {
+            syncDesktopSidebar({ animate, targetWidth });
+        }
+    }
+
+    function cancelSearch() {
+        clearTimeout(searchTimer);
+        request?.abort();
+        requestKey++;
+    }
+
+    function clearConversationResults() {
+        list.replaceChildren();
+        entries = [];
+        more.hidden = true;
+        list.removeAttribute('aria-busy');
+        status.textContent = '';
+    }
+
+    function showView(next) {
+        cancelSearch();
+        view = next;
+        const conversations = ['main', 'search', 'history'].includes(view);
+        for (const node of drawer.querySelectorAll('[data-view]')) node.hidden = node.dataset.view === 'conversations' ? !conversations : node.dataset.view !== view;
+        $('.st-shell-manage', drawer).hidden = view === 'main';
+        viewBack.hidden = view === 'main';
+        brandHome.hidden = view !== 'main';
+        viewTitle.hidden = view === 'main';
+        if (view === 'media') for (const [route, selector] of Object.entries(optionalMedia)) $(`[data-route=${route}]`, drawer).hidden = !$(selector);
+        if (view === 'tools') $('[data-route=temporary]', drawer).hidden = !conversation.querySelector(':scope > .welcomePanel');
+        viewTitle.textContent = { main: '', tools: t`Settings`, model: t`Model configuration`, media: t`Media and backgrounds`, history: t`Conversation history`, search: t`Search conversations` }[view];
+        scroller.scrollTop = 0;
+        if (conversations) {
+            form.hidden = view !== 'search';
+            input.value = '';
+            pageSize = 30;
+            if (view === 'search') input.focus({ preventScroll: true });
+            if (open) void loadConversations();
+        }
+    }
+
+    async function loadConversations(keepRows = false) {
+        cancelSearch();
+        const key = requestKey;
+        const query = view === 'search' ? input.value.trim() : '';
+        if (!keepRows) clearConversationResults();
+        more.hidden = true;
+        status.textContent = keepRows ? '' : t`Loading conversations…`;
+        list.setAttribute('aria-busy', 'true');
+        request = new AbortController();
+        try {
+            const r = await fetch(query ? '/api/chats/search' : '/api/chats/recent', {
+                method: 'POST', headers: context().getRequestHeaders(),
+                body: JSON.stringify({ ...(query ? { all: true, query } : {}), max: pageSize + 1 }),
+                signal: request.signal,
+            });
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            const data = await r.json();
+            if (key !== requestKey) return false;
+            entries = data.slice(0, pageSize).sort((a, b) => (timestampToMoment(b.last_mes).valueOf() || 0) - (timestampToMoment(a.last_mes).valueOf() || 0));
+            const ctx = context();
+            const characters = new Map(ctx.characters.map(c => [c.avatar, c]));
+            const groups = new Map(ctx.groups.map(g => [String(g.id), g]));
+            const today = timestampToMoment(new Date().setHours(0, 0, 0, 0));
+            const rows = document.createDocumentFragment();
+            let lastDay;
+            for (const [i, entry] of entries.entries()) {
+                const entity = entry.group ? groups.get(String(entry.group)) : characters.get(entry.avatar);
+                const date = timestampToMoment(entry.last_mes);
+                const days = today.diff(date.clone().startOf('day'), 'days');
+                const day = !date.isValid() ? t`Undated` : days === 0 ? t`Today` : days === 1 ? t`Yesterday` : date.format(today.year() === date.year() ? 'MMM D' : 'LL');
+                if (day !== lastDay) {
+                    const heading = document.createElement('h3');
+                    heading.textContent = day;
+                    rows.append(heading);
+                    lastDay = day;
+                }
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.chatIndex = String(i);
+                button.className = 'st-shell-result';
+                const avatar = entry.group && entity ? getGroupAvatar(entity)[0] : document.createElement('img');
+                if (avatar instanceof HTMLImageElement) {
+                    avatar.src = entity?.avatar ? ctx.getThumbnailUrl('avatar', entity.avatar) : 'img/logo.svg';
+                    avatar.alt = '';
+                    avatar.loading = 'lazy';
+                }
+                avatar.classList.add('eden-chat-avatar');
+                const filename = String(entry.file_name || '').replace(/\.jsonl$/i, '');
+                button.title = filename;
+                if (entity && filename === getCurrentChatId() && (entry.group ? String(entry.group) === String(ctx.groupId) : entity === ctx.characters[ctx.characterId])) {
+                    button.setAttribute('aria-current', 'page');
+                }
+                const title = document.createElement('strong');
+                title.textContent = entity?.name || filename || t`Conversation`;
+                const sub = document.createElement('span');
+                const preview = entry.match_message || entry.preview_message || entry.mes;
+                const showPreview = query || entry.group || filename.startsWith(entity?.name + ' - ');
+                sub.textContent = (showPreview && preview) || filename || t`No messages yet`;
+                button.append(avatar, title, sub);
+                rows.append(button);
+            }
+            list.replaceChildren(rows);
+            status.textContent = entries.length ? '' : query ? t`No matching conversations.` : t`No saved conversations yet.`;
+            more.textContent = t`Show more conversations`;
+            more.dataset.action = 'more';
+            more.hidden = data.length <= pageSize;
+            return true;
+        } catch (error) {
+            if (key !== requestKey || error.name === 'AbortError') return false;
+            status.textContent = t`Could not load conversations.`;
+            more.textContent = t`Try again`;
+            more.dataset.action = 'retry';
+            more.hidden = false;
+            return true;
+        } finally {
+            if (key === requestKey) list.removeAttribute('aria-busy');
+        }
+    }
+
+    async function openConversation(entry) {
+        if (!entry || openingChat) return;
+        const ctx = context();
+        if (ctx.isGenerating() || isChatSaving) { status.textContent = t`Wait for the current response or save to finish.`; return; }
+        const filename = String(entry.file_name || '').replace(/\.jsonl$/i, '');
+        if (!filename) return;
+        openingChat = true;
+        try {
+            if (entry.group) {
+                const group = ctx.groups.find(g => String(g.id) === String(entry.group));
+                if (!group) throw new Error('Group is unavailable');
+                if (String(ctx.groupId) !== String(group.id) && await openGroupById(group.id) === false) throw new Error('Could not select the group');
+                setActiveGroup(group.id);
+                if (getCurrentChatId() !== filename) await openGroupChat(group.id, filename);
+            } else {
+                const i = ctx.characters.findIndex(c => c.avatar === entry.avatar);
+                if (i < 0) throw new Error('Character is unavailable');
+                if (String(ctx.characterId) !== String(i)) await selectCharacterById(i, { switchMenu: false });
+                if (String(context().characterId) !== String(i)) throw new Error('Could not select the character');
+                setActiveCharacter(entry.avatar);
+                if (getCurrentChatId() !== filename) await openCharacterChat(filename);
+            }
+            saveSettingsDebounced();
+            if (root.hasAttribute('data-docked')) {
+                showView('main');
+                $('#send_textarea')?.focus({ preventScroll: true });
+            } else {
+                setOpen(false, true);
+            }
+            updateHeader();
+        } catch {
+            status.textContent = t`Could not open this conversation. Check that its character or group is available.`;
+        } finally { openingChat = false; }
+    }
+
+    async function openCharacter(avatar, edit) {
+        if (openingChat) return;
+        if (context().isGenerating() || isChatSaving) {
+            toastr.info(t`Wait for the current response or save to finish.`);
+            return;
+        }
+        openingChat = true;
+        try {
+            const id = context().characters.findIndex(c => c.avatar === avatar);
+            if (id < 0) throw new Error('Character is unavailable');
+            await selectCharacterById(id);
+            const ctx = context();
+            if (ctx.characters[ctx.characterId]?.avatar !== avatar) throw new Error('Character selection changed');
+            setActiveCharacter(avatar);
+            saveSettingsDebounced();
+            if (edit) await activate('editor');
+            else if (mode === 'desktop') $('#send_textarea')?.focus({ preventScroll: true });
+        } finally {
+            openingChat = false;
+        }
+    }
+
+    async function activate(route) {
+        pulse();
+        if (['home', 'worlds', 'classic'].includes(route)) return goHome(route);
+        if (['tools', 'model', 'media', 'search', 'history'].includes(route)) {
+            showView(route);
+            if (route !== 'search') viewBack.focus({ preventScroll: true });
+            return;
+        }
+        const token = ++nativeNavigation;
+        if (root.hasAttribute('data-docked')) {
+            if (view !== 'main') showView('main');
+        } else {
+            setOpen(false, false);
+        }
+        if (route === 'new' || route === 'manage') {
+            $(route === 'new' ? '#option_start_new_chat' : '#option_select_chat')?.click();
+            return;
+        }
+        if (route === 'temporary' && conversation.querySelector(':scope > .welcomePanel')) {
+            // Temporary chats have no ID and do not emit CHAT_CHANGED.
+            await newAssistantChat({ temporary: true });
+            library.show('home');
+            updateHeader();
+            $('#send_textarea')?.focus({ preventScroll: true });
+            return;
+        }
+        if (route in optionalMedia) { $(optionalMedia[route])?.click(); return; }
+        const target = ['create', 'editor'].includes(route) ? targets.characters : targets[route];
+        if (!target) return;
+        if (!isMotionReduced()) await wait(65);
+        if (token !== nativeNavigation || (open && root.hasAttribute('data-modal'))) return;
+        if (!target.panel.classList.contains('openDrawer')) await doNavbarIconClick.call(target.toggle);
+        if (route === 'create') $('#rm_button_create').click();
+        if (route === 'characters') $('#rm_button_characters').click();
+        updateHeader();
+        if (!target.panel.classList.contains('openDrawer')) {
+            triggers[1].focus({ preventScroll: true });
+            return;
+        }
+        if (!isMotionReduced()) await wait(300);
+        if (token !== nativeNavigation || (open && root.hasAttribute('data-modal'))) return;
+        if (!target.panel.hasAttribute('tabindex')) target.panel.setAttribute('tabindex', '-1');
+        target.panel.focus({ preventScroll: true });
+    }
+
+    async function goHome(destination = 'home') {
+        if (openingChat) return;
+        openingChat = true;
+        nativeNavigation++;
+        try {
+            if (!conversation.querySelector(':scope > .welcomePanel') && !await closeCurrentChat()) return;
+            for (const { panel, toggle } of Object.values(targets)) {
+                if (panel.matches('.openDrawer:not(.pinnedOpen)')) await doNavbarIconClick.call(toggle);
+            }
+            conversation.scrollTop = 0;
+            library.show(destination);
+            updateHeader();
+            if (root.hasAttribute('data-docked')) {
+                showView('main');
+            } else {
+                setOpen(false);
+            }
+        } catch (error) {
+            console.error('Could not open home screen:', error);
+            toastr.error(t`Could not open home screen.`);
+        } finally {
+            openingChat = false;
+        }
+    }
+
+    // Shell controls live outside the native panels but are not a click-away target.
+    for (const type of ['click', 'mousedown', 'touchstart']) root.addEventListener(type, event => event.stopPropagation());
+    function toggle(focus = true) {
+        finishDockResize();
+        setOpen(!open, focus);
+    }
+    triggers.forEach(b => b.addEventListener('click', () => toggle(true)));
+    brandHome.addEventListener('click', () => void goHome());
+    $('#st-shell-temporary', root).addEventListener('click', () => void activate('temporary'));
+    themeTrigger.addEventListener('click', () => setThemeMenuOpen(!themeMenuOpen, { focus: !themeMenuOpen }));
+    themeTrigger.addEventListener('keydown', event => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            setThemeMenuOpen(true, { focus: true });
+        }
+    });
+    themeMenu.addEventListener('click', event => {
+        const option = event.target.closest('.st-shell-theme-option');
+        if (!option) return;
+        selectTheme(option.dataset.themeId);
+        setThemeMenuOpen(false, { focus: true });
+    });
+    themeMenu.addEventListener('keydown', event => {
+        const items = [...themeMenu.querySelectorAll('.st-shell-theme-option')];
+        if (!items.length) return;
+        const index = items.indexOf(document.activeElement);
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            const delta = event.key === 'ArrowDown' ? 1 : -1;
+            items[(index + delta + items.length) % items.length].focus({ preventScroll: true });
+        } else if (event.key === 'Home' || event.key === 'End') {
+            event.preventDefault();
+            (event.key === 'Home' ? items[0] : items.at(-1)).focus({ preventScroll: true });
+        } else if (event.key === 'Tab') {
+            setThemeMenuOpen(false);
+        }
+    });
+    document.addEventListener('pointerdown', event => {
+        if (themeMenuOpen && !themeWrap.contains(event.target)) setThemeMenuOpen(false);
+    }, true);
+    closeButton.addEventListener('click', () => setOpen(false));
+    backdrop.addEventListener('click', () => setOpen(false));
+    $('#st-shell-mobile-new', root).addEventListener('click', () => void activate('new'));
+    async function closeNativePanel() {
+        const active = Object.values(targets).findLast(x => x.panel.classList.contains('openDrawer'));
+        if (active) await doNavbarIconClick.call(active.toggle);
+        updateHeader();
+        triggers[Number(mode === 'desktop')].focus({ preventScroll: true });
+    }
+    for (const id of ['#st-shell-native-back', '#st-shell-desktop-back']) {
+        $(id, root).addEventListener('click', closeNativePanel);
+    }
+    viewBack.addEventListener('click', () => {
+        const from = view;
+        showView(['model', 'media', 'history'].includes(from) ? 'tools' : 'main');
+        $(`[data-route=${from}]`, drawer)?.focus({ preventScroll: true });
+    });
+    drawer.addEventListener('click', event => {
+        if (performance.now() < clickBlockedUntil) return;
+        const button = event.target.closest('button');
+        if (!button) return;
+        if (button.dataset.route) void activate(button.dataset.route);
+        if ('chatIndex' in button.dataset) void openConversation(entries[Number(button.dataset.chatIndex)]);
+        if (button.dataset.action === 'manage') void activate('manage');
+        if (button.dataset.action === 'more') {
+            const previousCount = entries.length;
+            pageSize += 30;
+            void loadConversations(true).then(loaded => {
+                if (!loaded || !open || !['main', 'search', 'history'].includes(view)) return;
+                const rows = list.querySelectorAll('.st-shell-result');
+                const target = !more.hidden ? more : rows[previousCount] || rows[rows.length - 1] || (view === 'search' ? input : viewBack);
+                target?.focus({ preventScroll: true });
+            });
+        }
+        if (button.dataset.action === 'retry') void loadConversations();
+    });
+    form.addEventListener('submit', event => { event.preventDefault(); void loadConversations(); });
+    input.addEventListener('input', () => {
+        cancelSearch();
+        pageSize = 30;
+        clearConversationResults();
+        searchTimer = setTimeout(() => void loadConversations(), 300);
+    });
+    layouts.addEventListener('change', () => {
+        try { localStorage.setItem(storageKey, layouts.value); } catch { /* Per-session fallback */ }
+        applyLayout();
+        if (!open) triggers[Number(mode === 'desktop')].focus({ preventScroll: true });
+    });
+    size.addEventListener('change', applyLayout);
+    desktopDock.addEventListener('change', updateDocking);
+    $('#reduced_motion')?.addEventListener('input', () => {
+        if (sidebarTl && isMotionReduced()) syncDesktopSidebar({ animate: false });
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && themeMenuOpen) {
+            event.preventDefault();
+            event.stopPropagation();
+            setThemeMenuOpen(false, { focus: true });
+            return;
+        }
+        if (event.key === 'Escape' && dockDrag) {
+            event.preventDefault();
+            event.stopPropagation();
+            finishDockResize();
+            return;
+        }
+        if (event.key === sidebarShortcut && !event.repeat && !event.isComposing && !event.defaultPrevented) {
+            const target = event.target;
+            const typing = target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'));
+            const modified = event.metaKey || ((event.ctrlKey || event.altKey) && !event.getModifierState('AltGraph'));
+            if (!typing && !modified && !$('dialog:modal')) {
+                event.preventDefault();
+                event.stopPropagation();
+                toggle(false);
+                if (document.activeElement instanceof HTMLElement && document.activeElement.closest('#st-shell')) {
+                    document.activeElement.blur();
+                }
+                return;
+            }
+        }
+        if (!open) return;
+        if (event.key === 'Escape' && (root.hasAttribute('data-modal') || drawer.contains(event.target))) {
+            event.preventDefault();
+            event.stopPropagation();
+            setOpen(false);
+        }
+        if (event.key !== 'Tab' || !root.hasAttribute('data-modal')) return;
+        const focusable = [
+            ...drawer.querySelectorAll('button, input, select'),
+            ...(mode === 'desktop' ? [desktopMenuBtn] : []),
+        ].filter(e => !e.disabled && e.getClientRects().length);
+        const first = focusable[0], last = focusable.at(-1);
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+        if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    }, true);
+
+    function commitDockWidth(width, { animate = true } = {}) {
+        if (width <= collapseWidth) width = 0;
+        if (width > 0) dockWidth = width;
+        const targetOp = width > 0 ? 1 : 0;
+        const needsSnap = Math.abs(width - dockState.width) > 1
+            || Math.abs(dockState.contentOpacity - targetOp) > 0.05
+            || (width > 0) !== open;
+        setOpen(width > 0, false, { animate: animate && needsSnap, targetWidth: width });
+        if (!sidebarTl) applyDockFrame(width, targetOp, width > 0 ? 16 : 58);
+    }
+
+    function widthAtPointer(event) {
+        return Math.max(0, Math.min(maxWidth, dockDrag.width + event.clientX - dockDrag.x));
+    }
+
+    function previewDockDrag(width) {
+        const effectiveW = width <= collapseWidth ? 0 : width;
+        const fadeWidth = Math.min(dockDrag.width || snapWidth, snapWidth);
+        const contentOpacity = Math.max(0, Math.min(1, (width - collapseWidth) / (fadeWidth - collapseWidth)));
+        const openRatio = Math.max(0, Math.min(1, effectiveW / standardWidth));
+        const padStart = 58 + (16 - 58) * openRatio;
+        applyDockFrame(effectiveW, contentOpacity, padStart, effectiveW > 0 ? effectiveW : (dockWidth || standardWidth));
+        const showOpen = effectiveW > 0;
+        const { x, y } = computeNavToggleCoords(showOpen, showOpen ? effectiveW : null);
+        gsap.set(desktopMenuBtn, { x, y });
+        setNavIconsImmediate(showOpen);
+        navToggleVisualOpen = showOpen;
+        if (desktopTitle.textContent) {
+            const { slotLeft, targetScreenX } = computeTitleLayout(showOpen, effectiveW, padStart);
+            desktopTitle.style.setProperty('--st-title-shift', `${Math.max(0, targetScreenX - slotLeft)}px`);
+        }
+    }
+
+    function finishDockResize(event) {
+        if (!dockDrag || (event && event.pointerId !== dockDrag.id)) return;
+        let width = dockDrag.width;
+        if (event?.type === 'pointerup' && event.clientX !== dockDrag.x) {
+            width = widthAtPointer(event);
+            if (width >= snapWidth && width < standardWidth) width = standardWidth;
+        }
+        const { id } = dockDrag;
+        dockDrag = null;
+        root.removeAttribute('data-resizing');
+        if (resizeHandle.hasPointerCapture(id)) resizeHandle.releasePointerCapture(id);
+        commitDockWidth(width, { animate: true });
+    }
+
+    resizeHandle.addEventListener('pointerdown', event => {
+        if (dockDrag || !event.isPrimary || event.button !== 0 || !canDock()) return;
+        event.preventDefault();
+        resizeHandle.focus({ preventScroll: true });
+        sidebarTl?.kill();
+        sidebarTl = null;
+        root.removeAttribute('data-animating');
+        dockDrag = { id: event.pointerId, x: event.clientX, width: dockState.width };
+        resizeHandle.setPointerCapture(event.pointerId);
+        root.setAttribute('data-resizing', '');
+        previewDockDrag(dockDrag.width);
+    });
+    resizeHandle.addEventListener('pointermove', event => {
+        if (dockDrag?.id === event.pointerId) previewDockDrag(widthAtPointer(event));
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        resizeHandle.addEventListener(type, finishDockResize);
+    }
+    resizeHandle.addEventListener('keydown', event => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'].includes(event.key)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        finishDockResize();
+        const current = open ? dockWidth : 0;
+        let width;
+        switch (event.key) {
+            case 'Home': width = 0; break;
+            case 'End': width = maxWidth; break;
+            case 'Enter': width = open ? 0 : dockWidth; break;
+            case 'ArrowLeft':
+                width = Math.max(0, current - dockKeyboardStep);
+                if (width >= snapWidth && width < standardWidth) width = Math.ceil(snapWidth) - 1;
+                break;
+            case 'ArrowRight':
+                width = open ? Math.min(maxWidth, current + dockKeyboardStep) : standardWidth;
+                if (width >= snapWidth && width < standardWidth) width = standardWidth;
+                break;
+        }
+        commitDockWidth(width);
+    });
+
+    function startDrag(event) {
+        if (mode !== 'mobile' || event.pointerType !== 'touch' || !event.isPrimary || drag) return;
+        if (event.currentTarget === edge && root.hasAttribute('data-native-panel')) return;
+        if (event.target.closest('input, select, textarea')) return;
+        drag = { id: event.pointerId, x: event.clientX, y: event.clientY, at: performance.now(), wasOpen: open, tracking: false, ratio: open ? 1 : 0, over: open, width: drawer.offsetWidth };
+    }
+    function moveDrag(event) {
+        if (!drag || drag.id !== event.pointerId) return;
+        const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+        if (!drag.tracking) {
+            if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+            if (Math.abs(dx) < 9 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+            if (drag.wasOpen ? dx > 0 : dx < 0) { drag = null; return; }
+            drag.tracking = true;
+            root.setAttribute('data-dragging', '');
+        }
+        const shifted = Math.max(0, Math.min(drag.width, (drag.wasOpen ? drag.width : 0) + dx));
+        drag.ratio = shifted / drag.width;
+        if ((drag.ratio >= .5) !== drag.over) { drag.over = !drag.over; pulse(7); }
+        // Only compositor properties change during the gesture; no layout reads here.
+        root.style.setProperty('--st-drag-x', `${shifted - drag.width}px`);
+        root.style.setProperty('--st-drag-dim', String(drag.ratio));
+    }
+    function finishDrag(cancelled, event) {
+        if (!drag || (event && drag.id !== event.pointerId)) return;
+        const current = drag;
+        drag = null;
+        if (!current.tracking) return;
+        const dx = (event?.clientX ?? current.x) - current.x;
+        const flick = Math.abs(dx) > 35 && Math.abs(dx) / Math.max(1, performance.now() - current.at) > .5;
+        const next = cancelled ? current.wasOpen : flick ? dx > 0 : current.ratio >= .5;
+        root.style.setProperty('--st-drag-x', `${(current.ratio - 1) * current.width}px`);
+        root.style.setProperty('--st-drag-dim', String(current.ratio));
+        // Commit the last tracked frame before switching back to the snapping transition.
+        void drawer.offsetWidth;
+        root.removeAttribute('data-dragging');
+        root.style.removeProperty('--st-drag-x');
+        root.style.removeProperty('--st-drag-dim');
+        clickBlockedUntil = performance.now() + 280;
+        setOpen(next);
+    }
+
+    edge.addEventListener('pointerdown', startDrag, { passive: true });
+    drawer.addEventListener('pointerdown', startDrag, { passive: true });
+    window.addEventListener('pointermove', moveDrag, { passive: true });
+    window.addEventListener('pointerup', event => finishDrag(false, event), { passive: true });
+    window.addEventListener('pointercancel', event => finishDrag(true, event), { passive: true });
+    window.visualViewport?.addEventListener('resize', scheduleViewport);
+    window.visualViewport?.addEventListener('scroll', scheduleViewport);
+    window.addEventListener('resize', () => { if (mode === 'desktop') syncDesktopSidebar({ animate: false }); scheduleTitleScroll(); }, { passive: true });
+    document.fonts?.ready.then(() => { if (!sidebarTl) syncDesktopTitlePosition(); });
+    const reasoningAnims = new WeakMap();
+    function cancelReasoningAnims(details) {
+        const active = reasoningAnims.get(details);
+        if (!active) return;
+        for (const anim of active) anim.cancel();
+        reasoningAnims.delete(details);
+    }
+
+    function ensureReasoningChunks(container) {
+        if (container.dataset.stChunked === '1') return;
+        for (const node of [...container.childNodes]) {
+            if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;
+            const parts = node.textContent.match(/(?:\S+\s*){1,10}/g);
+            if (!parts || parts.length <= 1) continue;
+            const frag = document.createDocumentFragment();
+            for (const part of parts) {
+                const span = document.createElement('span');
+                span.className = 'st-reasoning-chunk';
+                span.textContent = part;
+                frag.append(span);
+            }
+            node.replaceWith(frag);
+        }
+        container.dataset.stChunked = '1';
+    }
+
+    function animateReasoningReveal(panel) {
+        const blocks = [...panel.querySelectorAll(':scope > :is(p, blockquote, pre, h1, h2, h3, h4, h5, h6, hr, table), :scope > :is(ul, ol) > li')];
+        let inlineChunks = [];
+        if (blocks.length === 0) {
+            ensureReasoningChunks(panel);
+            inlineChunks = [...panel.querySelectorAll(':scope > .st-reasoning-chunk')];
+        } else if (blocks.length < 4 && panel.textContent.trim().length > 140) {
+            for (const block of blocks) {
+                if (block.tagName === 'P') ensureReasoningChunks(block);
+            }
+            inlineChunks = [...panel.querySelectorAll('.st-reasoning-chunk')];
+        }
+
+        const anims = [];
+        const totalBudget = 500;
+        const itemDuration = 180;
+        const staggerSpan = totalBudget - itemDuration;
+        const easing = 'cubic-bezier(.22, .72, .24, 1)';
+
+        if (inlineChunks.length > 1) {
+            const liftTargets = blocks.length ? blocks : [panel];
+            for (const [i, el] of liftTargets.entries()) {
+                const delay = liftTargets.length <= 1 ? 0 : (i / (liftTargets.length - 1)) * Math.min(180, (liftTargets.length - 1) * 45);
+                anims.push(el.animate(
+                    [{ transform: 'translateY(6px)' }, { transform: 'translateY(0)' }],
+                    { duration: 220, delay, easing, fill: 'backwards' },
+                ));
+            }
+            for (const [i, chunk] of inlineChunks.entries()) {
+                const delay = (i / (inlineChunks.length - 1)) * Math.min(staggerSpan, (inlineChunks.length - 1) * 45);
+                anims.push(chunk.animate(
+                    [{ opacity: 0 }, { opacity: 1 }],
+                    { duration: itemDuration, delay, easing, fill: 'backwards' },
+                ));
+            }
+        } else {
+            const targetsList = blocks.length ? blocks : [panel];
+            for (const [i, el] of targetsList.entries()) {
+                const delay = targetsList.length <= 1 ? 0 : (i / (targetsList.length - 1)) * Math.min(staggerSpan, (targetsList.length - 1) * 45);
+                anims.push(el.animate(
+                    [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'translateY(0)' }],
+                    { duration: itemDuration, delay, easing, fill: 'backwards' },
+                ));
+            }
+        }
+        return anims;
+    }
+
+    function toggleReasoningDetails(details) {
+        const panel = details.querySelector('.mes_reasoning');
+        if (!panel) { details.open = !details.open; return; }
+        const closing = details.hasAttribute('data-reasoning-closing');
+        const opening = !details.open || closing;
+        const startHeight = details.open ? panel.offsetHeight : 0;
+        cancelReasoningAnims(details);
+        const easing = 'cubic-bezier(.22, .72, .24, 1)';
+
+        if (opening) {
+            details.open = true;
+            details.removeAttribute('data-reasoning-closing');
+            panel.style.removeProperty('height');
+            const cs = getComputedStyle(panel);
+            const endHeight = panel.scrollHeight;
+            panel.style.overflow = 'hidden';
+            const anims = [];
+            const boxAnim = panel.animate(
+                [
+                    {
+                        height: `${startHeight}px`,
+                        opacity: startHeight ? 1 : 0,
+                        paddingTop: startHeight ? cs.paddingTop : '0px',
+                        paddingBottom: startHeight ? cs.paddingBottom : '0px',
+                        marginBottom: startHeight ? cs.marginBottom : '0px',
+                    },
+                    {
+                        height: `${endHeight}px`,
+                        opacity: 1,
+                        paddingTop: cs.paddingTop,
+                        paddingBottom: cs.paddingBottom,
+                        marginBottom: cs.marginBottom,
+                    },
+                ],
+                { duration: 280, easing },
+            );
+            anims.push(boxAnim);
+            if (details.dataset.state !== 'thinking') anims.push(...animateReasoningReveal(panel));
+            reasoningAnims.set(details, anims);
+            boxAnim.onfinish = () => {
+                if (reasoningAnims.get(details) !== anims) return;
+                panel.style.removeProperty('overflow');
+                panel.style.removeProperty('height');
+            };
+            Promise.allSettled(anims.map(a => a.finished)).then(() => {
+                if (reasoningAnims.get(details) === anims) reasoningAnims.delete(details);
+            });
+        } else {
+            details.setAttribute('data-reasoning-closing', '');
+            const cs = getComputedStyle(panel);
+            panel.style.overflow = 'hidden';
+            const boxAnim = panel.animate(
+                [
+                    {
+                        height: `${startHeight}px`,
+                        opacity: 1,
+                        paddingTop: cs.paddingTop,
+                        paddingBottom: cs.paddingBottom,
+                        marginBottom: cs.marginBottom,
+                    },
+                    {
+                        height: '0px',
+                        opacity: 0,
+                        paddingTop: '0px',
+                        paddingBottom: '0px',
+                        marginBottom: '0px',
+                    },
+                ],
+                { duration: 240, easing },
+            );
+            const anims = [boxAnim];
+            reasoningAnims.set(details, anims);
+            boxAnim.onfinish = () => {
+                if (reasoningAnims.get(details) !== anims) return;
+                details.open = false;
+                details.removeAttribute('data-reasoning-closing');
+                panel.style.removeProperty('overflow');
+                panel.style.removeProperty('height');
+                reasoningAnims.delete(details);
+            };
+        }
+    }
+
+    conversation.addEventListener('click', event => {
+        const target = event.target instanceof Element ? event.target : null;
+        const summary = target?.closest('summary.mes_reasoning_summary');
+        if (!summary || target.closest('.mes_reasoning_actions')) return;
+        if (event.detail > 0 && !target.closest('.mes_reasoning_header')) return;
+        const details = summary.closest('details.mes_reasoning_details');
+        if (!details || details.dataset.hasContent !== 'true' || details.querySelector('.reasoning_edit_textarea')) return;
+        if (isMotionReduced()) return;
+        event.preventDefault();
+        toggleReasoningDetails(details);
+    });
+
+    conversation.addEventListener('scroll', scheduleTitleScroll, { passive: true });
+    const chatObserver = new MutationObserver(scheduleTitleScroll);
+    chatObserver.observe(conversation, { childList: true });
+    document.addEventListener('focusin', scheduleViewport);
+    document.addEventListener('focusout', scheduleViewport);
+    const observer = new MutationObserver(updateHeader);
+    for (const target of Object.values(targets)) observer.observe(target.panel, { attributes: true, attributeFilter: ['class'] });
+    const { eventSource, eventTypes } = context();
+    let historyTimer;
+    for (const name of ['CHAT_CHANGED', 'CHAT_CREATED', 'CHAT_DELETED', 'CHAT_RENAMED', 'GROUP_CHAT_CREATED', 'GROUP_CHAT_DELETED', 'GROUP_UPDATED', 'MESSAGE_SENT', 'GENERATION_ENDED', 'CHARACTER_RENAMED', 'CHARACTER_DELETED']) {
+        eventSource.on(eventTypes[name], () => {
+            clearTimeout(historyTimer);
+            historyTimer = setTimeout(() => {
+                if (open && view === 'main' && !openingChat) void loadConversations(true);
+            }, 400);
+        });
+    }
+    for (const event of [eventTypes.APP_READY, eventTypes.CHAT_CHANGED]) {
+        eventSource.on(event, () => {
+            library.show('home');
+            updateHeader();
+        });
+    }
+    context().eventSource.on(context().eventTypes.SETTINGS_UPDATED, updateDocking);
+    for (const button of triggers) button.setAttribute('aria-expanded', 'false');
+    renderThemeMenu();
+    selectTheme(activeThemeId, { persist: false });
+    showView('main');
+    applyLayout();
+}
+
+context().eventSource.on(context().eventTypes.APP_INITIALIZED, init);

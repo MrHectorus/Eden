@@ -586,7 +586,7 @@
     "Text Shadow Width": "テキストシャドウの幅",
     "Strength of the text shadows": "テキストの影の強さ",
     "Disables animations and transitions": "アニメーションとトランジションを無効にする",
-    "Reduced Motion": "動作の軽減",
+    "Reduce motion": "動作の軽減",
     "removes blur from window backgrounds": "ウィンドウの背景のぼかしを除去する",
     "No Blur Effect": "ぼかし効果なし",
     "Remove text shadow effect": "テキストの影の効果を削除する",
