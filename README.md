@@ -4,19 +4,6 @@ Eden is an independent, self-hosted LLM frontend derived from [SillyTavern](http
 
 > **Independent derivative notice:** Eden is an independent project based on SillyTavern. It is **not** affiliated with, maintained by, or endorsed by the SillyTavern team. All upstream commits, features, and contributor history inherited in this repository belong to SillyTavern and its contributors, not to Eden.
 
-## Screenshots
-
-*All screenshots below use synthetic, disposable demo characters and sample conversations.*
-
-### Desktop — Home Gallery
-![Eden desktop Home gallery with docked sidebar and synthetic demo characters](docs/screenshots/eden-home-desktop.png)
-
-### Desktop — Conversation View
-![Eden desktop conversation view with docked sidebar and sample dialogue](docs/screenshots/eden-chat-desktop.png)
-
-### Mobile — Navigation Drawer
-![Eden mobile navigation drawer open over a sample conversation](docs/screenshots/eden-mobile-drawer.png)
-
 ## What Eden Changes
 
 Compared with upstream SillyTavern (branched from commit `591f1ebe6` / v1.20.x), Eden's modifications are focused on navigation and visual presentation:
