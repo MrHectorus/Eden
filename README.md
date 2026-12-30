@@ -1,26 +1,31 @@
-# Eden
+<div align="center">
+  <img src="sillytavern-customization/readme/eden-garden.png" alt="A golden pixel-art apple waves from a moonlit garden" width="900">
+  <h1>Eden</h1>
+  <p><strong>A home for your characters, worlds, and AI conversations.</strong></p>
+  <p>An independent, self-hosted frontend built on <a href="https://github.com/SillyTavern/SillyTavern">SillyTavern</a>.</p>
+  <p>
+    <a href="https://github.com/MrHectorus/Eden/stargazers"><img src="https://img.shields.io/github/stars/MrHectorus/Eden?style=flat-square&amp;logo=github&amp;label=stars&amp;color=946411" alt="GitHub stars"></a>
+    <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-20%2B-32664e?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white" alt="Node.js 20 or newer"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-32664e?style=flat-square" alt="AGPL 3.0 license"></a>
+  </p>
+  <p>
+    <a href="#quick-start">Quick start</a> ·
+    <a href="sillytavern-customization/phase-one/README.md">Eden Navigation guide</a> ·
+    <a href="#star-history">Star history</a> ·
+    <a href="https://github.com/MrHectorus/Eden/issues">Issues</a>
+  </p>
+</div>
 
-Eden is an independent, self-hosted LLM frontend derived from [SillyTavern](https://github.com/SillyTavern/SillyTavern). It preserves SillyTavern's backend, provider integrations, character card formats, World Info, macros, and extension ecosystem while adding a conversation-first navigation shell, a character and world Home gallery, custom themes, and Eden branding.
+## What Eden adds
 
-> **Independent derivative notice:** Eden is an independent project based on SillyTavern. It is **not** affiliated with, maintained by, or endorsed by the SillyTavern team. All upstream commits, features, and contributor history inherited in this repository belong to SillyTavern and its contributors, not to Eden.
+- **🌿 Character and world gallery.** Browse portraits, find characters by tag or world, and create, import, edit, or export cards from Home. Jump to Worlds, Personas, and Lorebooks from the same sidebar.
+- **💬 Conversation-first navigation.** Resize the desktop sidebar or swipe to open it on mobile. Browse saved chats by date, search across conversations, and open the chat manager for imports and backups.
+- **⚙️ Full-screen settings.** Switch between Preferences, Extensions, API connections, response controls, formatting, and application settings from one screen.
+- **🎨 Eden themes.** Choose the forest-green Standard, light Optimizely, or navy Preset palette. Eden Bloom v3 is included as a separate SillyTavern UI theme.
 
-## What Eden Changes
+Eden uses SillyTavern's provider integrations, character card formats, World Info, macros, and extension ecosystem. To return to the stock interface for one load, append `#st-shell-stock` to the URL and reload. For a lasting change, disable **Eden Navigation** in the Extensions manager.
 
-Compared with upstream SillyTavern (branched from commit `591f1ebe6` / v1.20.x), Eden's modifications are focused on navigation and visual presentation:
-
-- **Eden Navigation shell & Home gallery (`sillytavern-customization/phase-one/`)**
-  - **Home screen:** A character portrait gallery with search, favourites, tag/world filtering, sorting, quick create/import actions, and a character action menu (edit, duplicate, export PNG/JSON, delete), paired with **Worlds**, **Personas**, and **Lorebooks** shortcuts.
-  - **Conversation-first desktop & mobile navigation:** A collapsible, drag-resizable docked sidebar on wide desktop screens (≥1100 px, `§` toggle shortcut, modal fallback on narrower windows and Moving UI/Waifu modes) and a swipeable, safe-area-aware navigation drawer on mobile with per-device layout selection (`Automatic`, `Mobile`, `Desktop`).
-  - **History & search:** Date-grouped saved conversation history and global conversation search backed by SillyTavern's existing chat endpoints.
-  - **Safe recovery:** Disable **Eden Navigation** in the Extensions manager or append `#st-shell-stock` to the URL and reload for a one-load return to the stock UI.
-- **Themes & visual styling**
-  - Built-in Eden shell themes (**Standard** dark forest palette, **Optimizely** light palette, and **Preset** dark navy palette) defined in `sillytavern-customization/phase-one/themes.js`.
-  - Bundled **Eden Bloom v3** SillyTavern UI theme (`sillytavern-customization/Eden-Bloom-v3.json`) alongside stock theme presets (`sillytavern-customization/stock-themes/`).
-  - Custom startup splash screen with an animated Eden CoreSpin loader (`public/css/loader.css`, `public/index.html`, `public/script.js`).
-- **Branding & presentation updates**
-  - Shared `APP_NAME` branding (`public/scripts/branding.js`) applied to browser titles, PWA manifest (`public/manifest.json`), login page, server startup messages, Basic Auth realm, Electron window title/icon, favicons/app icons, and default Assistant thumbnail fallback (`src/endpoints/thumbnails.js`).
-
-## Installation
+## Quick start
 
 ### Prerequisites
 
@@ -62,14 +67,34 @@ For extension details, keyboard shortcuts, and regression checks, see [`sillytav
 
 > **Local data privacy:** User chats, characters, World Info, API keys (`secrets.json`), and `config.yaml` live under your local `data/` directory and root config and are excluded from Git via `.gitignore`. Never commit `data/`, `config.yaml`, or `secrets.json`.
 
-## Upstream Attribution & History
+## Star history
+
+<p align="center">
+  <img src="sillytavern-customization/readme/eden-apple-expressions.png" alt="Eden's golden apple mascot looking sleepy, curious, and excited" width="660">
+</p>
+
+If Eden earns a place in your setup, [give the repo a star](https://github.com/MrHectorus/Eden). The chart updates as Eden gains stars.
+
+<p align="center">
+  <a href="https://www.star-history.com/?repos=MrHectorus%2FEden&amp;type=date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=MrHectorus/Eden&amp;type=date&amp;theme=dark">
+      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=MrHectorus/Eden&amp;type=date">
+      <img src="https://api.star-history.com/chart?repos=MrHectorus/Eden&amp;type=date" alt="Eden's GitHub star history over time" width="760">
+    </picture>
+  </a>
+</p>
+
+[Open the interactive Star History chart](https://www.star-history.com/?repos=MrHectorus%2FEden&type=date).
+
+## Upstream attribution
 
 Eden is built directly on top of **SillyTavern**:
 
 - **Upstream repository:** <https://github.com/SillyTavern/SillyTavern>
 - **Upstream documentation:** <https://docs.sillytavern.app/>
 
-The full upstream Git commit history, copyright notices, and `LICENSE` file have been preserved intact. All commits and contributors in the Git log up through upstream commit `591f1ebe6` are the work of the SillyTavern project and its contributors, not Eden.
+Eden is maintained independently of the SillyTavern team and has no affiliation or endorsement. The full upstream Git history, copyright notices, and `LICENSE` file are preserved. Commits up through [SillyTavern `591f1ebe6`](https://github.com/SillyTavern/SillyTavern/commit/591f1ebe6) are the work of the SillyTavern project and its contributors.
 
 ### Additional Third-Party Attributions (Eden Customizations)
 
