@@ -67,26 +67,6 @@ For extension details, keyboard shortcuts, and regression checks, see [`sillytav
 
 > **Local data privacy:** User chats, characters, World Info, API keys (`secrets.json`), and `config.yaml` live under your local `data/` directory and root config and are excluded from Git via `.gitignore`. Never commit `data/`, `config.yaml`, or `secrets.json`.
 
-## Star history
-
-<p align="center">
-  <img src="sillytavern-customization/readme/eden-apple-expressions.png" alt="Eden's golden apple mascot looking sleepy, curious, and excited" width="660">
-</p>
-
-If Eden earns a place in your setup, [give the repo a star](https://github.com/MrHectorus/Eden). The chart updates as Eden gains stars.
-
-<p align="center">
-  <a href="https://www.star-history.com/?repos=MrHectorus%2FEden&amp;type=date">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=MrHectorus/Eden&amp;type=date&amp;theme=dark">
-      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=MrHectorus/Eden&amp;type=date">
-      <img src="https://api.star-history.com/chart?repos=MrHectorus/Eden&amp;type=date" alt="Eden's GitHub star history over time" width="760">
-    </picture>
-  </a>
-</p>
-
-[Open the interactive Star History chart](https://www.star-history.com/?repos=MrHectorus%2FEden&type=date).
-
 ## Upstream attribution
 
 Eden is built directly on top of **SillyTavern**:
@@ -107,3 +87,23 @@ Eden is maintained independently of the SillyTavern team and has no affiliation 
 Eden is distributed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**, preserving the license of upstream SillyTavern. See [`LICENSE`](LICENSE) for the full license text.
 
 *Modification notice (AGPL-3.0 Section 5(a)):* This work is a modified version of SillyTavern, modified by the Eden repository maintainer starting December 29, 2026.
+
+## Star history
+
+<p align="center">
+  <img src="sillytavern-customization/readme/eden-apple-expressions.png" alt="Eden's golden apple mascot looking sleepy, curious, and excited" width="660">
+</p>
+
+If Eden earns a place in your setup, [give the repo a star](https://github.com/MrHectorus/Eden). The chart updates as Eden gains stars.
+
+<p align="center">
+  <a href="https://www.star-history.com/?repos=MrHectorus%2FEden&amp;type=date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=MrHectorus/Eden&amp;type=date&amp;theme=dark">
+      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=MrHectorus/Eden&amp;type=date">
+      <img src="https://api.star-history.com/chart?repos=MrHectorus/Eden&amp;type=date" alt="Eden's GitHub star history over time" width="760">
+    </picture>
+  </a>
+</p>
+
+[Open the interactive Star History chart](https://www.star-history.com/?repos=MrHectorus%2FEden&type=date).
