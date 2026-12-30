@@ -3,7 +3,6 @@ import { applyLocale, t } from '/scripts/i18n.js';
 import { renderTemplateAsync } from '/scripts/templates.js';
 import { download } from '/scripts/utils.js';
 import { openWorldInfoEditor, world_info } from '/scripts/world-info.js';
-import { mountPixelStars } from './pixel-stars.js';
 
 const context = SillyTavern.getContext;
 const favorite = c => c.fav === true || c.fav === 'true';
@@ -13,6 +12,15 @@ const icon = name => name === 'star'
     : `<i class="fa-solid fa-${name}" aria-hidden="true"></i>`;
 const button = (action, symbol, label, compact = false) => `<button type="button" data-do="${action}"${compact ? ` title="${label}" aria-label="${label}" data-i18n="[title]${label};[aria-label]${label}"` : ''}>
     ${icon(symbol)}${compact ? '' : `<span data-i18n="${label}">${label}</span>`}</button>`;
+const choice = (id, symbol, label, options = '') => `
+    <div class="eden-select">
+        <button type="button" class="eden-select-trigger" id="${id}-trigger" aria-haspopup="menu" aria-expanded="false"
+            popovertarget="${id}-menu" aria-controls="${id}-menu" aria-describedby="${id}-value" aria-label="${label}" data-i18n="[aria-label]${label}">
+            ${icon(symbol)}<span id="${id}-value"></span>${icon('chevron-down')}
+        </button>
+        <select id="${id}" hidden>${options}</select>
+        <div id="${id}-menu" class="eden-select-menu eden-glass" popover="auto" role="menu" aria-labelledby="${id}-trigger"></div>
+    </div>`;
 
 function markup() {
     return applyLocale(`
@@ -30,16 +38,12 @@ function markup() {
                         <input type="search" autocomplete="off" placeholder="Search characters" aria-label="Search characters" data-i18n="[placeholder]Search characters;[aria-label]Search characters">
                     </label>
                     ${button('favorites', 'star', 'Favourites')}
-                    <label class="eden-select">${icon('sliders')}
-                        <select id="eden-tags" aria-label="Filter by tag or world" data-i18n="[aria-label]Filter by tag or world"></select>
-                    </label>
-                    <label class="eden-select">${icon('arrow-down-wide-short')}
-                        <select id="eden-sort" aria-label="Sort characters" data-i18n="[aria-label]Sort characters">
-                            <option value="recent" data-i18n="Recent">Recent</option>
-                            <option value="name" data-i18n="Name">Name</option>
-                            <option value="new" data-i18n="Newest">Newest</option>
-                        </select>
-                    </label>
+                    ${choice('eden-tags', 'sliders', 'Filter by tag or world')}
+                    ${choice('eden-sort', 'arrow-down-wide-short', 'Sort characters', `
+                        <option value="recent" data-i18n="Recent">Recent</option>
+                        <option value="name" data-i18n="Name">Name</option>
+                        <option value="new" data-i18n="Newest">Newest</option>
+                    `)}
                 </div>
                 <div class="eden-gallery">
                     <div class="eden-portraits" id="eden-portraits" tabindex="-1" role="region" aria-labelledby="eden-characters-heading"></div>
@@ -104,6 +108,126 @@ function markup() {
         </template>`);
 }
 
+function positionMenu(menu, owner) {
+    const rect = owner.getBoundingClientRect();
+    const { width, height, offsetTop, offsetLeft } = window.visualViewport;
+    menu.style.left = Math.max(offsetLeft + 8, Math.min(rect.right, offsetLeft + width - 8) - menu.offsetWidth) + 'px';
+    const bottom = offsetTop + height - 8;
+    const below = rect.bottom + 5;
+    const above = rect.top - 5 - menu.offsetHeight;
+    menu.style.top = (below + menu.offsetHeight > bottom && above >= offsetTop + 8
+        ? above : Math.max(offsetTop + 8, Math.min(below, bottom - menu.offsetHeight))) + 'px';
+}
+
+function mountChoice(select) {
+    const wrapper = select.parentElement;
+    const trigger = wrapper.querySelector('button');
+    const current = trigger.querySelector('span');
+    const menu = wrapper.querySelector('[popover]');
+    const close = () => menu.hidePopover();
+    let prefix = '';
+    let lastKey = 0;
+
+    function open(edge) {
+        if (menu.matches(':popover-open') || !select.options.length) return;
+        const row = option => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.tabIndex = -1;
+            item.dataset.value = option.value;
+            item.setAttribute('role', 'menuitemradio');
+            item.setAttribute('aria-checked', String(option.selected));
+            item.textContent = option.text;
+            item.insertAdjacentHTML('beforeend', icon('check'));
+            return item;
+        };
+        menu.replaceChildren(...Array.from(select.children, child => {
+            if (child.tagName === 'OPTION') return row(child);
+            const group = document.createElement('div');
+            group.setAttribute('role', 'group');
+            group.setAttribute('aria-label', child.label);
+            const heading = document.createElement('div');
+            heading.className = 'eden-select-heading';
+            heading.setAttribute('aria-hidden', 'true');
+            heading.textContent = child.label;
+            group.append(heading, ...Array.from(child.children, row));
+            return group;
+        }));
+        menu.showPopover({ source: trigger });
+        trigger.setAttribute('aria-expanded', 'true');
+        positionMenu(menu, trigger);
+        const item = edge === 'first' ? menu.querySelector('button')
+            : edge === 'last' ? [...menu.querySelectorAll('button')].at(-1)
+                : menu.querySelector('[aria-checked=true]');
+        item?.focus({ preventScroll: true });
+        item?.scrollIntoView({ block: 'nearest' });
+        prefix = '';
+    }
+
+    trigger.addEventListener('click', event => {
+        event.preventDefault();
+        if (menu.matches(':popover-open')) close();
+        else open();
+    });
+    trigger.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        event.preventDefault();
+        open(event.key === 'ArrowDown' ? 'first' : 'last');
+    });
+    menu.addEventListener('beforetoggle', event => {
+        if (event.newState === 'closed') trigger.setAttribute('aria-expanded', 'false');
+    });
+    menu.addEventListener('click', event => {
+        const item = event.target.closest('button');
+        if (!item) return;
+        select.value = item.dataset.value;
+        close();
+        trigger.focus({ preventScroll: true });
+        select.dispatchEvent(new Event('change'));
+    });
+    menu.addEventListener('keydown', event => {
+        if (event.key === 'Tab') {
+            setTimeout(close, 0);
+            return;
+        }
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+            trigger.focus({ preventScroll: true });
+            return;
+        }
+        const items = [...menu.querySelectorAll('button')];
+        const index = items.indexOf(document.activeElement);
+        const next = {
+            ArrowDown: () => items[(index + 1) % items.length],
+            ArrowUp: () => items[(index - 1 + items.length) % items.length],
+            Home: () => items[0],
+            End: () => items.at(-1),
+        }[event.key];
+        if (next) {
+            event.preventDefault();
+            next().focus();
+        } else if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.altKey && !event.metaKey) {
+            const key = event.key.toLocaleLowerCase();
+            const now = performance.now();
+            prefix = now - lastKey < 600 ? prefix + key : key;
+            lastKey = now;
+            const ordered = [...items.slice(index + 1), ...items.slice(0, index + 1)];
+            const match = ordered.find(item => item.textContent.toLocaleLowerCase().startsWith(prefix));
+            if (match) match.focus();
+        }
+    });
+    menu.addEventListener('focusout', event => {
+        // Let Tab land before dismissing, so the browser keeps the new focus.
+        if (event.relatedTarget && !wrapper.contains(event.relatedTarget)) queueMicrotask(close);
+    });
+    return {
+        sync: () => { current.textContent = select.selectedOptions[0]?.text ?? ''; },
+        close,
+    };
+}
+
 async function changeFavorite(c) {
     const fav = !favorite(c);
     const response = await fetch('/api/characters/merge-attributes', {
@@ -143,22 +267,21 @@ async function confirmDelete(c) {
  * @param {{ activate: Function, goHome: Function, openCharacter: Function }} routes Native navigation actions.
  */
 export function mountHome(root, { activate, goHome, openCharacter }) {
-    const canvas = document.createElement('canvas');
-    canvas.id = 'eden-home-stars';
-    canvas.setAttribute('aria-hidden', 'true');
     const element = document.createElement('main');
     element.id = 'eden-home';
     element.innerHTML = markup();
-    root.append(canvas, element);
+    root.append(element);
     const reducedMotion = () => context().powerUserSettings.reduced_motion;
-    const syncStars = mountPixelStars(canvas, reducedMotion);
-    document.getElementById('reduced_motion')?.addEventListener('input', syncStars);
     const find = selector => element.querySelector(selector);
     const action = key => find(`[data-do="${key}"]`);
     const portraits = find('.eden-portraits');
     const search = find('#eden-characters input');
     const tags = find('#eden-tags');
     const sort = find('#eden-sort');
+    const choices = [mountChoice(tags), mountChoice(sort)];
+    function closeChoices() {
+        for (const choice of choices) choice.close();
+    }
     const favorites = action('favorites');
     const previous = action('prev');
     const next = action('next');
@@ -248,6 +371,7 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
     }
 
     function filter(reset = true) {
+        for (const choice of choices) choice.sync();
         const term = search.value.toLocaleLowerCase().trim();
         const selected = tags.selectedOptions[0];
         const isWorld = selected?.parentElement?.dataset.type === 'world';
@@ -270,6 +394,7 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         const names = ctx.getWorldInfoNames();
         find('.eden-world-preview').textContent = names.slice(0, 3).join('  ·  ');
         if (worlds) return renderWorlds();
+        closeChoices();
         const tagNames = new Map(ctx.tags.map(tag => [tag.id, tag.name]));
         const worldsFor = linkedWorlds();
         const linked = new Set();
@@ -347,6 +472,7 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
 
     function show(destination) {
         menu.hidePopover();
+        closeChoices();
         element.dataset.edenView = destination;
         document.body.toggleAttribute('data-eden-classic', destination === 'classic');
         worlds = destination === 'worlds';
@@ -374,22 +500,25 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         for (const item of menu.children) item.hidden = !actions.includes(item.dataset.do);
         if (!menu.matches(':popover-open')) menu.showPopover({ source: owner });
         owner.setAttribute('aria-expanded', 'true');
-        const rect = owner.getBoundingClientRect();
-        const { width, height, offsetTop, offsetLeft } = window.visualViewport;
-        menu.style.left = Math.max(offsetLeft + 8, Math.min(rect.right, offsetLeft + width - 8) - menu.offsetWidth) + 'px';
-        menu.style.top = Math.max(offsetTop + 8, Math.min(rect.bottom + 5, offsetTop + height - menu.offsetHeight - 8)) + 'px';
+        positionMenu(menu, owner);
         menu.querySelector('button:not([hidden])').focus({ preventScroll: true });
     }
 
     menu.addEventListener('beforetoggle', event => {
         if (event.newState === 'closed') menuOwner?.setAttribute('aria-expanded', 'false');
     });
-    element.addEventListener('scroll', () => menu.hidePopover(), { passive: true });
+    element.addEventListener('scroll', () => {
+        menu.hidePopover();
+        closeChoices();
+    }, { passive: true });
     portraits.addEventListener('scroll', () => {
         menu.hidePopover();
         syncGalleryControls();
     }, { passive: true });
-    window.addEventListener('resize', () => menu.hidePopover());
+    window.addEventListener('resize', () => {
+        menu.hidePopover();
+        closeChoices();
+    });
     const busy = new Set();
     async function handle(target) {
         const key = target.dataset.do;
@@ -472,7 +601,6 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
     });
     new ResizeObserver(syncGalleryControls).observe(portraits);
     const { eventSource, eventTypes } = context();
-    eventSource.on(eventTypes.SETTINGS_UPDATED, syncStars);
     for (const name of ['CHARACTER_PAGE_LOADED', 'CHARACTER_EDITED', 'WORLDINFO_SETTINGS_UPDATED', 'WORLDINFO_UPDATED']) {
         eventSource.on(eventTypes[name], () => { if (active()) refresh(); });
     }

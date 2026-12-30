@@ -1,8 +1,11 @@
 <div align="center">
-  <img src="sillytavern-customization/readme/eden-garden.png" alt="A golden pixel-art apple waves from a moonlit garden" width="900">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="sillytavern-customization/readme/eden-garden.png">
+    <img src="sillytavern-customization/readme/eden-garden.gif" alt="Eden’s golden apple waves, winks, and jumps in a moonlit garden" width="900">
+  </picture>
   <h1>Eden</h1>
-  <p><strong>A home for your characters, worlds, and AI conversations.</strong></p>
-  <p>An independent, self-hosted frontend built on <a href="https://github.com/SillyTavern/SillyTavern">SillyTavern</a>.</p>
+  <p><strong>Pick a character. Step back into their world.</strong></p>
+  <p>Eden is a self-hosted AI chat interface built on <a href="https://github.com/SillyTavern/SillyTavern">SillyTavern</a>.</p>
   <p>
     <a href="https://github.com/MrHectorus/Eden/stargazers"><img src="https://img.shields.io/github/stars/MrHectorus/Eden?style=flat-square&amp;logo=github&amp;label=stars&amp;color=946411" alt="GitHub stars"></a>
     <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-20%2B-32664e?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white" alt="Node.js 20 or newer"></a>
@@ -16,23 +19,22 @@
   </p>
 </div>
 
-## What Eden adds
+## Inside Eden
 
-- **🌿 Character and world gallery.** Browse portraits, find characters by tag or world, and create, import, edit, or export cards from Home. Jump to Worlds, Personas, and Lorebooks from the same sidebar.
-- **💬 Conversation-first navigation.** Resize the desktop sidebar or swipe to open it on mobile. Browse saved chats by date, search across conversations, and open the chat manager for imports and backups.
-- **⚙️ Full-screen settings.** Switch between Preferences, Extensions, API connections, response controls, formatting, and application settings from one screen.
-- **🎨 Eden themes.** Choose the forest-green Standard, light Optimizely, or navy Preset palette. Eden Bloom v3 is included as a separate SillyTavern UI theme.
+| Area | What you can do |
+| --- | --- |
+| 🌿 **Home** | Browse portraits, filter by tag or world, and manage character cards. Select a world’s character count to see its linked portraits. |
+| 💬 **Conversations** | Choose **New conversation** to pick a character, or search saved chats for a line you remember. Resize the sidebar on desktop or swipe it open on mobile. |
+| 🎨 **Appearance** | Pair a forest, light, or navy theme with drifting light trails, a gradient, or a flat colour. Change both from the palette menu. |
+| ⚙️ **Settings** | Switch between model connections, response formatting, and extensions in one full-screen view. Select **Back to Eden** to return to your chat. |
 
-Eden uses SillyTavern's provider integrations, character card formats, World Info, macros, and extension ecosystem. To return to the stock interface for one load, append `#st-shell-stock` to the URL and reload. For a lasting change, disable **Eden Navigation** in the Extensions manager.
+Eden uses SillyTavern’s model providers, character card formats, World Info, macros, and extensions. The [navigation guide](sillytavern-customization/phase-one/README.md) covers keyboard shortcuts, mobile gestures, and chat backups.
 
 ## Quick start
 
-### Prerequisites
+### 1. Start the server
 
-- [Node.js](https://nodejs.org/) **20 or newer**
-- [Git](https://git-scm.com/)
-
-### 1. Clone and run Eden
+Install [Node.js 20 or newer](https://nodejs.org/) and [Git](https://git-scm.com/), then run these commands in a terminal.
 
 ```sh
 git clone https://github.com/MrHectorus/Eden.git
@@ -41,45 +43,64 @@ npm ci
 npm start
 ```
 
-You can also use the included platform launchers (`Start.bat` on Windows or `./start.sh` on Linux/macOS). By default, Eden listens on `http://127.0.0.1:8000`.
+Open [127.0.0.1:8000](http://127.0.0.1:8000). On first launch, Eden creates the default user folder. For later launches, use `npm start`, `Start.bat` on Windows, or `./start.sh` on Linux and macOS.
 
-### 2. Install the bundled Eden Navigation extension and theme
+### 2. Enable Eden Navigation
 
-The Eden Navigation shell is packaged under `sillytavern-customization/phase-one/` so it remains modular and reversible. After starting Eden once (which creates `data/default-user/`):
+The Home gallery and sidebar ship as a bundled extension. Open a second terminal in the `Eden` folder and run the commands for your platform. These examples use the default profile.
 
-1. Copy the extension runtime files (`index.js`, `home.js`, `settings.js`, `settings.css`, `themes.js`, `pixel-stars.js`, `style.css`, `worlds-banner.webp`, `worlds.svg`, `persona.svg`, `book.svg`, `lib/`, and finally `manifest.json`) into `data/default-user/extensions/phase-one-navigation/`.
-   - **Linux / macOS:**
-     ```sh
-     mkdir -p data/default-user/extensions/phase-one-navigation
-     cp -R sillytavern-customization/phase-one/{index.js,home.js,settings.js,settings.css,themes.js,pixel-stars.js,style.css,worlds-banner.webp,worlds.svg,persona.svg,book.svg,lib} data/default-user/extensions/phase-one-navigation/
-     cp sillytavern-customization/phase-one/manifest.json data/default-user/extensions/phase-one-navigation/
-     ```
-   - **Windows (PowerShell):**
-     ```powershell
-     New-Item -ItemType Directory -Force data/default-user/extensions/phase-one-navigation | Out-Null
-     Copy-Item -Recurse -Force sillytavern-customization/phase-one/index.js, sillytavern-customization/phase-one/home.js, sillytavern-customization/phase-one/settings.js, sillytavern-customization/phase-one/settings.css, sillytavern-customization/phase-one/themes.js, sillytavern-customization/phase-one/pixel-stars.js, sillytavern-customization/phase-one/style.css, sillytavern-customization/phase-one/worlds-banner.webp, sillytavern-customization/phase-one/worlds.svg, sillytavern-customization/phase-one/persona.svg, sillytavern-customization/phase-one/book.svg, sillytavern-customization/phase-one/lib data/default-user/extensions/phase-one-navigation/
-     Copy-Item -Force sillytavern-customization/phase-one/manifest.json data/default-user/extensions/phase-one-navigation/
-     ```
-2. *(Optional)* Copy `sillytavern-customization/Eden-Bloom-v3.json` into `data/default-user/themes/` (or import it from **UI Theme** settings) and select **Eden Bloom v3**.
-3. Reload Eden in your browser.
+<details>
+<summary><strong>Windows · PowerShell</strong></summary>
 
-For extension details, keyboard shortcuts, and regression checks, see [`sillytavern-customization/phase-one/README.md`](sillytavern-customization/phase-one/README.md).
+```powershell
+$source = 'sillytavern-customization/phase-one'
+$destination = 'data/default-user/extensions/phase-one-navigation'
+New-Item -ItemType Directory -Force -Path $destination | Out-Null
+$files = 'index.js', 'home.js', 'settings.js', 'settings.css', 'themes.js', 'pixel-stars.js',
+         'style.css', 'worlds-banner.webp', 'worlds.svg', 'persona.svg', 'book.svg', 'lib'
+foreach ($file in $files) {
+    Copy-Item -LiteralPath "$source/$file" -Destination $destination -Recurse -Force -ErrorAction Stop
+}
+Copy-Item -LiteralPath "$source/manifest.json" -Destination $destination -Force
+```
 
-> **Local data privacy:** User chats, characters, World Info, API keys (`secrets.json`), and `config.yaml` live under your local `data/` directory and root config and are excluded from Git via `.gitignore`. Never commit `data/`, `config.yaml`, or `secrets.json`.
+</details>
+
+<details>
+<summary><strong>Linux and macOS · Bash or Zsh</strong></summary>
+
+```sh
+source_dir=sillytavern-customization/phase-one
+destination=data/default-user/extensions/phase-one-navigation
+mkdir -p "$destination" &&
+cp -R "$source_dir"/{index.js,home.js,settings.js,settings.css,themes.js,pixel-stars.js} \
+      "$source_dir"/{style.css,worlds-banner.webp,worlds.svg,persona.svg,book.svg,lib} "$destination/" &&
+cp "$source_dir/manifest.json" "$destination/"
+```
+
+</details>
+
+Reload the page to open Eden. To try the optional **Eden Bloom v3** theme, import [the theme file](sillytavern-customization/Eden-Bloom-v3.json) under **UI Theme**.
+
+<details>
+<summary>How do I get back to the original interface?</summary>
+
+Append `#st-shell-stock` to the URL and reload for one visit. To keep the original interface, disable **Eden Navigation** in the Extensions manager.
+
+</details>
+
+> [!IMPORTANT]
+> Keep `data/`, `config.yaml`, and `secrets.json` out of Git. They can contain private chats, character cards, World Info, and API keys.
 
 ## Upstream attribution
 
-Eden is built directly on top of **SillyTavern**:
+Eden is an independent derivative of [SillyTavern](https://github.com/SillyTavern/SillyTavern), maintained without affiliation or endorsement by the SillyTavern team. The project preserves the full upstream history, copyright notices, and license. All commits through [`591f1ebe6`](https://github.com/SillyTavern/SillyTavern/commit/591f1ebe6) belong to SillyTavern and its contributors. See the [SillyTavern documentation](https://docs.sillytavern.app/) for the underlying chat features.
 
-- **Upstream repository:** <https://github.com/SillyTavern/SillyTavern>
-- **Upstream documentation:** <https://docs.sillytavern.app/>
-
-Eden is maintained independently of the SillyTavern team and has no affiliation or endorsement. The full upstream Git history, copyright notices, and `LICENSE` file are preserved. Commits up through [SillyTavern `591f1ebe6`](https://github.com/SillyTavern/SillyTavern/commit/591f1ebe6) are the work of the SillyTavern project and its contributors.
-
-### Additional Third-Party Attributions (Eden Customizations)
+### Credits
 
 - **CoreSpin Loader** (`public/css/loader.css`): adapted from `@kumail_ali_r`.
 - **Background Pixel Stars** (`sillytavern-customization/phase-one/pixel-stars.js`): adapted from `@uicapsule` on 21st.dev.
+- [Animated Shader Background](https://21st.dev/@minhxthanh/components/animated-shader-background) by `@minhxthanh` inspired Eden's drifting light trails.
 - **GSAP** (`sillytavern-customization/phase-one/lib/gsap/`): GreenSock Animation Platform, included under the [GSAP Standard "no charge" license](https://gsap.com/standard-license).
 
 ## License
@@ -94,7 +115,7 @@ Eden is distributed under the **GNU Affero General Public License v3.0 (AGPL-3.0
   <img src="sillytavern-customization/readme/eden-apple-expressions.png" alt="Eden's golden apple mascot looking sleepy, curious, and excited" width="660">
 </p>
 
-If Eden earns a place in your setup, [give the repo a star](https://github.com/MrHectorus/Eden). The chart updates as Eden gains stars.
+<p align="center"><a href="https://github.com/MrHectorus/Eden">Star Eden on GitHub</a> · <a href="https://www.star-history.com/?repos=MrHectorus%2FEden&amp;type=date">Explore the interactive chart</a></p>
 
 <p align="center">
   <a href="https://www.star-history.com/?repos=MrHectorus%2FEden&amp;type=date">
@@ -105,5 +126,3 @@ If Eden earns a place in your setup, [give the repo a star](https://github.com/M
     </picture>
   </a>
 </p>
-
-[Open the interactive Star History chart](https://www.star-history.com/?repos=MrHectorus%2FEden&type=date).

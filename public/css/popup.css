@@ -113,6 +113,31 @@ body.no-blur .popup[open]::backdrop {
     -webkit-backdrop-filter: none;
 }
 
+/* Opt in on a native dialog or a wrapper that also paints the backdrop. */
+.large-dialog-fade,
+dialog.large-dialog-fade::backdrop {
+    transition: opacity 200ms ease-out;
+}
+
+@starting-style {
+    .large-dialog-fade,
+    dialog.large-dialog-fade::backdrop {
+        opacity: 0;
+    }
+}
+
+.large-dialog-fade[data-dialog-fade-closing],
+dialog.large-dialog-fade[data-dialog-fade-closing]::backdrop {
+    opacity: 0;
+    transition-duration: 155ms;
+    transition-timing-function: ease-in;
+}
+
+body.reduced-motion .large-dialog-fade,
+body.reduced-motion dialog.large-dialog-fade::backdrop {
+    transition: none;
+}
+
 /* Closing animation */
 .popup[closing] {
     animation: pop-out var(--popup-animation-speed) ease-in-out;

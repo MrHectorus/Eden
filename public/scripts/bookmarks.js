@@ -740,7 +740,12 @@ export function initBookmarks() {
             await loaderHandle.hide();
         }
 
-        $('#shadow_select_chat_popup').css('display', 'none');
+        const backdrop = $('#shadow_select_chat_popup');
+        if (backdrop.hasClass('large-dialog-fade')) {
+            $('#select_chat_cross').trigger('click');
+        } else {
+            backdrop.css('display', 'none');
+        }
     });
 
     $(document).on('click', '.mes_create_bookmark', async function () {

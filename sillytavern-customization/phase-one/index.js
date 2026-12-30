@@ -1,17 +1,19 @@
 import {
     doNavbarIconClick, getCurrentChatDetails, getCurrentChatId, selectCharacterById, newAssistantChat,
     openCharacterChat, setActiveCharacter, setActiveGroup, saveSettingsDebounced, isChatSaving, closeCurrentChat,
-    deleteCharacterChatByName, isChatLoading, importCharacterChat, saveChatConditional,
+    deleteCharacterChatByName, isChatLoading, importCharacterChat, saveChatConditional, default_avatar, doNewChat,
 } from '/script.js';
 import { createNewGroupChat, deleteGroupChatByName, getGroupAvatar, importGroupChat, openGroupById, openGroupChat } from '/scripts/group-chats.js';
 import { BackupsBrowser } from '/scripts/chat-backups.js';
 import { Popup, POPUP_RESULT, POPUP_TYPE } from '/scripts/popup.js';
+import { fadeOutDialog } from '/scripts/dialog-fade.js';
 import { accountStorage } from '/scripts/util/AccountStorage.js';
 import { download, getFileExtension, timestampToMoment } from '/scripts/utils.js';
 import { getPermanentAssistantAvatar } from '/scripts/welcome-screen.js';
 import { mountSettings } from './settings.js';
 import { mountHome } from './home.js';
-import { THEMES, applyEdenTheme, getSavedThemeId, saveThemeId } from './themes.js';
+import { mountPixelStars } from './pixel-stars.js';
+import { BACKGROUND_MODES, THEMES, applyEdenTheme, getSavedBackgroundMode, getSavedThemeId, saveBackgroundMode, saveThemeId } from './themes.js';
 import { applyLocale, t, translate } from '/scripts/i18n.js';
 import { gsap } from './lib/gsap/index.js';
 
@@ -53,7 +55,7 @@ const native = {
 };
 const row = ([key, label, icon]) => `<button type="button" class="st-shell-row" data-route="${key}">${svg(icon)}<span data-i18n="${label}">${label}</span>${key === 'tools' ? svg('next') : ''}</button>`;
 const iconButton = (id, icon, label) => `<button type="button" id="${id}" class="st-shell-icon" aria-label="${label}" title="${label}" data-i18n="[aria-label]${label};[title]${label}">${svg(icon)}</button>`;
-const chatMenuButton = () => `<button type="button" class="st-shell-chat-actions" aria-haspopup="menu" aria-expanded="false" aria-controls="eden-chat-menu" title="Open conversation menu" aria-label="Open conversation menu" data-i18n="[title]Open conversation menu;[aria-label]Open conversation menu">${svg('more')}</button>`;
+const chatMenuButton = (header = false) => `<button type="button" class="st-shell-chat-actions${header ? ' st-shell-header-action' : ''}" aria-haspopup="menu" aria-expanded="false" aria-controls="eden-chat-menu" title="Open conversation menu" aria-label="Open conversation menu" data-i18n="[title]Open conversation menu;[aria-label]Open conversation menu">${svg('more')}</button>`;
 const storageKey = 'st-phase-one-shell-layout';
 const chatPinsKey = 'edenNavigationChatPins';
 const chatFilename = (entry) => entry.file_name.replace(/\.jsonl$/i, '');
@@ -68,6 +70,37 @@ const dockCollapseScale = .6;
 const dockClosingOpacity = .15;
 const dockKeyboardStep = 12;
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+function bindFadingDialog(dialog, closeButton) {
+    const close = () => fadeOutDialog(dialog, () => dialog.close());
+    const requestClose = () => {
+        if (!dialog.hasAttribute('aria-busy')) void close();
+    };
+    closeButton.addEventListener('click', requestClose);
+    dialog.addEventListener('cancel', event => {
+        event.preventDefault();
+        requestClose();
+    });
+
+    const outside = event => {
+        if (event.target !== dialog) return false;
+        const bounds = dialog.getBoundingClientRect();
+        return event.clientX < bounds.left || event.clientX >= bounds.right
+            || event.clientY < bounds.top || event.clientY >= bounds.bottom;
+    };
+    let pressedBackdrop = false;
+    dialog.addEventListener('pointerdown', event => { pressedBackdrop = outside(event); });
+    dialog.addEventListener('click', event => {
+        if (!dialog.hasAttribute('data-dialog-fade-closing')) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }, { capture: true });
+    dialog.addEventListener('click', event => {
+        if (pressedBackdrop && outside(event)) requestClose();
+        pressedBackdrop = false;
+    });
+    return close;
+}
 
 function pairComposerAsterisk(event) {
     if (event.defaultPrevented || !event.cancelable || event.isComposing || event.inputType !== 'insertText' || event.data !== '*') return;
@@ -98,11 +131,12 @@ function init() {
     const root = document.createElement('div');
     root.id = 'st-shell';
     root.innerHTML = applyLocale(`
+        <div id="eden-background" aria-hidden="true"><canvas id="eden-home-stars"></canvas></div>
         <header class="st-shell-mobile" aria-label="Conversation controls">
             ${iconButton('st-shell-mobile-menu', 'menu', 'Open navigation')}
             ${iconButton('st-shell-native-back', 'back', 'Back to conversation')}
             <div class="st-shell-mobile-title"><span id="st-shell-title">${appName}</span><small id="st-shell-subtitle"></small></div>
-            ${chatMenuButton()}
+            ${chatMenuButton(true)}
             ${iconButton('st-shell-mobile-new', 'compose', 'New conversation')}
         </header>
         <div class="st-shell-desktop">
@@ -110,18 +144,18 @@ function init() {
             <div class="st-shell-desktop-title">
                 <span id="st-shell-desktop-title"></span>
             </div>
-            ${chatMenuButton()}
+            ${chatMenuButton(true)}
             <div class="st-shell-desktop-actions">
                 <button type="button" class="st-shell-header-action" id="st-shell-temporary">
                     <i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span data-i18n="Temporary Chat">Temporary Chat</span>
                 </button>
                 <div class="st-shell-theme-wrap">
                     <button type="button" class="st-shell-header-action" id="st-shell-theme-trigger"
-                        aria-label="Select theme" title="Select theme" data-i18n="[aria-label]Select theme;[title]Select theme"
+                        aria-label="Theme and background" title="Theme and background" data-i18n="[aria-label]Theme and background;[title]Theme and background"
                         aria-haspopup="menu" aria-expanded="false" aria-controls="st-shell-theme-menu">
                         <i class="fa-solid fa-palette" aria-hidden="true"></i>
                     </button>
-                    <div id="st-shell-theme-menu" class="st-shell-theme-menu" role="menu" aria-label="Theme" data-i18n="[aria-label]Theme" hidden></div>
+                    <div id="st-shell-theme-menu" class="st-shell-theme-menu" role="menu" aria-labelledby="st-shell-theme-trigger" hidden></div>
                 </div>
             </div>
         </div>
@@ -160,7 +194,7 @@ function init() {
             </div>
             <footer class="st-shell-footer" data-view="main">${row(['tools', 'Settings', 'settings'])}</footer>
         </aside>
-        <dialog id="eden-history-popup" aria-labelledby="eden-history-title">
+        <dialog id="eden-history-popup" class="eden-large-dialog large-dialog-fade" aria-labelledby="eden-history-title">
             <header>
                 <h2 id="eden-history-title" data-i18n="Conversation history">Conversation history</h2>
                 ${iconButton('eden-history-close', 'close', 'Close')}
@@ -171,6 +205,18 @@ function init() {
                 <input type="file" id="eden-history-files" accept=".json,.jsonl" multiple hidden>
             </div>
             <div class="eden-history-results"></div>
+        </dialog>
+        <dialog id="eden-character-picker" class="eden-large-dialog large-dialog-fade" aria-labelledby="eden-character-picker-title">
+            <header>
+                <h2 id="eden-character-picker-title" data-i18n="New Chat">New Chat</h2>
+                ${iconButton('eden-character-picker-close', 'close', 'Close')}
+            </header>
+            <input id="eden-character-picker-search" class="text_pole" type="search" autocomplete="off" autofocus
+                placeholder="Search characters" aria-label="Search characters" data-i18n="[placeholder]Search characters;[aria-label]Search characters">
+            <div class="eden-character-picker-results">
+                <ul></ul>
+                <p class="st-shell-status" role="status" data-i18n="No characters found." hidden>No characters found.</p>
+            </div>
         </dialog>
         <div id="eden-chat-menu" popover="manual" role="menu" aria-label="Conversation actions" data-i18n="[aria-label]Conversation actions">
             <button type="button" role="menuitem" tabindex="-1" data-chat-action="pin">${svg('pin')}<span></span></button>
@@ -192,9 +238,12 @@ function init() {
             </svg>
         </button>`);
     document.body.append(root);
+    let stopStars;
     const drawer = $('#st-shell-drawer', root);
     const resizeHandle = $('#st-shell-resize', root);
-    const standardWidth = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--st-sidebar-standard-width'));
+    const rootStyle = getComputedStyle(document.documentElement);
+    const standardWidth = parseFloat(rootStyle.getPropertyValue('--st-sidebar-standard-width'));
+    const barInset = parseFloat(rootStyle.getPropertyValue('--st-desktop-bar-inset'));
     const maxWidth = standardWidth * dockMaxScale;
     const snapWidth = standardWidth * dockSnapScale;
     const collapseWidth = standardWidth * dockCollapseScale;
@@ -221,7 +270,7 @@ function init() {
     const triggers = [$('#st-shell-mobile-menu', root), $('#st-shell-desktop-menu', root)];
     const brandHome = $('#st-shell-brand-home', root);
     const viewTitle = $('#st-shell-view-title', root);
-    const settings = mountSettings(root, { row, svg, activate, selectTheme, optionalMedia, targets });
+    const settings = mountSettings(root, { row, svg, activate, selectTheme, selectBackground, optionalMedia, targets, exitShortcut: sidebarShortcut });
     const layouts = $('#st-shell-layout', settings.page);
     const settingsButton = $('[data-route=tools]', drawer);
     settingsButton.setAttribute('aria-haspopup', 'dialog');
@@ -258,9 +307,22 @@ function init() {
     const historyTrigger = $('#eden-search', root);
     historyTrigger.dataset.route = 'manage';
     historyTrigger.setAttribute('aria-haspopup', 'dialog');
-    $('#eden-new', root).dataset.route = 'new';
+    const compose = $('#eden-new', root);
+    const mobileCompose = $('#st-shell-mobile-new', root);
+    compose.dataset.route = 'new';
+    for (const button of [compose, mobileCompose]) {
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.setAttribute('aria-controls', 'eden-character-picker');
+    }
+
+    const characterPicker = $('#eden-character-picker', root);
+    const characterSearch = $('#eden-character-picker-search', characterPicker);
+    const characterList = $('ul', characterPicker);
+    const noCharacters = $('[role=status]', characterPicker);
+    const closeCharacterPicker = bindFadingDialog(characterPicker, $('#eden-character-picker-close', characterPicker));
 
     const historyBackdrop = $('#shadow_select_chat_popup');
+    historyBackdrop.classList.add('large-dialog-fade');
     const historyDialog = $('#select_chat_popup');
     const historyClose = $('#select_chat_cross');
     const globalHistory = $('#eden-history-popup', root);
@@ -302,21 +364,7 @@ function init() {
     });
     let historyScrollTop = 0;
     let historyPageSize = 30;
-    $('#eden-history-close', globalHistory).addEventListener('click', () => globalHistory.close());
-    const outsideGlobalHistory = event => {
-        if (event.target !== globalHistory) return false;
-        const bounds = globalHistory.getBoundingClientRect();
-        return event.clientX < bounds.left || event.clientX >= bounds.right
-            || event.clientY < bounds.top || event.clientY >= bounds.bottom;
-    };
-    let pressedGlobalBackdrop = false;
-    globalHistory.addEventListener('pointerdown', event => {
-        pressedGlobalBackdrop = outsideGlobalHistory(event);
-    });
-    globalHistory.addEventListener('click', event => {
-        if (pressedGlobalBackdrop && outsideGlobalHistory(event)) globalHistory.close();
-        pressedGlobalBackdrop = false;
-    });
+    const closeGlobalHistory = bindFadingDialog(globalHistory, $('#eden-history-close', globalHistory));
     globalHistory.addEventListener('close', () => {
         if (globalHistory.open) return;
         historyBackups.closeBackups();
@@ -341,6 +389,7 @@ function init() {
     const navLines = [...desktopMenuBtn.querySelectorAll('.st-nav-lines path')];
     const desktopTitleSlot = $('.st-shell-desktop-title', root);
     const desktopTitle = $('#st-shell-desktop-title', root);
+    const titleInset = 8;
     const introNameSelector = ':scope > .mes[mesid="0"][is_user="false"][is_system="false"]:not([type="assistant_message"]) .name_text';
     let mode, open = false, view = 'main', previousFocus, sidebarTl = null, navToggleVisualOpen = null;
     let activeThemeId = getSavedThemeId(context), themeMenuOpen = false;
@@ -393,7 +442,7 @@ function init() {
             const rightPad = root.hasAttribute('data-docked') ? Math.min(14, w / 8) : 16;
             const headH = drawerHead.offsetHeight || 65;
             return {
-                x: Math.max(12, Math.round(w - rightPad - btnSize)),
+                x: Math.max(barInset, Math.round(w - rightPad - btnSize)),
                 y: Math.round((headH - btnSize) / 2),
             };
         }
@@ -402,7 +451,7 @@ function init() {
         const barTop = barRect.height ? barRect.top : 5;
         const barH = barRect.height || 66;
         return {
-            x: 12,
+            x: barInset,
             y: Math.max(5, Math.round(barTop + (barH - btnSize) / 2)),
         };
     }
@@ -413,8 +462,8 @@ function init() {
         const actionsW = desktopActions.offsetWidth ? desktopActions.offsetWidth + 8 : 0;
         const viewW = window.innerWidth;
         const barW = Math.max(0, viewW - targetW);
-        const slotLeft = targetW + targetPadStart + backOffset + 8;
-        const slotRight = Math.max(slotLeft, viewW - 24 - actionsW - 8);
+        const slotLeft = targetW + targetPadStart + backOffset + titleInset;
+        const slotRight = Math.max(slotLeft, viewW - barInset - actionsW - titleInset);
         const slotW = Math.max(0, slotRight - slotLeft);
         const titleW = Math.min(desktopTitle.scrollWidth, slotW);
         let targetScreenX = slotLeft;
@@ -454,7 +503,9 @@ function init() {
         desktopMenuBtn.title = label;
 
         const hasTitle = Boolean(desktopTitle.textContent && desktopTitleSlot.clientWidth);
-        const fromTitleScreenX = hasTitle ? desktopTitle.getBoundingClientRect().left : 0;
+        // Home's extra inset follows the drawer in CSS. Exclude it from the title animation.
+        const extraInset = hasTitle ? parseFloat(getComputedStyle(desktopTitleSlot).paddingInlineStart) - titleInset : 0;
+        const fromTitleScreenX = hasTitle ? desktopTitle.getBoundingClientRect().left - extraInset : 0;
         const { slotLeft: toSlotLeft, targetScreenX: toTitleScreenX, backOffset } = computeTitleLayout(toOpen, toW, toPad);
 
         sidebarTl?.kill();
@@ -522,7 +573,7 @@ function init() {
                 root.style.setProperty('--st-desktop-bar-pad-start', `${proxy.pad}px`);
                 resizeHandle.setAttribute('aria-valuenow', String(Math.round(visibleW)));
                 if (hasTitle) {
-                    const liveSlotLeft = visibleW + proxy.pad + backOffset + 8;
+                    const liveSlotLeft = visibleW + proxy.pad + backOffset + titleInset;
                     desktopTitle.style.setProperty('--st-title-shift', `${proxy.tx - liveSlotLeft}px`);
                 }
             },
@@ -613,24 +664,40 @@ function init() {
         scheduleTitleScroll();
     }
 
-    function renderThemeMenu() {
-        const fragment = document.createDocumentFragment();
+    function menuGroup(title) {
+        const group = document.createElement('div');
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', title);
         const heading = document.createElement('div');
         heading.className = 'st-shell-theme-heading';
-        heading.setAttribute('role', 'presentation');
-        heading.textContent = t`Theme`;
-        fragment.append(heading);
-        for (const theme of THEMES) {
-            const option = document.createElement('button');
-            option.type = 'button';
-            option.className = 'st-shell-theme-option';
-            option.setAttribute('role', 'menuitemradio');
-            option.dataset.themeId = theme.id;
-            option.setAttribute('aria-checked', String(theme.id === activeThemeId));
+        heading.setAttribute('aria-hidden', 'true');
+        heading.textContent = title;
+        group.append(heading);
+        return group;
+    }
 
+    function menuOption(name, swatch) {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'st-shell-theme-option';
+        option.setAttribute('role', 'menuitemradio');
+        option.tabIndex = -1;
+        swatch.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('span');
+        label.className = 'st-shell-theme-label';
+        label.textContent = translate(name);
+        const check = document.createElement('i');
+        check.className = 'fa-solid fa-check st-shell-theme-check';
+        check.setAttribute('aria-hidden', 'true');
+        option.append(swatch, label, check);
+        return option;
+    }
+
+    function renderThemeMenu() {
+        const themes = menuGroup(t`Theme`);
+        for (const theme of THEMES) {
             const swatch = document.createElement('span');
             swatch.className = 'st-shell-theme-swatch';
-            swatch.setAttribute('aria-hidden', 'true');
             swatch.textContent = 'Aa';
             if (theme.preview?.bg) swatch.style.setProperty('--st-swatch-bg', theme.preview.bg);
             if (theme.preview?.surface) swatch.style.setProperty('--st-swatch-surface', theme.preview.surface);
@@ -643,18 +710,20 @@ function init() {
                 swatch.style.setProperty('--st-swatch-font', theme.fonts.display || theme.fonts.body);
             }
 
-            const label = document.createElement('span');
-            label.className = 'st-shell-theme-label';
-            label.textContent = translate(theme.name);
-
-            const check = document.createElement('i');
-            check.className = 'fa-solid fa-check st-shell-theme-check';
-            check.setAttribute('aria-hidden', 'true');
-
-            option.append(swatch, label, check);
-            fragment.append(option);
+            const option = menuOption(theme.name, swatch);
+            option.dataset.themeId = theme.id;
+            themes.append(option);
         }
-        themeMenu.replaceChildren(fragment);
+        const backgrounds = menuGroup(t`Background`);
+        for (const mode of BACKGROUND_MODES) {
+            const swatch = document.createElement('span');
+            swatch.className = 'eden-background-swatch';
+            swatch.dataset.preview = mode.id;
+            const option = menuOption(mode.name, swatch);
+            option.dataset.backgroundMode = mode.id;
+            backgrounds.append(option);
+        }
+        themeMenu.replaceChildren(themes, backgrounds);
     }
 
     function setThemeMenuOpen(next, { focus = false } = {}) {
@@ -666,7 +735,7 @@ function init() {
         if (themeMenuOpen) {
             if (focus) {
                 const current = themeMenu.querySelector('[aria-checked="true"]') || themeMenu.querySelector('.st-shell-theme-option');
-                current?.focus({ preventScroll: true });
+                current?.focus();
             }
         } else if (focus) {
             themeTrigger.focus({ preventScroll: true });
@@ -679,9 +748,23 @@ function init() {
         });
         activeThemeId = applied.id;
         if (persist) saveThemeId(context, saveSettingsDebounced, applied.id);
-        for (const option of themeMenu.querySelectorAll('.st-shell-theme-option')) {
+        for (const option of themeMenu.querySelectorAll('[data-theme-id]')) {
             option.setAttribute('aria-checked', String(option.dataset.themeId === activeThemeId));
         }
+    }
+
+    function selectBackground(mode, { persist = true } = {}) {
+        if (document.body.dataset.edenBackground === mode) return;
+        document.body.dataset.edenBackground = mode;
+        stopStars?.();
+        stopStars = mode === 'animated' ? mountPixelStars($('#eden-home-stars', root)) : undefined;
+        for (const option of themeMenu.querySelectorAll('[data-background-mode]')) {
+            option.setAttribute('aria-checked', String(option.dataset.backgroundMode === mode));
+        }
+        for (const radio of settings.page.querySelectorAll('input[name="eden-background"]')) {
+            radio.checked = radio.value === mode;
+        }
+        if (persist) saveBackgroundMode(context, saveSettingsDebounced, mode);
     }
 
     function applyLayout() {
@@ -969,16 +1052,15 @@ function init() {
                 }
                 const row = document.createElement('div');
                 row.className = 'st-shell-chat-row';
-                const actions = chatActionTemplate.content.firstElementChild.cloneNode(true);
-                actions.dataset.chatActionIndex = String(i);
                 row.append(button);
-                if (globalHistory.open && entity) {
+                if (!globalHistory.open) {
+                    const actions = chatActionTemplate.content.firstElementChild.cloneNode(true);
+                    actions.dataset.chatActionIndex = String(i);
+                    row.append(actions);
+                } else if (entity) {
                     const historyActions = historyActionTemplate.content.firstElementChild.cloneNode(true);
                     historyActions.dataset.historyIndex = String(i);
-                    historyActions.append(actions);
                     row.append(historyActions);
-                } else {
-                    row.append(actions);
                 }
                 rows.append(row);
             }
@@ -1080,7 +1162,7 @@ function init() {
         let deleted = false, committing = false;
         const onDeleted = id => { if (id === filename) deleted = true; };
         try {
-            await Popup.show.confirm(t`Delete conversation?`, `<p>${name.outerHTML}</p><p>${t`This action cannot be undone.`}</p>`, {
+            await Popup.show.confirm(t`Delete conversation?`, `<div id="eden-delete-conversation"><p>${name.outerHTML}</p><p>${t`This action cannot be undone.`}</p></div>`, {
                 okButton: t`Delete`,
                 onClosing: async popup => {
                     if (committing) return false;
@@ -1156,7 +1238,7 @@ function init() {
                 if (getCurrentChatId() !== filename) await openCharacterChat(filename);
             }
             saveSettingsDebounced();
-            if (globalHistory.open) globalHistory.close();
+            if (globalHistory.open) await closeGlobalHistory();
             if (root.hasAttribute('data-docked')) {
                 showView('main');
                 $('#send_textarea')?.focus({ preventScroll: true });
@@ -1169,31 +1251,92 @@ function init() {
         } finally { openingChat = false; }
     }
 
-    async function openCharacter(avatar, edit) {
+    async function openCharacter(avatar, edit, { newChat = false } = {}) {
         if (openingChat) return;
         if (context().isGenerating() || isChatSaving) {
             toastr.info(t`Wait for the current response or save to finish.`);
             return;
         }
         openingChat = true;
+        if (newChat) characterPicker.setAttribute('aria-busy', 'true');
         try {
-            const id = context().characters.findIndex(c => c.avatar === avatar);
+            const current = context();
+            const id = current.characters.findIndex(c => c.avatar === avatar);
             if (id < 0) throw new Error('Character is unavailable');
-            await selectCharacterById(id);
+            if (newChat) {
+                if (current.groupId || String(current.characterId) !== String(id)) {
+                    await selectCharacterById(id, { switchMenu: false });
+                }
+                const selected = context();
+                if (selected.groupId || selected.characters[selected.characterId]?.avatar !== avatar) {
+                    throw new Error('Character selection changed');
+                }
+                if (selected.isGenerating() || isChatLoading || isChatSaving) {
+                    toastr.info(t`Wait for the current response or save to finish.`);
+                    return;
+                }
+                const previousChat = getCurrentChatId();
+                await doNewChat();
+                if (getCurrentChatId() === previousChat) throw new Error('New chat was not created');
+                await closeCharacterPicker();
+            } else {
+                await selectCharacterById(id);
+            }
             const ctx = context();
             if (ctx.characters[ctx.characterId]?.avatar !== avatar) throw new Error('Character selection changed');
             setActiveCharacter(avatar);
             saveSettingsDebounced();
-            if (edit) await activate('editor');
+            if (newChat) {
+                if (root.hasAttribute('data-docked')) {
+                    if (view !== 'main') showView('main');
+                } else {
+                    setOpen(false, false);
+                }
+                $('#send_textarea')?.focus({ preventScroll: true });
+                updateHeader();
+            } else if (edit) await activate('editor');
             else if (mode === 'desktop') $('#send_textarea')?.focus({ preventScroll: true });
         } finally {
+            if (newChat) characterPicker.removeAttribute('aria-busy');
             openingChat = false;
         }
     }
 
-    async function activate(route) {
+    function showCharacterPicker(trigger) {
+        if (characterPicker.open || openingChat) return;
+        const { characters, getThumbnailUrl } = context();
+        const sorted = characters.filter(character => character.avatar && character.name)
+            .sort((a, b) => a.name.localeCompare(b.name));
+        const rows = sorted.map(character => {
+            const item = document.createElement('li');
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.avatar = character.avatar;
+            const portrait = document.createElement('img');
+            portrait.alt = '';
+            portrait.loading = 'lazy';
+            portrait.addEventListener('error', () => { portrait.src = default_avatar; }, { once: true });
+            portrait.src = character.avatar === 'none' ? default_avatar : getThumbnailUrl('avatar', character.avatar);
+            const name = document.createElement('span');
+            name.textContent = character.name;
+            button.append(portrait, name);
+            item.append(button);
+            return item;
+        });
+        characterList.replaceChildren(...rows);
+        characterSearch.value = '';
+        noCharacters.hidden = rows.length > 0;
+        trigger?.focus({ preventScroll: true });
+        characterPicker.showModal();
+    }
+
+    async function activate(route, trigger) {
         pulse();
         if (['home', 'worlds', 'classic'].includes(route)) return goHome(route);
+        if (route === 'new') {
+            showCharacterPicker(trigger);
+            return;
+        }
         if (route === 'manage') {
             if (hasHistoryTarget()) {
                 $('#option_select_chat')?.click();
@@ -1233,10 +1376,6 @@ function init() {
             if (view !== 'main') showView('main');
         } else {
             setOpen(false, false);
-        }
-        if (route === 'new') {
-            $('#option_start_new_chat')?.click();
-            return;
         }
         if (route === 'temporary' && conversation.querySelector(':scope > .welcomePanel')) {
             // Temporary chats have no ID and do not emit CHAT_CHANGED.
@@ -1358,7 +1497,8 @@ function init() {
     themeMenu.addEventListener('click', event => {
         const option = event.target.closest('.st-shell-theme-option');
         if (!option) return;
-        selectTheme(option.dataset.themeId);
+        if (option.dataset.backgroundMode) selectBackground(option.dataset.backgroundMode);
+        else selectTheme(option.dataset.themeId);
         setThemeMenuOpen(false, { focus: true });
     });
     themeMenu.addEventListener('keydown', event => {
@@ -1368,10 +1508,10 @@ function init() {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             const delta = event.key === 'ArrowDown' ? 1 : -1;
-            items[(index + delta + items.length) % items.length].focus({ preventScroll: true });
+            items[(index + delta + items.length) % items.length].focus();
         } else if (event.key === 'Home' || event.key === 'End') {
             event.preventDefault();
-            (event.key === 'Home' ? items[0] : items.at(-1)).focus({ preventScroll: true });
+            (event.key === 'Home' ? items[0] : items.at(-1)).focus();
         } else if (event.key === 'Tab') {
             setThemeMenuOpen(false);
         }
@@ -1382,7 +1522,24 @@ function init() {
     }, true);
     closeButton.addEventListener('click', () => setOpen(false));
     backdrop.addEventListener('click', () => setOpen(false));
-    $('#st-shell-mobile-new', root).addEventListener('click', () => void activate('new'));
+    mobileCompose.addEventListener('click', () => void activate('new', mobileCompose));
+    characterSearch.addEventListener('input', () => {
+        const query = characterSearch.value.trim().toLocaleLowerCase();
+        let matches = 0;
+        for (const item of characterList.children) {
+            item.hidden = !item.textContent.toLocaleLowerCase().includes(query);
+            if (!item.hidden) matches++;
+        }
+        noCharacters.hidden = matches > 0;
+    });
+    characterList.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        void openCharacter(button.dataset.avatar, false, { newChat: true }).catch(error => {
+            console.error('Could not start a new chat for the selected character', error);
+            toastr.error(t`Could not start a new chat.`);
+        });
+    });
     async function closeNativePanel() {
         const active = Object.values(targets).findLast(x => x.panel.classList.contains('openDrawer'));
         if (active) await doNavbarIconClick.call(active.toggle);
@@ -1401,7 +1558,7 @@ function init() {
         if (performance.now() < clickBlockedUntil) return;
         const button = event.target.closest('button');
         if (!button) return;
-        if (button.dataset.route) void activate(button.dataset.route);
+        if (button.dataset.route) void activate(button.dataset.route, button);
         if ('chatIndex' in button.dataset) void openConversation(entries[Number(button.dataset.chatIndex)]);
         if (button.dataset.action === 'manage') void activate('manage');
         if (button.dataset.action === 'more') {
@@ -1431,7 +1588,7 @@ function init() {
     });
     $('#eden-history-new', globalHistory).addEventListener('click', async () => {
         if (openingChat || context().isGenerating() || isChatSaving) return;
-        globalHistory.close();
+        await closeGlobalHistory();
         if (!root.hasAttribute('data-docked')) setOpen(false, false);
         await newAssistantChat();
     });
@@ -1459,7 +1616,27 @@ function init() {
         if (sidebarTl && isMotionReduced()) syncDesktopSidebar({ animate: false });
     });
     document.addEventListener('keydown', event => {
-        if (settings.page.open || globalHistory.open || historyBackdrop.getClientRects().length) return;
+        if (characterPicker.open || globalHistory.open || historyBackdrop.getClientRects().length) return;
+        if (event.key === sidebarShortcut && !event.repeat && !event.isComposing && !event.defaultPrevented) {
+            const target = event.target;
+            const typing = target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'));
+            const modified = event.metaKey || ((event.ctrlKey || event.altKey) && !event.getModifierState('AltGraph'));
+            if (!typing && !modified && !$('dialog:modal')) {
+                if (settings.page.open && $('.select2-container--open')) return;
+                event.preventDefault();
+                event.stopPropagation();
+                if (settings.page.open) {
+                    settings.close();
+                    return;
+                }
+                toggle(false);
+                if (document.activeElement instanceof HTMLElement && document.activeElement.closest('#st-shell')) {
+                    document.activeElement.blur();
+                }
+                return;
+            }
+        }
+        if (settings.page.open) return;
         if (event.key === 'Escape' && themeMenuOpen) {
             event.preventDefault();
             event.stopPropagation();
@@ -1471,20 +1648,6 @@ function init() {
             event.stopPropagation();
             finishDockResize();
             return;
-        }
-        if (event.key === sidebarShortcut && !event.repeat && !event.isComposing && !event.defaultPrevented) {
-            const target = event.target;
-            const typing = target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'));
-            const modified = event.metaKey || ((event.ctrlKey || event.altKey) && !event.getModifierState('AltGraph'));
-            if (!typing && !modified && !$('dialog:modal')) {
-                event.preventDefault();
-                event.stopPropagation();
-                toggle(false);
-                if (document.activeElement instanceof HTMLElement && document.activeElement.closest('#st-shell')) {
-                    document.activeElement.blur();
-                }
-                return;
-            }
         }
         if (!open) return;
         if (event.key === 'Escape' && (root.hasAttribute('data-modal') || drawer.contains(event.target))) {
@@ -1869,6 +2032,7 @@ function init() {
     for (const button of triggers) button.setAttribute('aria-expanded', 'false');
     renderThemeMenu();
     selectTheme(activeThemeId, { persist: false });
+    selectBackground(getSavedBackgroundMode(context), { persist: false });
     showView('main');
     applyLayout();
 }

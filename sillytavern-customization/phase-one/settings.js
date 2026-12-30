@@ -1,6 +1,6 @@
 import { applyLocale, translate } from '/scripts/i18n.js';
 import { fixToastrForDialogs } from '/scripts/popup.js';
-import { THEMES } from './themes.js';
+import { BACKGROUND_MODES, THEMES } from './themes.js';
 
 const groups = [
     ['Settings', [
@@ -110,16 +110,16 @@ function bindSetting(row) {
  * Mount the full-screen settings page inside the Eden shell.
  * @param {HTMLElement} root Shell element.
  * @param {object} actions Navigation, icon and theme callbacks from the shell.
- * @returns {{ open: () => void, page: HTMLDialogElement }} Settings navigation.
+ * @returns {{ open: () => void, close: () => void, page: HTMLDialogElement }} Settings navigation.
  */
-export function mountSettings(root, { row, svg, activate, selectTheme, optionalMedia, targets }) {
+export function mountSettings(root, { row, svg, activate, selectTheme, selectBackground, optionalMedia, targets, exitShortcut }) {
     const page = document.createElement('dialog');
     page.id = 'eden-settings';
     page.setAttribute('aria-labelledby', 'eden-settings-title');
     page.innerHTML = applyLocale(`
         <aside>
             <header>
-                <button type="button" class="eden-return" autofocus>${svg('back')}<span data-i18n="Back to Eden">Back to Eden</span></button>
+                <button type="button" class="eden-return" aria-keyshortcuts="${exitShortcut}" autofocus>${svg('back')}<span data-i18n="Back to Eden">Back to Eden</span></button>
                 <button type="button" aria-controls="eden-settings-nav" aria-expanded="false">${svg('menu')}<span data-i18n="Settings">Settings</span></button>
             </header>
             <label class="eden-pref-search">${svg('search')}
@@ -136,6 +136,16 @@ export function mountSettings(root, { row, svg, activate, selectTheme, optionalM
                 <section>
                     <h2 id="eden-theme-title" data-i18n="Theme">Theme</h2>
                     <div class="eden-theme-choices" role="radiogroup" aria-labelledby="eden-theme-title"></div>
+                </section>
+                <section>
+                    <h2 id="eden-background-title" data-i18n="Background">Background</h2>
+                    <div class="eden-theme-choices" role="radiogroup" aria-labelledby="eden-background-title">
+                        ${BACKGROUND_MODES.map(mode => `<label>
+                            <span class="eden-background-swatch" data-preview="${mode.id}" aria-hidden="true"></span>
+                            <span class="eden-theme-name" data-i18n="${mode.name}">${mode.name}</span>
+                            <input type="radio" name="eden-background" value="${mode.id}">
+                        </label>`).join('')}
+                    </div>
                 </section>
                 <section>
                     <h2 data-i18n="Interface">Interface</h2>
@@ -175,7 +185,10 @@ export function mountSettings(root, { row, svg, activate, selectTheme, optionalM
     let activeRoute = 'preferences';
     const results = page.querySelector('.eden-pref-results');
     const syncControls = Array.from(page.querySelectorAll('[data-control]'), bindSetting).filter(Boolean);
-    const choices = page.querySelector('.eden-theme-choices');
+    const choices = page.querySelector('[aria-labelledby="eden-theme-title"]');
+    for (const radio of preferences.querySelectorAll('input[name="eden-background"]')) {
+        radio.addEventListener('change', () => selectBackground(radio.value));
+    }
     for (const theme of THEMES) {
         const label = document.createElement('label');
         label.innerHTML = `<span class="eden-mini" aria-hidden="true"><span></span><i></i><i></i><i></i></span>
@@ -299,7 +312,7 @@ export function mountSettings(root, { row, svg, activate, selectTheme, optionalM
     });
     page.addEventListener('keydown', event => {
         if (event.key !== 'Escape') {
-            if (!content.contains(event.target)) event.stopPropagation();
+            if (event.key !== exitShortcut && !content.contains(event.target)) event.stopPropagation();
             return;
         }
         if (event.defaultPrevented || event.isComposing || document.querySelector('.select2-container--open')) return;
@@ -330,5 +343,5 @@ export function mountSettings(root, { row, svg, activate, selectTheme, optionalM
         page.show();
         page.scrollTop = scroll.scrollTop = nav.scrollTop = 0;
     }
-    return { open, page };
+    return { open, close, page };
 }

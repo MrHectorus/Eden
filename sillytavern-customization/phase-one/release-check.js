@@ -36,6 +36,9 @@
             assert(root().hasAttribute('data-docked'), 'Use the docked desktop layout for this check');
             const setting = document.querySelector('#reduced_motion');
             assert(!setting.disabled && !setting.checked, 'Expected the default, editable motion setting');
+            const trails = document.querySelector('#eden-background').getAnimations({ subtree: true });
+            assert(trails.some(animation => animation.playState === 'running'), 'Expected the background to animate by default');
+            assert(parseFloat(getComputedStyle(document.querySelector('#eden-history-popup')).transitionDuration) > 0, 'Expected the history dialog to fade by default');
             const drawer = document.querySelector('#st-shell-drawer');
             const readWidth = () => drawer.getBoundingClientRect().right;
             const durations = [];

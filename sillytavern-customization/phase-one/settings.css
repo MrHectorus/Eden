@@ -11,13 +11,14 @@
     border: 0;
     padding: 0;
     overflow: hidden;
-    background: var(--st-home-canvas-bg);
+    background: color-mix(in srgb, var(--st-home-canvas-bg) 68%, transparent);
     color: var(--st-text);
     font: inherit;
     text-align: start;
 }
 /* Keep the underlying conversation mounted, with its draft and scroll position. */
-#st-shell:has(> #eden-settings[open]) > :not(#eden-settings),
+#st-shell:has(> #eden-settings[open]) > #eden-background { z-index: 3007; }
+#st-shell:has(> #eden-settings[open]) > :not(#eden-settings, #eden-background),
 body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     visibility: hidden !important;
     interactivity: inert;
@@ -60,7 +61,8 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     background: color-mix(in srgb, var(--st-home-canvas-bg) 62%, transparent);
     color: var(--st-muted);
 }
-#eden-settings .eden-pref-search:focus-within { border-color: var(--st-focus); }
+#eden-settings .eden-pref-search:focus-within { outline: 2px solid var(--st-quote); outline-offset: -2px; }
+#eden-settings .eden-pref-search input:focus { outline: none; }
 #eden-settings .eden-pref-search input {
     width: 100%;
     min-width: 0;
@@ -69,7 +71,6 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     margin: 0;
     border: 0;
     background: transparent;
-    outline: none;
     color: var(--st-text);
     font-size: 14px;
 }
@@ -231,6 +232,12 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     outline: none;
 }
 #eden-settings .eden-theme-choices input:checked { border: 5px solid var(--st-quote); }
+#eden-settings .eden-background-swatch {
+    grid-column: 1 / -1;
+    height: clamp(42px, 7vw, 72px);
+    border-radius: 9px;
+}
+#eden-settings .eden-background-swatch::after { inset-inline: 35%; }
 
 /* Miniature Eden conversations use each theme's own palette. */
 #eden-settings .eden-mini {

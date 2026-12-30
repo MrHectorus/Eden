@@ -255,6 +255,7 @@ import { getPresetManager, initPresetManager } from './scripts/preset-manager.js
 import { evaluateMacros, getLastMessageId, initMacros } from './scripts/macros.js';
 import { currentUser, setUserControls } from './scripts/user.js';
 import { POPUP_RESULT, POPUP_TYPE, Popup, callGenericPopup, fixToastrForDialogs } from './scripts/popup.js';
+import { cancelDialogFadeOut, fadeOutDialog } from './scripts/dialog-fade.js';
 import { renderTemplate, renderTemplateAsync } from './scripts/templates.js';
 import { initScrapers } from './scripts/scrapers.js';
 import { initCustomSelectedSamplers, validateDisabledSamplers } from './scripts/samplerSelect.js';
@@ -12087,14 +12088,19 @@ jQuery(async function () {
                 //this is just to avoid the shadow for past chat view when using /delchat
                 //however, the dialog popup still gets one..
                 if (!fromSlashCommand) {
-                    console.log('displaying shadow');
-                    $('#shadow_select_chat_popup').css('display', 'block');
-                    $('#shadow_select_chat_popup').css('opacity', 0.0);
-                    $('#shadow_select_chat_popup').transition({
-                        opacity: 1.0,
-                        duration: animation_duration,
-                        easing: animation_easing,
-                    });
+                    const backdrop = $('#shadow_select_chat_popup');
+                    if (backdrop.hasClass('large-dialog-fade')) {
+                        cancelDialogFadeOut(backdrop[0]);
+                        backdrop.css('display', 'block');
+                    } else {
+                        console.log('displaying shadow');
+                        backdrop.css({ display: 'block', opacity: 0.0 });
+                        backdrop.transition({
+                            opacity: 1.0,
+                            duration: animation_duration,
+                            easing: animation_easing,
+                        });
+                    }
                 }
             }
         } else if (id == 'option_start_new_chat') {
@@ -12289,12 +12295,17 @@ jQuery(async function () {
     //////////////////////////////////////////////////////////////
 
     $('#select_chat_cross').on('click', function () {
-        $('#shadow_select_chat_popup').transition({
+        const backdrop = $('#shadow_select_chat_popup');
+        if (backdrop.hasClass('large-dialog-fade')) {
+            void fadeOutDialog(backdrop[0], () => backdrop.css('display', 'none'));
+            return;
+        }
+        backdrop.transition({
             opacity: 0,
             duration: animation_duration,
             easing: animation_easing,
         });
-        setTimeout(function () { $('#shadow_select_chat_popup').css('display', 'none'); }, animation_duration);
+        setTimeout(function () { backdrop.css('display', 'none'); }, animation_duration);
     });
 
     $(document).on('pointerup', '.mes_copy', async function () {

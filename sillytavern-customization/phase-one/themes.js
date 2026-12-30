@@ -2,6 +2,11 @@ const SETTINGS_KEY = 'phase-one-navigation';
 const STYLE_ID = 'eden-theme-vars';
 
 export const DEFAULT_THEME_ID = 'standard';
+export const BACKGROUND_MODES = [
+    { id: 'animated', name: 'Animated' },
+    { id: 'gradient', name: 'Gradient' },
+    { id: 'flat', name: 'Flat colour' },
+];
 
 const SMART_THEME_MAP = [
     ['body', '--SmartThemeBodyColor'],
@@ -311,6 +316,33 @@ export function getSavedThemeId(getContext) {
 }
 
 /**
+ * @param {() => any} getContext SillyTavern.getContext accessor.
+ * @returns {string} The saved background mode, or Animated for older profiles.
+ */
+export function getSavedBackgroundMode(getContext) {
+    const saved = getContext()?.extensionSettings?.[SETTINGS_KEY]?.background;
+    return BACKGROUND_MODES.find(mode => mode.id === saved)?.id ?? 'animated';
+}
+
+function saveAppearance(getContext, saveSettingsDebounced, key, value) {
+    const settings = getContext()?.extensionSettings;
+    if (settings) {
+        settings[SETTINGS_KEY] ??= {};
+        settings[SETTINGS_KEY][key] = value;
+        saveSettingsDebounced();
+    }
+}
+
+/**
+ * @param {() => any} getContext SillyTavern.getContext accessor.
+ * @param {() => void} saveSettingsDebounced SillyTavern debounced saver.
+ * @param {string} mode Selected background mode.
+ */
+export function saveBackgroundMode(getContext, saveSettingsDebounced, mode) {
+    saveAppearance(getContext, saveSettingsDebounced, 'background', mode);
+}
+
+/**
  * Persist the selected Eden theme id in SillyTavern extension settings.
  * @param {() => any} getContext SillyTavern.getContext accessor.
  * @param {() => void} saveSettingsDebounced SillyTavern debounced saver.
@@ -319,12 +351,7 @@ export function getSavedThemeId(getContext) {
  */
 export function saveThemeId(getContext, saveSettingsDebounced, id) {
     const theme = getTheme(id);
-    const settings = getContext()?.extensionSettings;
-    if (settings) {
-        settings[SETTINGS_KEY] ??= {};
-        settings[SETTINGS_KEY].theme = theme.id;
-        saveSettingsDebounced();
-    }
+    saveAppearance(getContext, saveSettingsDebounced, 'theme', theme.id);
     return theme.id;
 }
 

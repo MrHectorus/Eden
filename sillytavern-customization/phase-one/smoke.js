@@ -3,6 +3,15 @@
     const assert = (ok, why) => { if (!ok) throw new Error(why); };
     const shell = document.querySelector('#st-shell');
     const mobile = shell.dataset.layout === 'mobile';
+    const background = shell.querySelector('#eden-background');
+    assert(background?.offsetWidth === innerWidth && background.offsetHeight === innerHeight, 'Background does not fill the viewport');
+    assert(getComputedStyle(background).pointerEvents === 'none', 'Background intercepts input');
+    const reduced = document.querySelector('#reduced_motion').checked;
+    const mode = document.body.dataset.edenBackground;
+    const moving = background.getAnimations({ subtree: true }).some(animation => animation.playState === 'running');
+    assert(moving === (mode === 'animated' && !reduced), 'Background motion does not match Preferences');
+    assert((getComputedStyle(background).backgroundImage === 'none') === (mode === 'flat'), 'Incorrect background fill');
+    assert(shell.querySelector('[data-background-mode][aria-checked=true]')?.dataset.backgroundMode === mode, 'Incorrect background in the theme menu');
     const trigger = document.querySelector(mobile ? '#st-shell-mobile-menu' : '#st-shell-desktop-menu');
     assert(trigger && trigger.getClientRects().length, 'Expected a separate, visible navigation trigger for this viewport');
     const stock = document.querySelector('#ai-config-button > .drawer-toggle');
@@ -17,7 +26,8 @@
     drawer.querySelector('[data-route=tools]').click();
     const settings = shell.querySelector('#eden-settings');
     assert(settings.open && settings.offsetWidth === innerWidth && settings.offsetHeight === innerHeight, 'Settings did not fill the viewport');
-    assert(settings.querySelector('input[type=radio]:checked')?.value === document.body.dataset.edenTheme, 'Wrong theme selected in Preferences');
+    assert(settings.querySelector('input[name=eden-theme]:checked')?.value === document.body.dataset.edenTheme, 'Wrong theme selected in Preferences');
+    assert(settings.querySelector('input[name=eden-background]:checked')?.value === mode, 'Wrong background selected in Preferences');
     const panels = {
         settings: 'user-settings-block',
         extensions: 'rm_extensions_block',
