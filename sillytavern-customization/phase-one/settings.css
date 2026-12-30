@@ -1,0 +1,505 @@
+#eden-settings {
+    position: fixed;
+    z-index: 3008;
+    inset: var(--st-shell-offset) 0 auto;
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--st-shell-viewport);
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--st-home-canvas-bg);
+    color: var(--st-text);
+    font: inherit;
+    text-align: start;
+}
+/* Keep the underlying conversation mounted, with its draft and scroll position. */
+#st-shell:has(> #eden-settings[open]) > :not(#eden-settings),
+body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
+    visibility: hidden !important;
+    interactivity: inert;
+}
+#eden-settings[open] {
+    display: grid;
+    grid-template-columns: calc(262px + var(--st-inset-left)) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+}
+#eden-settings aside {
+    display: flex;
+    flex-direction: column;
+    padding: calc(16px + var(--st-inset-top)) 12px var(--st-inset-bottom) calc(12px + var(--st-inset-left));
+    background: var(--st-bloom-mesh), var(--st-sidebar-bg);
+    border-inline-end: 1px solid var(--st-line);
+    min-height: 0;
+}
+#eden-settings header, #eden-settings header button, #eden-settings .eden-pref-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#eden-settings header { justify-content: space-between; }
+#eden-settings header button {
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--st-text);
+    min-height: 40px;
+    padding: 0 10px;
+    font-weight: 550;
+}
+#eden-settings header button:hover, #eden-settings .st-shell-row:hover { background: var(--st-line); }
+#eden-settings header [aria-controls] { display: none; }
+#eden-settings .eden-pref-search {
+    margin: 14px 4px 4px;
+    padding: 0 10px;
+    border: 1px solid var(--st-line);
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--st-home-canvas-bg) 62%, transparent);
+    color: var(--st-muted);
+}
+#eden-settings .eden-pref-search:focus-within { border-color: var(--st-focus); }
+#eden-settings .eden-pref-search input {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    outline: none;
+    color: var(--st-text);
+    font-size: 14px;
+}
+#eden-settings input::placeholder { color: var(--st-muted); }
+#eden-settings #eden-settings-nav, #eden-settings .eden-pref-scroll {
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--st-line) transparent;
+}
+#eden-settings #eden-settings-nav { padding: 0 2px 24px; }
+#eden-settings #eden-settings-nav h2 {
+    margin: 24px 10px 6px;
+    font: 550 13px/1.4 var(--st-font-body);
+    color: var(--st-muted);
+}
+#eden-settings #eden-settings-nav .st-shell-row {
+    min-height: 38px;
+    padding: 8px 10px;
+    font-size: 14px;
+    gap: 10px;
+    border-radius: 8px;
+}
+#eden-settings #eden-settings-nav .st-shell-row[aria-current] {
+    background: color-mix(in srgb, var(--st-quote) 13%, transparent);
+    color: var(--st-text);
+}
+#eden-settings #eden-settings-nav svg, #eden-settings .eden-pref-search svg { width: 17px; height: 17px; }
+#eden-settings .eden-pref-scroll {
+    padding: calc(clamp(32px, 6vh, 68px) + var(--st-inset-top)) max(5%, var(--st-inset-right)) calc(64px + var(--st-inset-bottom));
+}
+#eden-settings .eden-pref-scroll > * { max-width: 760px; margin-inline: auto; }
+#eden-settings .eden-pref-results {
+    margin-top: 24px;
+    padding: 6px;
+    border: 1px solid var(--st-line);
+    border-radius: 12px;
+}
+#eden-settings .eden-pref-results .st-shell-row:hover { background: var(--st-line); }
+#eden-settings #eden-settings-title {
+    margin-block: 0;
+    font-size: clamp(24px, 2.2vw, 32px);
+    line-height: 1.25;
+    letter-spacing: -.025em;
+    outline: none;
+}
+#eden-settings .eden-preferences h2 {
+    margin: 32px 0 12px;
+    font: 600 16px/1.4 var(--st-font-body);
+}
+#eden-settings .eden-pref-group, #eden-settings .eden-theme-choices label {
+    background: color-mix(in srgb, var(--st-raised) 35%, var(--st-home-canvas-bg));
+    border: 1px solid var(--st-line);
+    border-radius: 14px;
+}
+#eden-settings .eden-pref-group { padding: 0 20px; }
+#eden-settings .eden-pref-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 64px;
+    padding: 14px 0;
+    cursor: pointer;
+    font-weight: 500;
+}
+#eden-settings .eden-pref-row:not([hidden]) ~ .eden-pref-row { border-top: 1px solid var(--st-line); }
+#eden-settings .eden-pref-row small {
+    display: block;
+    margin-top: 3px;
+    font: 400 13px/1.45 var(--st-font-body);
+    color: var(--st-muted);
+    opacity: 1;
+}
+#eden-settings .eden-pref-row select {
+    appearance: auto;
+    margin: 0;
+    min-height: 34px;
+    width: auto;
+    max-width: 55%;
+    padding: 5px 9px;
+    border: 1px solid var(--st-line);
+    border-radius: 8px;
+    background: var(--st-raised);
+    color: var(--st-text);
+    font-size: 14px;
+    cursor: pointer;
+}
+#eden-settings select option { background: var(--st-raised); color: var(--st-text); }
+#eden-settings .eden-pref-row input[type=checkbox],
+#eden-settings #user-settings-block .checkbox_label > input[type=checkbox] {
+    appearance: none;
+    display: block;
+    flex: none;
+    margin: 0;
+    width: 36px;
+    height: 21px;
+    padding: 3px;
+    border: none;
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--st-muted) 34%, var(--st-home-canvas-bg));
+    box-shadow: none;
+    filter: none;
+    cursor: pointer;
+}
+#eden-settings .eden-pref-row input[type=checkbox]::before,
+#eden-settings #user-settings-block .checkbox_label > input[type=checkbox]::before {
+    content: "";
+    transform: none;
+    clip-path: none;
+    box-shadow: none;
+    display: block;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--st-text);
+}
+#eden-settings :is(.eden-pref-row, #user-settings-block .checkbox_label) > input[type=checkbox]:checked { background: var(--st-quote); }
+#eden-settings :is(.eden-pref-row, #user-settings-block .checkbox_label) > input[type=checkbox]:checked::before { margin-inline-start: auto; background: var(--st-home-canvas-bg); }
+#eden-settings .eden-scale { display: flex; align-items: center; gap: 8px; width: min(45%, 208px); }
+#eden-settings .eden-scale input {
+    min-width: 0;
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    background: linear-gradient(var(--st-control-line), var(--st-control-line)) center / 100% 3px no-repeat;
+    box-shadow: none;
+    filter: none;
+    cursor: pointer;
+}
+#eden-settings .eden-scale input::-webkit-slider-thumb { background: var(--st-quote); border-color: var(--st-home-canvas-bg); width: 18px; height: 18px; }
+#eden-settings .eden-scale input::-moz-range-thumb { background: var(--st-quote); border-color: var(--st-home-canvas-bg); }
+#eden-settings output { flex: 0 0 44px; text-align: end; font: 500 14px var(--st-font-body); font-variant-numeric: tabular-nums; }
+#eden-settings .eden-theme-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+#eden-settings .eden-theme-choices label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 6px 13px;
+    cursor: pointer;
+}
+#eden-settings .eden-theme-choices label:hover { border-color: var(--st-control-line); }
+#eden-settings .eden-theme-choices label:has(:checked) {
+    border-color: var(--st-quote);
+    box-shadow: inset 0 0 0 1px var(--st-quote);
+}
+#eden-settings .eden-theme-choices label:has(:focus-visible) { outline: 2px solid var(--st-focus); outline-offset: 3px; }
+#eden-settings .eden-theme-name { padding-inline-start: 9px; font-size: 14px; font-weight: 550; }
+#eden-settings .eden-theme-choices input {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    margin: 0 9px 0 0;
+    border-radius: 50%;
+    border: 1px solid var(--st-control-line);
+    cursor: pointer;
+    background: transparent;
+    outline: none;
+}
+#eden-settings .eden-theme-choices input:checked { border: 5px solid var(--st-quote); }
+
+/* Miniature Eden conversations use each theme's own palette. */
+#eden-settings .eden-mini {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 26% 1fr;
+    grid-template-rows: 1fr 1fr 1fr;
+    gap: 9% 7%;
+    aspect-ratio: 1.95;
+    padding-block: 8%;
+    padding-inline-end: 7%;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--preview-bg);
+    color: var(--preview-text);
+}
+#eden-settings .eden-mini span {
+    grid-row: 1 / 4;
+    margin-block: -100%;
+    background: var(--preview-surface);
+    border-inline-end: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+#eden-settings .eden-mini span::before {
+    content: "";
+    display: block;
+    height: 4px;
+    width: 52%;
+    margin: 126% auto 0;
+    border-radius: 3px;
+    background: var(--preview-highlight);
+    box-shadow: 0 13px color-mix(in srgb, currentColor 24%, transparent), 0 26px color-mix(in srgb, currentColor 24%, transparent);
+}
+#eden-settings .eden-mini i {
+    width: 82%;
+    border-radius: 6px;
+    background: color-mix(in srgb, currentColor 11%, transparent);
+    display: flex;
+    align-items: center;
+    gap: 8%;
+    padding-inline: 7%;
+}
+#eden-settings .eden-mini i:nth-child(3) { justify-self: end; width: 64%; background: color-mix(in srgb, var(--preview-highlight) 30%, var(--preview-bg)); }
+#eden-settings .eden-mini i::before { content: ""; width: 12%; aspect-ratio: 1; background: var(--preview-accent); border-radius: 50%; }
+#eden-settings .eden-mini i:nth-child(3)::before { background: var(--preview-highlight); }
+#eden-settings .eden-mini i::after { content: ""; width: 60%; height: 3px; border-radius: 3px; background: currentColor; opacity: .46; }
+
+@media (max-width: 760px) {
+    #eden-settings[open] { display: flex; flex-direction: column; }
+    #eden-settings aside { padding: var(--st-inset-top) max(12px, var(--st-inset-right)) 12px max(12px, var(--st-inset-left)); flex: none; max-height: 100%; border: 0; }
+    #eden-settings header { min-height: 52px; }
+    #eden-settings header [aria-controls] { display: flex; }
+    #eden-settings .eden-pref-search { margin: 0 2px; }
+    #eden-settings .eden-pref-search input { font-size: 16px; }
+    #eden-settings #eden-settings-nav { display: none; }
+    #eden-settings[data-menu] #eden-settings-nav { display: block; padding-bottom: 0; }
+    #eden-settings[data-menu] .eden-pref-scroll { display: none; }
+    #eden-settings .eden-pref-scroll { flex: 1; min-height: 0; padding: 22px max(14px, var(--st-inset-right)) calc(32px + var(--st-inset-bottom)) max(14px, var(--st-inset-left)); }
+    #eden-settings #eden-settings-nav .st-shell-row { min-height: 44px; }
+    #eden-settings .eden-preferences h2 { margin: 24px 0 10px; }
+    #eden-settings .eden-theme-choices { gap: 7px; }
+    #eden-settings .eden-theme-choices label { padding: 4px 4px 10px; gap: 7px 0; border-radius: 10px; }
+    #eden-settings .eden-theme-name { padding-inline-start: 3px; font-size: clamp(11px, 3.2vw, 14px); }
+    #eden-settings .eden-theme-choices input { margin-inline-end: 3px; width: 12px; height: 12px; }
+    #eden-settings .eden-theme-choices input:checked { border-width: 4px; }
+    #eden-settings .eden-pref-group { padding: 0 14px; }
+    #eden-settings .eden-pref-row select { max-width: 49%; padding-inline: 5px; font-size: 16px; }
+}
+
+/* Each page hosts the live SillyTavern controls while it is selected. */
+#eden-settings .eden-section-links {
+    display: flex;
+    position: sticky;
+    top: calc(-1 * (clamp(32px, 6vh, 68px) + var(--st-inset-top)));
+    z-index: 3;
+    background: var(--st-home-canvas-bg);
+    gap: 6px;
+    overflow-x: auto;
+    padding-block: 12px;
+    margin-top: 8px;
+    border-bottom: 1px solid var(--st-line);
+    scrollbar-width: thin;
+}
+#eden-settings .eden-section-links button {
+    border: 0;
+    background: transparent;
+    padding: 7px 10px;
+    color: var(--st-muted);
+    border-radius: 7px;
+    white-space: nowrap;
+    font-size: 14px;
+}
+#eden-settings .eden-section-links button:is(:hover, :focus-visible) { background: var(--st-raised); color: var(--st-quote); }
+#eden-settings .eden-settings-content [tabindex="-1"] { outline: none; }
+#eden-settings .eden-pref-scroll:has(> .eden-section-links:not([hidden])) {
+    scroll-padding-top: 78px;
+}
+@media (max-width: 760px) {
+    #eden-settings .eden-section-links { top: -22px; }
+}
+#eden-settings .eden-settings-content {
+    --SmartThemeBodyColor: var(--st-text);
+    --SmartThemeBorderColor: var(--st-line);
+    --SmartThemeBlurTintColor: var(--st-home-canvas-bg);
+    --SmartThemeQuoteColor: var(--st-quote);
+    --eden-section-bg: color-mix(in srgb, var(--st-raised) 35%, var(--st-home-canvas-bg));
+    margin-top: 26px;
+    container-type: inline-size;
+    overflow-wrap: anywhere;
+}
+#eden-settings .eden-settings-content > .drawer { display: block; min-width: 0; }
+#eden-settings .eden-settings-content > .drawer > .drawer-toggle,
+#eden-settings :is(#left-nav-panelheader, #lm_button_panel_pin_div, #title_api),
+#eden-settings .extensions_block > div:first-child > h3,
+#eden-settings #AdvancedFormatting > div:first-child h3 > span,
+#eden-settings [name=userSettingsRowOne] h3 > span { display: none; }
+#eden-settings .eden-settings-content > .drawer > .drawer-content {
+    position: relative !important;
+    display: block;
+    inset: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    color: var(--st-text);
+    backdrop-filter: none;
+    overflow: visible;
+    resize: none;
+    transform: none;
+    transition: none;
+    animation: none;
+    z-index: auto;
+}
+#eden-settings .eden-settings-content :is(h3, h4, .standoutHeader, .inline-drawer-header) {
+    font: 600 16px/1.4 var(--st-font-body);
+    color: var(--st-text);
+    text-shadow: none;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    margin-block: 0 10px;
+}
+#eden-settings .eden-settings-content .flex-container { min-width: 0; }
+#eden-settings .eden-settings-content :is(.text_pole, select, textarea, .select2-selection) {
+    min-width: 0;
+    max-width: 100%;
+    border: 1px solid var(--st-line);
+    border-radius: 8px;
+    background-color: var(--st-raised);
+    color: var(--st-text);
+    box-shadow: none;
+    font: 400 14px/1.45 var(--st-font-body);
+    padding: 7px 10px;
+}
+#eden-settings .eden-settings-content select:not([multiple]) {
+    appearance: auto;
+    background-image: none;
+    min-height: 36px;
+    cursor: pointer;
+}
+#eden-settings .eden-settings-content :is(.menu_button, .menu_button_icon) {
+    background-color: var(--st-raised);
+    color: var(--st-text);
+    border: 1px solid var(--st-line);
+    border-radius: 8px;
+    box-shadow: none;
+    min-height: 32px;
+    min-width: 32px;
+    padding: 6px;
+}
+#eden-settings .eden-settings-content :is(.menu_button, .menu_button_icon):hover {
+    color: var(--st-quote);
+    border-color: var(--st-control-line);
+}
+#eden-settings .eden-settings-content :is(.notes-link, .note-link-span, .inline-drawer-icon) { color: var(--st-quote); }
+#eden-settings .eden-settings-content .checkbox_label { min-height: 32px; }
+#eden-settings .eden-settings-content .inline-drawer-header {
+    min-height: 38px;
+    margin: 0;
+    font-size: 15px;
+}
+#eden-settings .eden-settings-content .inline-drawer-header:hover { color: var(--st-quote); }
+#eden-settings .eden-settings-content :is(#user-settings-block-content, #AdvancedFormatting > .spaceEvenly, #rm_api_block > .flexFlowColumn, #ai_response_configuration, .extensions_block) {
+    display: flex;
+    flex-flow: column nowrap;
+    gap: 18px !important;
+}
+#eden-settings :is(
+    #user-settings-block > .flexFlowColumn,
+    #user-settings-block-content > div,
+    #AdvancedFormatting > .spaceEvenly > div,
+    #rm_api_block > .flexFlowColumn > div,
+    #ai_response_configuration > div,
+    .extensions_block > div:first-child,
+    #extensions_settings,
+    #extensions_settings2
+) {
+    flex: none;
+    width: 100%;
+    padding: 18px 20px;
+    border: 1px solid var(--st-line);
+    border-radius: 14px;
+    background: var(--eden-section-bg);
+}
+#eden-settings #user-settings-block > .flexFlowColumn { gap: 14px; margin-bottom: 18px; }
+#eden-settings #user-settings-block [name=userSettingsRowOne] { gap: 12px; }
+#eden-settings #UI-language-block { flex: 1; }
+#eden-settings #version_display { color: var(--st-muted); }
+#eden-settings #settingsSearch { min-height: 38px; }
+#eden-settings #user-settings-block-content > div { gap: 16px; }
+#eden-settings #user-settings-block .checkbox_label {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    min-height: 46px;
+    padding-block: 6px;
+    margin: 0;
+    text-align: start;
+}
+#eden-settings #user-settings-block .checkbox_label small { font-size: 14px; opacity: 1; }
+#eden-settings #user-settings-block .checkbox_label + .checkbox_label { border-top: 1px solid var(--st-line); }
+#eden-settings #user-settings-block :is([name=AvatarAndChatDisplay], [name=themeElements]) { gap: 12px; }
+#eden-settings #user-settings-block :is([name=AvatarAndChatDisplay], [name=CharacterHandlingToggles]) > .flex-container:not(.inline-drawer) {
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+#eden-settings #user-settings-block :is([name=AvatarAndChatDisplay], [name=CharacterHandlingToggles]) select {
+    flex: 0 1 50%;
+    max-width: 55%;
+}
+#eden-settings #power-user-option-checkboxes { width: 100%; }
+#eden-settings #user-settings-block :is([name=MiscellaneousToggles], [name=STscriptToggles], #CustomCSS-block) { margin-top: 18px; }
+#eden-settings #rm_api_block > .flexFlowColumn > div { min-width: 0; }
+#eden-settings #rm_api_block > .flex-container:last-child { margin-top: 18px; gap: 14px; }
+#eden-settings #rm_api_block .online_status { margin-top: 10px; }
+#eden-settings #left-nav-panel .scrollableInner { overflow: visible; height: auto; max-height: none; padding: 0; }
+#eden-settings #left-nav-panel .topRightInset { top: 0; right: 0; }
+#eden-settings #clickSlidersTips { position: static; width: auto; margin: 0 0 16px; padding-inline-end: 24px; text-align: start; color: var(--st-muted); }
+#eden-settings #AdvancedFormatting > .flex-container:first-child { margin-bottom: 12px; }
+#eden-settings #advanced-formatting-cc-notice { margin-bottom: 18px; }
+#eden-settings #AdvancedFormatting textarea { min-height: 76px; }
+#eden-settings .extensions_block > div:first-child { gap: 12px; }
+#eden-settings .extensions_block > div:first-child > label { margin-inline-end: auto; }
+#eden-settings .extensions_block :is(#extensions_settings, #extensions_settings2) {
+    flex: none;
+    width: 100%;
+    gap: 0;
+    padding: 0 18px;
+}
+#eden-settings .extensions_block :is(#extensions_settings, #extensions_settings2) .inline-drawer:has(> .inline-drawer-header) {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--st-line);
+}
+#eden-settings .extensions_block .inline-drawer-content { padding-block: 12px; }
+@container (max-width: 540px) {
+    #eden-settings .eden-settings-content .drawer-content :is(#user-settings-block-content > div, #AdvancedFormatting > .spaceEvenly > div, #rm_api_block > .flexFlowColumn > div, #ai_response_configuration > div, .extensions_block > div:first-child) {
+        padding: 12px;
+    }
+    #eden-settings .eden-settings-content .flex-container > * { min-width: 0; max-width: 100%; }
+    #eden-settings .eden-settings-content [name=UserSettingsRowTwo] { flex-wrap: wrap; }
+    #eden-settings #settingsSearch { flex-basis: 100%; }
+    #eden-settings #completion_prompt_manager #completion_prompt_manager_list li { grid-template-columns: minmax(0, 1fr) 52px 44px; }
+}

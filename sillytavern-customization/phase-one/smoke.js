@@ -10,9 +10,32 @@
     if (!shell.hasAttribute('data-open')) trigger.click();
     const drawer = document.querySelector('#st-shell-drawer');
     assert(trigger.getAttribute('aria-expanded') === 'true' && drawer && !drawer.inert, 'Drawer did not open');
-    const labels = [...drawer.querySelectorAll('button[data-route]')].map(x => x.textContent.trim() || x.title);
-    for (const label of ['Home', 'Worlds', 'Settings', 'New conversation', 'Search conversations', 'Character manager', 'Personas', 'Lorebooks', 'Media and backgrounds', 'Conversation history', 'Model configuration', 'Extensions', 'Application settings']) {
+    const labels = [...shell.querySelectorAll('button[data-route], #eden-settings nav h2')].map(x => x.textContent.trim() || x.title);
+    for (const label of ['Home', 'Worlds', 'Settings', 'New conversation', 'Conversation history', 'Character manager', 'Personas', 'Lorebooks', 'Media and backgrounds', 'Model configuration', 'Extensions', 'Application settings']) {
         assert(labels.includes(label), `Navigation is missing ${label}`);
+    }
+    drawer.querySelector('[data-route=tools]').click();
+    const settings = shell.querySelector('#eden-settings');
+    assert(settings.open && settings.offsetWidth === innerWidth && settings.offsetHeight === innerHeight, 'Settings did not fill the viewport');
+    assert(settings.querySelector('input[type=radio]:checked')?.value === document.body.dataset.edenTheme, 'Wrong theme selected in Preferences');
+    const panels = {
+        settings: 'user-settings-block',
+        extensions: 'rm_extensions_block',
+        connections: 'rm_api_block',
+        response: 'left-nav-panel',
+        format: 'AdvancedFormatting',
+    };
+    for (const [route, id] of Object.entries(panels)) {
+        const link = settings.querySelector(`#eden-settings-nav [data-route="${route}"]`);
+        if (!link.getClientRects().length) settings.querySelector('header [aria-controls]').click();
+        link.click();
+        assert(settings.open && link.getAttribute('aria-current') === 'page', `Did not stay in Settings on ${route}`);
+        assert(settings.querySelector(`.eden-settings-content #${id}`)?.offsetWidth, `Missing controls for ${route}`);
+    }
+    settings.querySelector('.eden-return').click();
+    assert(!settings.open, 'Could not leave Settings');
+    for (const id of Object.values(panels)) {
+        assert(document.querySelector(`#top-settings-holder #${id}`), `Did not restore ${id}`);
     }
     assert(document.documentElement.scrollWidth <= innerWidth, 'Horizontal document overflow');
     if (shell.hasAttribute('data-docked')) {

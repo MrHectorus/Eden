@@ -1,0 +1,334 @@
+import { applyLocale, translate } from '/scripts/i18n.js';
+import { fixToastrForDialogs } from '/scripts/popup.js';
+import { THEMES } from './themes.js';
+
+const groups = [
+    ['Settings', [
+        ['preferences', 'Preferences', 'model'],
+        ['settings', 'Application settings', 'settings'],
+        ['extensions', 'Extensions', 'extensions'],
+    ]],
+    ['Model configuration', [
+        ['connections', 'API connections', 'plug'],
+        ['response', 'Response settings', 'model'],
+        ['format', 'Response formatting', 'type'],
+    ]],
+    ['Media and backgrounds', [
+        ['backgrounds', 'Backgrounds', 'media'],
+        ['gallery', 'Character gallery', 'characters'],
+        ['attachments', 'Data Bank', 'book'],
+    ]],
+    ['Library', [
+        ['characters', 'Character manager', 'characters'],
+        ['personas', 'Personas', 'persona'],
+        ['lore', 'Lorebooks', 'book'],
+        ['history', 'Conversation history', 'history'],
+        ['temporary', 'Temporary Chat', 'compose'],
+        ['classic', 'Original start page', 'home'],
+    ]],
+];
+
+const pageRoutes = new Set(['preferences', 'settings', 'extensions', 'connections', 'response', 'format']);
+const sectionLinks = {
+    settings: [
+        ['#UI-Theme-Block', 'Interface'],
+        ['#UI-Customization', 'Character Handling'],
+        ['[name=MiscellaneousToggles]', 'Miscellaneous'],
+        ['#power-user-options-block', 'Chat'],
+        ['[name=STscriptToggles]', 'STscript Settings'],
+    ],
+    format: [
+        ['#ContextSettings', 'Context Template'],
+        ['#InstructSettingsColumn', 'Instruct Template'],
+        ['#SystemPromptColumn', 'System Prompt'],
+        ['[data-i18n="Tokenizer"]', 'Tokenizer'],
+        ['[data-i18n="Reasoning"]', 'Reasoning'],
+    ],
+};
+
+function setting(id, label, description = '') {
+    return `<label class="eden-pref-row" data-control="${id}">
+        <span><span data-i18n="${label}">${label}</span>
+        ${description ? `<small data-i18n="${description}">${description}</small>` : ''}</span>
+    </label>`;
+}
+
+// Let SillyTavern's own input handlers apply and save each preference.
+function bindSetting(row) {
+    const source = document.getElementById(row.dataset.control);
+    if (!source) {
+        row.remove();
+        return;
+    }
+    const control = document.createElement(source.localName);
+    const toggle = source.type === 'checkbox';
+    if (source instanceof HTMLSelectElement) {
+        for (const option of source.options) control.add(option.cloneNode(true));
+    } else {
+        control.type = source.type;
+        if (toggle) control.setAttribute('role', 'switch');
+    }
+    if (source.type === 'range') {
+        control.min = source.min;
+        control.max = source.max;
+        control.step = source.step;
+        const scale = document.createElement('span');
+        scale.className = 'eden-scale';
+        const value = document.createElement('output');
+        scale.append(control, value);
+        row.append(scale);
+        const updateValue = () => {
+            value.value = `${Math.round(control.valueAsNumber * 100)}%`;
+            control.setAttribute('aria-valuetext', value.value);
+        };
+        control.addEventListener('input', () => {
+            updateValue();
+            window.jQuery(source).val(control.value).trigger('input', { forced: true });
+        });
+        return () => {
+            control.value = source.value;
+            updateValue();
+        };
+    }
+
+    row.append(control);
+    const sync = () => {
+        control.disabled = source.disabled;
+        if (toggle) control.checked = source.checked;
+        else control.value = source.value;
+    };
+    control.addEventListener('change', () => {
+        if (toggle) source.checked = control.checked;
+        else source.value = control.value;
+        source.dispatchEvent(new Event(toggle ? 'input' : 'change', { bubbles: true }));
+        sync();
+    });
+    return sync;
+}
+
+/**
+ * Mount the full-screen settings page inside the Eden shell.
+ * @param {HTMLElement} root Shell element.
+ * @param {object} actions Navigation, icon and theme callbacks from the shell.
+ * @returns {{ open: () => void, page: HTMLDialogElement }} Settings navigation.
+ */
+export function mountSettings(root, { row, svg, activate, selectTheme, optionalMedia, targets }) {
+    const page = document.createElement('dialog');
+    page.id = 'eden-settings';
+    page.setAttribute('aria-labelledby', 'eden-settings-title');
+    page.innerHTML = applyLocale(`
+        <aside>
+            <header>
+                <button type="button" class="eden-return" autofocus>${svg('back')}<span data-i18n="Back to Eden">Back to Eden</span></button>
+                <button type="button" aria-controls="eden-settings-nav" aria-expanded="false">${svg('menu')}<span data-i18n="Settings">Settings</span></button>
+            </header>
+            <label class="eden-pref-search">${svg('search')}
+                <input type="search" placeholder="Search settings" aria-label="Search settings" data-i18n="[placeholder]Search settings;[aria-label]Search settings">
+            </label>
+            <nav id="eden-settings-nav">
+                ${groups.map(([name, items]) => `<section><h2 data-i18n="${name}">${name}</h2>${items.map(row).join('')}</section>`).join('')}
+            </nav>
+        </aside>
+        <div class="eden-pref-scroll">
+            <h1 id="eden-settings-title" tabindex="-1"></h1>
+            <div class="eden-section-links" hidden></div>
+            <div class="eden-preferences">
+                <section>
+                    <h2 id="eden-theme-title" data-i18n="Theme">Theme</h2>
+                    <div class="eden-theme-choices" role="radiogroup" aria-labelledby="eden-theme-title"></div>
+                </section>
+                <section>
+                    <h2 data-i18n="Interface">Interface</h2>
+                    <div class="eden-pref-group">
+                        <label class="eden-pref-row">
+                            <span data-i18n="Layout on this device">Layout on this device</span>
+                            <select id="st-shell-layout"><option value="auto" data-i18n="Automatic">Automatic</option><option value="mobile" data-i18n="Mobile">Mobile</option><option value="desktop" data-i18n="Desktop">Desktop</option></select>
+                        </label>
+                        ${setting('font_scale', 'Font size')}
+                        ${setting('reduced_motion', 'Reduce motion', 'Disables animations and transitions')}
+                    </div>
+                </section>
+                <section>
+                    <h2 data-i18n="Chat">Chat</h2>
+                    <div class="eden-pref-group">
+                        ${setting('send_on_enter', 'Enter to send')}
+                        ${setting('messageTimestampsEnabled', 'Chat timestamps', 'Show a timestamp for each message')}
+                        ${setting('messageTimerEnabled', 'Message timer', 'Show how long each response takes')}
+                        ${setting('play_message_sound', 'Message sound', 'Play a sound when a response finishes')}
+                    </div>
+                </section>
+                <div class="eden-pref-results" hidden></div>
+                <p role="status" hidden data-i18n="No matching settings.">No matching settings.</p>
+            </div>
+            <div class="eden-settings-content" hidden></div>
+        </div>`);
+    root.append(page);
+    const nav = page.querySelector('nav');
+    const menu = page.querySelector('[aria-controls]');
+    const search = page.querySelector('input[type=search]');
+    const scroll = page.querySelector('.eden-pref-scroll');
+    const heading = scroll.querySelector('h1');
+    const linksBar = scroll.querySelector('.eden-section-links');
+    const preferences = scroll.querySelector('.eden-preferences');
+    const content = scroll.querySelector('.eden-settings-content');
+    const origin = document.createComment('Eden settings panel');
+    let activeRoute = 'preferences';
+    const results = page.querySelector('.eden-pref-results');
+    const syncControls = Array.from(page.querySelectorAll('[data-control]'), bindSetting).filter(Boolean);
+    const choices = page.querySelector('.eden-theme-choices');
+    for (const theme of THEMES) {
+        const label = document.createElement('label');
+        label.innerHTML = `<span class="eden-mini" aria-hidden="true"><span></span><i></i><i></i><i></i></span>
+            <span class="eden-theme-name"></span><input type="radio" name="eden-theme">`;
+        label.querySelector('.eden-theme-name').textContent = translate(theme.name);
+        for (const key of ['bg', 'surface', 'accent', 'highlight', 'text']) {
+            label.style.setProperty(`--preview-${key}`, theme.preview[key]);
+        }
+        const radio = label.querySelector('input');
+        radio.value = theme.id;
+        radio.addEventListener('change', () => selectTheme(theme.id));
+        choices.append(label);
+    }
+
+    function filter() {
+        const query = search.value.trim().toLocaleLowerCase();
+        const matches = node => node.textContent.toLocaleLowerCase().includes(query);
+        const links = [];
+        for (const button of nav.querySelectorAll('[data-route]')) {
+            const route = button.dataset.route;
+            if (!query || button.hidden || route === 'preferences') continue;
+            if (matches(button) || matches(button.parentElement.querySelector('h2'))) links.push(button.cloneNode(true));
+        }
+        results.replaceChildren(...links);
+        results.hidden = !links.length;
+        const matchPreferences = matches(nav.querySelector('[data-route=preferences]'));
+        for (const section of preferences.querySelectorAll('section')) {
+            const matchGroup = matchPreferences || matches(section.querySelector('h2'));
+            const items = section.querySelectorAll('.eden-pref-row, .eden-theme-choices');
+            for (const item of items) item.hidden = !matchGroup && !matches(item);
+            section.hidden = !Array.from(items).some(item => !item.hidden);
+        }
+        preferences.querySelector('[role=status]').hidden = links.length > 0 || Boolean(preferences.querySelector('section:not([hidden])'));
+        scroll.scrollTop = page.scrollTop = 0;
+    }
+
+    function setMenu(expanded) {
+        menu.setAttribute('aria-expanded', String(expanded));
+        page.toggleAttribute('data-menu', expanded);
+    }
+
+    function restorePanel() {
+        if (origin.isConnected) origin.replaceWith(content.firstElementChild);
+        linksBar.replaceChildren();
+        linksBar.hidden = true;
+    }
+
+    function addSectionLinks(route) {
+        for (const [selector, label] of sectionLinks[route] ?? []) {
+            const section = content.querySelector(selector);
+            if (!section) continue;
+            const link = document.createElement('button');
+            link.type = 'button';
+            link.textContent = translate(label);
+            link.addEventListener('click', () => {
+                section.scrollIntoView({ block: 'start' });
+                const temporaryFocus = !section.hasAttribute('tabindex');
+                if (temporaryFocus) section.setAttribute('tabindex', '-1');
+                section.focus({ preventScroll: true });
+                if (temporaryFocus) section.removeAttribute('tabindex');
+            });
+            linksBar.append(link);
+        }
+        linksBar.hidden = !linksBar.childElementCount;
+        linksBar.scrollLeft = 0;
+    }
+
+    function showPage(route) {
+        const current = nav.querySelector(`[data-route="${route}"]`);
+        nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
+        current.setAttribute('aria-current', 'page');
+        heading.textContent = current.textContent.trim();
+        page.dataset.page = route;
+        if (activeRoute !== route) restorePanel();
+        activeRoute = route;
+        preferences.hidden = route !== 'preferences';
+        content.hidden = !preferences.hidden;
+        if (route === 'preferences') {
+            for (const sync of syncControls) sync();
+            for (const radio of choices.querySelectorAll('input')) radio.checked = radio.value === document.body.dataset.edenTheme;
+            filter();
+        } else if (!content.firstElementChild) {
+            // Keep the original controls, delegated handlers and provider-specific state together.
+            const drawer = targets[route].panel.parentElement;
+            drawer.before(origin);
+            content.append(drawer);
+            addSectionLinks(route);
+        }
+        page.scrollTop = scroll.scrollTop = 0;
+    }
+
+    function close() {
+        restorePanel();
+        page.close();
+    }
+
+    search.addEventListener('input', () => {
+        setMenu(false);
+        showPage('preferences');
+    });
+    menu.addEventListener('click', () => {
+        search.value = '';
+        if (activeRoute === 'preferences') filter();
+        setMenu(!page.hasAttribute('data-menu'));
+        page.scrollTop = 0;
+    });
+    page.querySelector('.eden-return').addEventListener('click', close);
+    page.addEventListener('click', event => {
+        const button = event.target.closest('#eden-settings-nav [data-route], .eden-pref-results [data-route]');
+        if (!button) return;
+        const route = button.dataset.route;
+        if (pageRoutes.has(route)) {
+            search.value = '';
+            setMenu(false);
+            showPage(route);
+            heading.focus({ preventScroll: true });
+            return;
+        }
+        close();
+        void activate(route);
+    });
+    page.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') {
+            if (!content.contains(event.target)) event.stopPropagation();
+            return;
+        }
+        if (event.defaultPrevented || event.isComposing || document.querySelector('.select2-container--open')) return;
+        event.stopPropagation();
+        event.preventDefault();
+        if (!search.value && !page.hasAttribute('data-menu')) return close();
+        search.value = '';
+        if (activeRoute === 'preferences') filter();
+        setMenu(false);
+        if (menu.getClientRects().length) menu.focus();
+        else search.focus();
+    });
+    page.addEventListener('close', () => {
+        if (page.open) return;
+        restorePanel();
+        if (page.querySelector('#toast-container')) fixToastrForDialogs();
+    });
+
+    function open() {
+        search.value = '';
+        for (const [route, selector] of Object.entries(optionalMedia)) {
+            nav.querySelector(`[data-route="${route}"]`).hidden = !document.querySelector(selector);
+        }
+        nav.querySelector('[data-route=temporary]').hidden = !document.querySelector('#chat > .welcomePanel');
+        setMenu(false);
+        showPage('preferences');
+        // Model pickers and prompt editors mount outside the settings tree.
+        page.show();
+        page.scrollTop = scroll.scrollTop = nav.scrollTop = 0;
+    }
+    return { open, page };
+}

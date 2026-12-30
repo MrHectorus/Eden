@@ -1,9 +1,15 @@
 import {
     doNavbarIconClick, getCurrentChatDetails, getCurrentChatId, selectCharacterById, newAssistantChat,
     openCharacterChat, setActiveCharacter, setActiveGroup, saveSettingsDebounced, isChatSaving, closeCurrentChat,
+    deleteCharacterChatByName, isChatLoading, importCharacterChat, saveChatConditional,
 } from '/script.js';
-import { getGroupAvatar, openGroupById, openGroupChat } from '/scripts/group-chats.js';
-import { timestampToMoment } from '/scripts/utils.js';
+import { createNewGroupChat, deleteGroupChatByName, getGroupAvatar, importGroupChat, openGroupById, openGroupChat } from '/scripts/group-chats.js';
+import { BackupsBrowser } from '/scripts/chat-backups.js';
+import { Popup, POPUP_RESULT, POPUP_TYPE } from '/scripts/popup.js';
+import { accountStorage } from '/scripts/util/AccountStorage.js';
+import { download, getFileExtension, timestampToMoment } from '/scripts/utils.js';
+import { getPermanentAssistantAvatar } from '/scripts/welcome-screen.js';
+import { mountSettings } from './settings.js';
 import { mountHome } from './home.js';
 import { THEMES, applyEdenTheme, getSavedThemeId, saveThemeId } from './themes.js';
 import { applyLocale, t, translate } from '/scripts/i18n.js';
@@ -19,6 +25,10 @@ const icons = {
     worlds: '<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/>',
     menu: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9 5v14m-3-10h.01m0 3h.01m0 3h.01"/>',
     close: '<path d="m6 6 12 12M18 6 6 18"/>', back: '<path d="m14 6-6 6 6 6"/>', next: '<path d="m9 6 6 6-6 6"/>',
+    more: '<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/>',
+    pin: '<path d="M16 3H8v2l1 2v4l-3 3v2h12v-2l-3-3V7l1-2V3Zm-4 13v5"/>',
+    download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
+    trash: '<path d="M4 6h16M9 6V3h6v3m3 0-1 14H7L6 6m4 4v6m4-6v6"/>',
     compose: '<path d="M13 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-7m-9 3 1-4 7-7 3 3-7 7-4 1Z"/>',
     search: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
     history: '<path d="M3 11a9 9 0 1 1 2.6 7.4M3 5v6h6m3-4v5l3 2"/>',
@@ -33,14 +43,6 @@ const icons = {
     settings: '<circle cx="12" cy="12" r="3"/><path d="m9 3-1 3-3 1-2 3 2 2-1 4 3 2 3-1 2 4 3-1 1-3 3-1 2-3-2-2 1-4-3-2-3 1-2-3H9Z"/>',
 };
 const svg = (key) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${icons[key]}</svg>`;
-const tools = [
-    ['settings', 'Application settings', 'settings'], ['model', 'Model configuration', 'model'],
-    ['extensions', 'Extensions', 'extensions'], ['media', 'Media and backgrounds', 'media'],
-    ['characters', 'Character manager', 'characters'], ['personas', 'Personas', 'persona'],
-    ['lore', 'Lorebooks', 'book'], ['history', 'Conversation history', 'history'], ['classic', 'Original start page', 'home'],
-];
-const models = [['connections', 'API connections', 'plug'], ['response', 'Response settings', 'model'], ['format', 'Response formatting', 'type']];
-const media = [['backgrounds', 'Backgrounds', 'media'], ['gallery', 'Character gallery', 'characters'], ['attachments', 'Data Bank', 'book']];
 const optionalMedia = { gallery: '#show_gallery_wand_button', attachments: '#manageAttachments' };
 const native = {
     characters: ['rightNavHolder', 'Characters'], personas: ['persona-management-button', 'Personas'],
@@ -49,9 +51,13 @@ const native = {
     format: ['advanced-formatting-button', 'Response formatting'], extensions: ['extensions-settings-button', 'Extensions'],
     settings: ['user-settings-button', 'Application settings'],
 };
-const row = ([key, label, icon]) => `<button type="button" class="st-shell-row" data-route="${key}">${svg(icon)}<span data-i18n="${label}">${label}</span>${['model', 'media', 'tools'].includes(key) ? svg('next') : ''}</button>`;
+const row = ([key, label, icon]) => `<button type="button" class="st-shell-row" data-route="${key}">${svg(icon)}<span data-i18n="${label}">${label}</span>${key === 'tools' ? svg('next') : ''}</button>`;
 const iconButton = (id, icon, label) => `<button type="button" id="${id}" class="st-shell-icon" aria-label="${label}" title="${label}" data-i18n="[aria-label]${label};[title]${label}">${svg(icon)}</button>`;
+const chatMenuButton = () => `<button type="button" class="st-shell-chat-actions" aria-haspopup="menu" aria-expanded="false" aria-controls="eden-chat-menu" title="Open conversation menu" aria-label="Open conversation menu" data-i18n="[title]Open conversation menu;[aria-label]Open conversation menu">${svg('more')}</button>`;
 const storageKey = 'st-phase-one-shell-layout';
+const chatPinsKey = 'edenNavigationChatPins';
+const chatFilename = (entry) => entry.file_name.replace(/\.jsonl$/i, '');
+const chatKey = (entry) => JSON.stringify([entry.group ? 'group' : 'character', entry.group ? String(entry.group) : entry.avatar, chatFilename(entry)]);
 const sidebarShortcut = '§';
 const isMotionReduced = () => context().powerUserSettings.reduced_motion;
 const size = matchMedia('(max-width: 760px), (max-width: 1024px) and (pointer: coarse)');
@@ -59,6 +65,7 @@ const desktopDock = matchMedia('(min-width: 1100px)');
 const dockMaxScale = 1.15;
 const dockSnapScale = .8;
 const dockCollapseScale = .6;
+const dockClosingOpacity = .15;
 const dockKeyboardStep = 12;
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -95,6 +102,7 @@ function init() {
             ${iconButton('st-shell-mobile-menu', 'menu', 'Open navigation')}
             ${iconButton('st-shell-native-back', 'back', 'Back to conversation')}
             <div class="st-shell-mobile-title"><span id="st-shell-title">${appName}</span><small id="st-shell-subtitle"></small></div>
+            ${chatMenuButton()}
             ${iconButton('st-shell-mobile-new', 'compose', 'New conversation')}
         </header>
         <div class="st-shell-desktop">
@@ -102,6 +110,7 @@ function init() {
             <div class="st-shell-desktop-title">
                 <span id="st-shell-desktop-title"></span>
             </div>
+            ${chatMenuButton()}
             <div class="st-shell-desktop-actions">
                 <button type="button" class="st-shell-header-action" id="st-shell-temporary">
                     <i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span data-i18n="Temporary Chat">Temporary Chat</span>
@@ -136,18 +145,11 @@ function init() {
                 ${row(['worlds', 'Worlds', 'worlds'])}
                 <div class="eden-history-head">
                     <span data-i18n="Conversations">Conversations</span>
-                    ${iconButton('eden-search', 'search', 'Search conversations')}
+                    ${iconButton('eden-search', 'history', 'Conversation history')}
                     ${iconButton('eden-new', 'compose', 'New conversation')}
                 </div>
             </nav>
             <div class="st-shell-scroller">
-                <section data-view="tools" hidden>
-                    ${tools.map(row).join('')}
-                    ${row(['temporary', 'Temporary Chat', 'compose'])}
-                    <div class="eden-layout"><label for="st-shell-layout" data-i18n="Layout on this device">Layout on this device</label><select id="st-shell-layout"><option value="auto" data-i18n="Automatic">Automatic</option><option value="mobile" data-i18n="Mobile">Mobile</option><option value="desktop" data-i18n="Desktop">Desktop</option></select></div>
-                </section>
-                <section data-view="model" hidden aria-label="Model configuration">${models.map(row).join('')}</section>
-                <section data-view="media" hidden aria-label="Media and backgrounds">${media.map(row).join('')}</section>
                 <section data-view="conversations" hidden aria-label="Saved conversations" data-i18n="[aria-label]Saved conversations">
                     <form id="st-shell-search" role="search" hidden>${svg('search')}<input type="search" aria-label="Search saved conversations" placeholder="Search saved conversations" data-i18n="[aria-label]Search saved conversations;[placeholder]Search saved conversations" autocomplete="off" enterkeyhint="search" spellcheck="false"></form>
                     <div class="st-shell-list" aria-label="Conversations"></div>
@@ -158,6 +160,23 @@ function init() {
             </div>
             <footer class="st-shell-footer" data-view="main">${row(['tools', 'Settings', 'settings'])}</footer>
         </aside>
+        <dialog id="eden-history-popup" aria-labelledby="eden-history-title">
+            <header>
+                <h2 id="eden-history-title" data-i18n="Conversation history">Conversation history</h2>
+                ${iconButton('eden-history-close', 'close', 'Close')}
+            </header>
+            <div class="eden-history-toolbar">
+                <button type="button" class="menu_button menu_button_icon" id="eden-history-new"><i class="fa-solid fa-plus" aria-hidden="true"></i><span data-i18n="New Chat">New Chat</span></button>
+                <button type="button" class="menu_button menu_button_icon" id="eden-history-import"><i class="fa-solid fa-file-import" aria-hidden="true"></i><span data-i18n="Import Chat">Import Chat</span></button>
+                <input type="file" id="eden-history-files" accept=".json,.jsonl" multiple hidden>
+            </div>
+            <div class="eden-history-results"></div>
+        </dialog>
+        <div id="eden-chat-menu" popover="manual" role="menu" aria-label="Conversation actions" data-i18n="[aria-label]Conversation actions">
+            <button type="button" role="menuitem" tabindex="-1" data-chat-action="pin">${svg('pin')}<span></span></button>
+            <button type="button" role="menuitem" tabindex="-1" data-chat-action="export">${svg('download')}<span data-i18n="Export">Export</span></button>
+            <button type="button" role="menuitem" tabindex="-1" data-chat-action="delete">${svg('trash')}<span data-i18n="Delete">Delete</span></button>
+        </div>
         <button type="button" id="st-shell-desktop-menu" class="st-shell-icon st-shell-nav-toggle"
             aria-label="Toggle navigation sidebar" title="Toggle navigation sidebar">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
@@ -202,7 +221,11 @@ function init() {
     const triggers = [$('#st-shell-mobile-menu', root), $('#st-shell-desktop-menu', root)];
     const brandHome = $('#st-shell-brand-home', root);
     const viewTitle = $('#st-shell-view-title', root);
-    const layouts = $('#st-shell-layout', root);
+    const settings = mountSettings(root, { row, svg, activate, selectTheme, optionalMedia, targets });
+    const layouts = $('#st-shell-layout', settings.page);
+    const settingsButton = $('[data-route=tools]', drawer);
+    settingsButton.setAttribute('aria-haspopup', 'dialog');
+    settingsButton.setAttribute('aria-controls', settings.page.id);
     const scroller = $('.st-shell-scroller', root);
     const backdrop = $('.st-shell-backdrop', root);
     const edge = $('.st-shell-edge', root);
@@ -215,10 +238,99 @@ function init() {
     const closeButton = $('#st-shell-close', root);
     const mobileBar = $('.st-shell-mobile', root);
     const desktopBar = $('.st-shell-desktop', root);
+    const headerChatButtons = [mobileBar, desktopBar].map(bar => $('.st-shell-chat-actions', bar));
+    const chatMenu = $('#eden-chat-menu', root);
+    const chatMenuItems = [...chatMenu.querySelectorAll('button')];
+    const chatActionTemplate = document.createElement('template');
+    chatActionTemplate.innerHTML = applyLocale(chatMenuButton());
+    const historyActionTemplate = document.createElement('template');
+    historyActionTemplate.innerHTML = applyLocale(`
+        <div class="eden-history-row-actions">
+            <button type="button" class="st-shell-icon" data-history-action="jsonl" title="Export JSONL chat file"
+                aria-label="Export JSONL chat file" data-i18n="[title]Export JSONL chat file;[aria-label]Export JSONL chat file"><i class="fa-solid fa-file-export" aria-hidden="true"></i></button>
+            <button type="button" class="st-shell-icon" data-history-action="txt" title="Download chat as plain text document"
+                aria-label="Download chat as plain text document" data-i18n="[title]Download chat as plain text document;[aria-label]Download chat as plain text document"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></button>
+            <button type="button" class="st-shell-icon" data-history-action="delete" title="Delete chat file"
+                aria-label="Delete chat file" data-i18n="[title]Delete chat file;[aria-label]Delete chat file"><i class="fa-solid fa-skull" aria-hidden="true"></i></button>
+        </div>`);
     const drawerHead = $('.st-shell-drawer-head', root);
     const drawerContent = [drawerHead, $('.eden-destinations', root), scroller, $('.st-shell-footer', root)];
-    $('#eden-search', root).dataset.route = 'search';
+    const historyTrigger = $('#eden-search', root);
+    historyTrigger.dataset.route = 'manage';
+    historyTrigger.setAttribute('aria-haspopup', 'dialog');
     $('#eden-new', root).dataset.route = 'new';
+
+    const historyBackdrop = $('#shadow_select_chat_popup');
+    const historyDialog = $('#select_chat_popup');
+    const historyClose = $('#select_chat_cross');
+    const globalHistory = $('#eden-history-popup', root);
+    const historyResults = $('.eden-history-results', globalHistory);
+    const historyFiles = $('#eden-history-files', globalHistory);
+    const conversationSection = $('[data-view=conversations]', scroller);
+    const historyBackups = new BackupsBrowser({ importBackup: file => importHistoryFiles([file]) });
+    historyBackups.renderButton(historyFiles);
+    historyBackups.renderBackupsList(historyResults);
+    historyClose.classList.add('interactable');
+    historyClose.setAttribute('role', 'button');
+    historyClose.title = t`Close`;
+    historyClose.setAttribute('aria-label', historyClose.title);
+    historyDialog.setAttribute('role', 'dialog');
+    historyDialog.setAttribute('aria-modal', 'true');
+    historyDialog.setAttribute('aria-labelledby', 'selectChatPopupHeaderText');
+    $('#select_chat_search').setAttribute('aria-label', t`Search saved conversations`);
+    $('#select_chat_div').dataset.empty = t`No matching conversations.`;
+
+    // A drag that starts inside the dialog can end with a click on the backdrop.
+    let pressedInside = false;
+    historyBackdrop.addEventListener('pointerdown', event => {
+        pressedInside = historyDialog.contains(event.target);
+    });
+    historyBackdrop.addEventListener('click', event => {
+        if (event.target === historyBackdrop && !pressedInside) historyClose.click();
+        pressedInside = false;
+    });
+    historyDialog.addEventListener('keydown', event => {
+        if (event.key !== 'Tab') return;
+        const controls = [...historyDialog.querySelectorAll('a[href], button, input, [tabindex="0"]')]
+            .filter(control => !control.disabled && control.getClientRects().length);
+        const first = controls[0];
+        const last = controls.at(-1);
+        if (event.target === (event.shiftKey ? first : last)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+        }
+    });
+    let historyScrollTop = 0;
+    let historyPageSize = 30;
+    $('#eden-history-close', globalHistory).addEventListener('click', () => globalHistory.close());
+    const outsideGlobalHistory = event => {
+        if (event.target !== globalHistory) return false;
+        const bounds = globalHistory.getBoundingClientRect();
+        return event.clientX < bounds.left || event.clientX >= bounds.right
+            || event.clientY < bounds.top || event.clientY >= bounds.bottom;
+    };
+    let pressedGlobalBackdrop = false;
+    globalHistory.addEventListener('pointerdown', event => {
+        pressedGlobalBackdrop = outsideGlobalHistory(event);
+    });
+    globalHistory.addEventListener('click', event => {
+        if (pressedGlobalBackdrop && outsideGlobalHistory(event)) globalHistory.close();
+        pressedGlobalBackdrop = false;
+    });
+    globalHistory.addEventListener('close', () => {
+        if (globalHistory.open) return;
+        historyBackups.closeBackups();
+        closeChatMenu();
+        scroller.append(conversationSection);
+        input.value = '';
+        form.hidden = view !== 'history';
+        pageSize = historyPageSize;
+        cancelSearch();
+        if (open) void loadConversations().then(loaded => {
+            if (loaded && !globalHistory.open) scroller.scrollTop = historyScrollTop;
+        });
+    });
+
     const desktopMenuBtn = triggers[1];
     const desktopBackBtn = $('#st-shell-desktop-back', root);
     const desktopActions = $('.st-shell-desktop-actions', root);
@@ -236,6 +348,13 @@ function init() {
     let entries = [], pageSize = 30, searchTimer, request, requestKey = 0;
     let drag, viewportFrame = 0, titleScrollFrame = 0, clickBlockedUntil = 0, nativeNavigation = 0;
     let openingChat = false;
+    let deletingChat = false, chatMenuAnchor, chatMenuEntry;
+    const chatPins = new Map();
+    try {
+        for (const entry of JSON.parse(accountStorage.getItem(chatPinsKey) ?? '[]')) chatPins.set(chatKey(entry), entry);
+    } catch (error) {
+        console.warn('Could not read Eden conversation pins:', error);
+    }
     const library = mountHome(root, { activate, goHome, openCharacter });
     let dockWidth = standardWidth, dockDrag;
     try { layouts.value = localStorage.getItem(storageKey) || 'auto'; } catch { layouts.value = 'auto'; }
@@ -359,7 +478,7 @@ function init() {
         navToggleVisualOpen = toOpen;
         root.setAttribute('data-animating', '');
 
-        const duration = 0.25;
+        const duration = 0.333;
         const ease = 'power2.inOut';
         const fromDrawerW = dockState.drawerWidth || toDrawerW;
         const proxy = {
@@ -409,10 +528,10 @@ function init() {
             },
         }, 0);
 
-        // 2. Menu content opacity stays readable across the full 700ms travel.
+        // 2. Keep the menu content visible during the slide.
         if (docked) {
             tl.to(drawerContent, {
-                opacity: toOpen ? 1 : 0.15,
+                opacity: toOpen ? 1 : dockClosingOpacity,
                 duration,
                 ease,
                 onUpdate: () => { dockState.contentOpacity = parseFloat(drawerHead.style.opacity) || 0; },
@@ -421,7 +540,7 @@ function init() {
             for (const el of drawerContent) el.style.opacity = '1';
         }
 
-        // 3. Single animated navigation control position + SVG icon morph across the 700ms travel.
+        // 3. Move the navigation control and morph its icon with the drawer.
         tl.to(desktopMenuBtn, { x: toBtnX, y: toBtnY, duration, ease }, 0);
         if (stateChanged) {
             if (toOpen) {
@@ -430,7 +549,7 @@ function init() {
                 }, 0.01);
                 tl.fromTo(navChevrons,
                     { opacity: 0, x: 0, scale: 0.72, svgOrigin: '12 12' },
-                    { opacity: 1, x: 0, scale: 1, duration: 0.14, stagger: 0.015, ease: 'power2.out', svgOrigin: '12 12' },
+                    { opacity: 1, x: 0, scale: 1, duration: 0.12, stagger: 0.015, ease: 'power2.out', svgOrigin: '12 12' },
                     0.08,
                 );
             } else {
@@ -439,7 +558,7 @@ function init() {
                 }, 0.01);
                 tl.fromTo(navLines,
                     { opacity: 0, scaleX: 0, x: 0, svgOrigin: '12 12' },
-                    { opacity: 1, scaleX: 1, x: 0, duration: 0.14, stagger: 0.015, ease: 'power2.out', svgOrigin: '12 12' },
+                    { opacity: 1, scaleX: 1, x: 0, duration: 0.12, stagger: 0.015, ease: 'power2.out', svgOrigin: '12 12' },
                     0.08,
                 );
             }
@@ -469,6 +588,13 @@ function init() {
         });
     }
 
+    function currentConversation() {
+        const ctx = context();
+        const name = getCurrentChatId();
+        const owner = ctx.groupId ? { group: String(ctx.groupId) } : { avatar: ctx.characters[ctx.characterId]?.avatar };
+        return name && (owner.group || owner.avatar) ? { ...owner, file_name: `${name}.jsonl` } : null;
+    }
+
     function updateHeader() {
         const panel = Object.values(targets).findLast(x => x.panel.classList.contains('openDrawer'));
         if (root.hasAttribute('data-native-panel') && !panel && library.active()) library.refresh();
@@ -478,6 +604,9 @@ function init() {
         $('#st-shell-title', root).textContent = panel?.label || pageTitle || details.characterName || appName;
         $('#st-shell-subtitle', root).textContent = !panel && details.sessionName && details.characterName ? t`Conversation` : '';
         desktopTitle.textContent = pageTitle || details.characterName || '';
+        const activeChat = !panel && !pageTitle ? currentConversation() : null;
+        for (const button of headerChatButtons) button.hidden = !activeChat;
+        if (headerChatButtons.includes(chatMenuAnchor) && (!activeChat || chatKey(activeChat) !== chatKey(chatMenuEntry))) closeChatMenu();
         triggers[0].setAttribute('aria-label', panel ? 'Open navigation from ' + panel.label : 'Open navigation');
         syncIntroTitleVisibility();
         if (!sidebarTl) syncDesktopTitlePosition();
@@ -558,6 +687,7 @@ function init() {
     function applyLayout() {
         const next = layouts.value === 'auto' ? (size.matches ? 'mobile' : 'desktop') : layouts.value;
         if (next === mode) return;
+        closeChatMenu();
         setThemeMenuOpen(false);
         finishDockResize();
         if (open || drag) { finishDrag(true); setOpen(false, false); }
@@ -636,6 +766,7 @@ function init() {
             return;
         }
         open = value;
+        closeChatMenu();
         root.toggleAttribute('data-open', open);
         drawer.inert = !open;
         for (const button of triggers) button.setAttribute('aria-expanded', String(open));
@@ -665,6 +796,7 @@ function init() {
     }
 
     function clearConversationResults() {
+        if (list.contains(chatMenuAnchor)) closeChatMenu();
         list.replaceChildren();
         entries = [];
         more.hidden = true;
@@ -672,24 +804,90 @@ function init() {
         status.textContent = '';
     }
 
+    function hasHistoryTarget() {
+        const ctx = context();
+        return Boolean(ctx.groupId || ctx.characters[ctx.characterId]);
+    }
+
+    async function importHistoryFiles(files) {
+        const supported = files.filter(file => ['json', 'jsonl'].includes(getFileExtension(file)));
+        if (supported.length !== files.length) toastr.warning(t`Only JSON and JSONL files are supported for chat imports.`);
+        if (!supported.length) return;
+        const ctx = context();
+        const characters = ctx.characters.filter(character => character.avatar);
+        const groups = supported.every(file => getFileExtension(file) === 'jsonl') ? ctx.groups : [];
+        if (!characters.length && !groups.length) {
+            toastr.info(t`Create a character before importing a chat.`);
+            return;
+        }
+
+        const label = document.createElement('label');
+        label.textContent = t`Import to`;
+        const select = document.createElement('select');
+        select.className = 'text_pole';
+        const destinations = [...characters, ...groups];
+        const addOptions = (items, title) => {
+            if (!items.length) return;
+            const options = document.createElement('optgroup');
+            options.label = title;
+            for (const item of items) {
+                options.append(new Option(item.name, String(destinations.indexOf(item))));
+            }
+            select.append(options);
+        };
+        addOptions(characters, t`Characters`);
+        addOptions(groups, t`Groups`);
+        const assistant = characters.findIndex(character => character.avatar === getPermanentAssistantAvatar());
+        if (assistant >= 0) select.value = String(assistant);
+        label.append(select);
+        const result = await new Popup(label, POPUP_TYPE.CONFIRM, '', {
+            okButton: t`Import Chat`,
+            cancelButton: t`Cancel`,
+        }).show();
+        if (result !== POPUP_RESULT.AFFIRMATIVE) return;
+        const destination = destinations[Number(select.value)];
+        const isGroup = groups.includes(destination);
+        let imported = 0;
+        for (const file of supported) {
+            const formData = new FormData();
+            formData.set('file_type', getFileExtension(file));
+            formData.set('avatar', file);
+            formData.set('user_name', ctx.name1);
+            formData.set('character_name', destination.name);
+            if (!isGroup) formData.set('avatar_url', destination.avatar);
+            try {
+                const names = isGroup
+                    ? await importGroupChat(formData, { groupId: destination.id, refresh: false })
+                    : await importCharacterChat(formData, { refresh: false });
+                imported += names.length;
+                if (!names.length) toastr.error(t`Could not import ${file.name}.`);
+            } catch (error) {
+                console.error('Could not import chat:', error);
+                toastr.error(t`Could not import ${file.name}.`);
+            }
+        }
+        if (imported) {
+            toastr.success(t`Successfully imported ${imported} chat(s).`);
+            if (open || globalHistory.open) void loadConversations(true);
+        }
+    }
+
     function showView(next) {
+        closeChatMenu();
         cancelSearch();
         view = next;
-        const conversations = ['main', 'search', 'history'].includes(view);
+        const conversations = ['main', 'history'].includes(view);
         for (const node of drawer.querySelectorAll('[data-view]')) node.hidden = node.dataset.view === 'conversations' ? !conversations : node.dataset.view !== view;
-        $('.st-shell-manage', drawer).hidden = view === 'main';
+        $('.st-shell-manage', drawer).hidden = view !== 'history' || !hasHistoryTarget();
         viewBack.hidden = view === 'main';
         brandHome.hidden = view !== 'main';
         viewTitle.hidden = view === 'main';
-        if (view === 'media') for (const [route, selector] of Object.entries(optionalMedia)) $(`[data-route=${route}]`, drawer).hidden = !$(selector);
-        if (view === 'tools') $('[data-route=temporary]', drawer).hidden = !conversation.querySelector(':scope > .welcomePanel');
-        viewTitle.textContent = { main: '', tools: t`Settings`, model: t`Model configuration`, media: t`Media and backgrounds`, history: t`Conversation history`, search: t`Search conversations` }[view];
+        viewTitle.textContent = view === 'history' ? t`Conversation history` : '';
         scroller.scrollTop = 0;
         if (conversations) {
-            form.hidden = view !== 'search';
+            form.hidden = view !== 'history';
             input.value = '';
             pageSize = 30;
-            if (view === 'search') input.focus({ preventScroll: true });
             if (open) void loadConversations();
         }
     }
@@ -697,7 +895,8 @@ function init() {
     async function loadConversations(keepRows = false) {
         cancelSearch();
         const key = requestKey;
-        const query = view === 'search' ? input.value.trim() : '';
+        const searchActive = globalHistory.open || view === 'history';
+        const query = searchActive ? input.value.trim() : '';
         if (!keepRows) clearConversationResults();
         more.hidden = true;
         status.textContent = keepRows ? '' : t`Loading conversations…`;
@@ -706,13 +905,20 @@ function init() {
         try {
             const r = await fetch(query ? '/api/chats/search' : '/api/chats/recent', {
                 method: 'POST', headers: context().getRequestHeaders(),
-                body: JSON.stringify({ ...(query ? { all: true, query } : {}), max: pageSize + 1 }),
+                body: JSON.stringify({ ...(query ? { all: true, query } : { pinned: [...chatPins.values()] }), max: pageSize + 1 }),
                 signal: request.signal,
             });
             if (!r.ok) throw new Error(`HTTP ${r.status}`);
-            const data = await r.json();
+            let data = await r.json();
             if (key !== requestKey) return false;
-            entries = data.slice(0, pageSize).sort((a, b) => (timestampToMoment(b.last_mes).valueOf() || 0) - (timestampToMoment(a.last_mes).valueOf() || 0));
+            if (query) data = data.map(entry => ({ ...entry, file_name: `${entry.file_name}.jsonl` }));
+            if (list.contains(chatMenuAnchor)) closeChatMenu(true);
+            const focusedAction = list.contains(document.activeElement) && document.activeElement.dataset.chatActionIndex;
+            const focusedEntry = entries[focusedAction];
+            const pinned = item => chatPins.has(chatKey(item));
+            const unpinned = data.filter(item => !pinned(item));
+            entries = (query ? data.slice(0, pageSize) : [...data.filter(pinned), ...unpinned.slice(0, pageSize)]).sort((a, b) =>
+                Number(pinned(b)) - Number(pinned(a)) || (timestampToMoment(b.last_mes).valueOf() || 0) - (timestampToMoment(a.last_mes).valueOf() || 0));
             const ctx = context();
             const characters = new Map(ctx.characters.map(c => [c.avatar, c]));
             const groups = new Map(ctx.groups.map(g => [String(g.id), g]));
@@ -723,7 +929,7 @@ function init() {
                 const entity = entry.group ? groups.get(String(entry.group)) : characters.get(entry.avatar);
                 const date = timestampToMoment(entry.last_mes);
                 const days = today.diff(date.clone().startOf('day'), 'days');
-                const day = !date.isValid() ? t`Undated` : days === 0 ? t`Today` : days === 1 ? t`Yesterday` : date.format(today.year() === date.year() ? 'MMM D' : 'LL');
+                const day = pinned(entry) ? t`Pinned` : !date.isValid() ? t`Undated` : days === 0 ? t`Today` : days === 1 ? t`Yesterday` : date.format(today.year() === date.year() ? 'MMM D' : 'LL');
                 if (day !== lastDay) {
                     const heading = document.createElement('h3');
                     heading.textContent = day;
@@ -741,25 +947,50 @@ function init() {
                     avatar.loading = 'lazy';
                 }
                 avatar.classList.add('eden-chat-avatar');
-                const filename = String(entry.file_name || '').replace(/\.jsonl$/i, '');
+                const filename = chatFilename(entry);
                 button.title = filename;
                 if (entity && filename === getCurrentChatId() && (entry.group ? String(entry.group) === String(ctx.groupId) : entity === ctx.characters[ctx.characterId])) {
                     button.setAttribute('aria-current', 'page');
                 }
                 const title = document.createElement('strong');
-                title.textContent = entity?.name || filename || t`Conversation`;
+                title.textContent = (globalHistory.open ? filename : entity?.name) || filename || t`Conversation`;
                 const sub = document.createElement('span');
                 const preview = entry.match_message || entry.preview_message || entry.mes;
                 const showPreview = query || entry.group || filename.startsWith(entity?.name + ' - ');
-                sub.textContent = (showPreview && preview) || filename || t`No messages yet`;
+                sub.textContent = ((showPreview || globalHistory.open) && !entry.is_empty && preview)
+                    || (globalHistory.open ? entity?.name : filename) || t`No messages yet`;
                 button.append(avatar, title, sub);
-                rows.append(button);
+                if (globalHistory.open) {
+                    const info = document.createElement('span');
+                    info.className = 'eden-history-info';
+                    const count = entry.message_count ?? entry.chat_items;
+                    info.textContent = [date.isValid() && date.format('lll'), entry.file_size, Number.isInteger(count) && `${count} 💬`].filter(Boolean).join(' · ');
+                    button.append(info);
+                }
+                const row = document.createElement('div');
+                row.className = 'st-shell-chat-row';
+                const actions = chatActionTemplate.content.firstElementChild.cloneNode(true);
+                actions.dataset.chatActionIndex = String(i);
+                row.append(button);
+                if (globalHistory.open && entity) {
+                    const historyActions = historyActionTemplate.content.firstElementChild.cloneNode(true);
+                    historyActions.dataset.historyIndex = String(i);
+                    historyActions.append(actions);
+                    row.append(historyActions);
+                } else {
+                    row.append(actions);
+                }
+                rows.append(row);
             }
             list.replaceChildren(rows);
+            if (focusedEntry) {
+                const index = entries.findIndex(entry => chatKey(entry) === chatKey(focusedEntry));
+                ($(`[data-chat-action-index="${index}"]`, list) || (searchActive ? input : viewBack.hidden ? brandHome : viewBack)).focus({ preventScroll: true });
+            }
             status.textContent = entries.length ? '' : query ? t`No matching conversations.` : t`No saved conversations yet.`;
             more.textContent = t`Show more conversations`;
             more.dataset.action = 'more';
-            more.hidden = data.length <= pageSize;
+            more.hidden = (query ? data : unpinned).length <= pageSize;
             return true;
         } catch (error) {
             if (key !== requestKey || error.name === 'AbortError') return false;
@@ -773,11 +1004,140 @@ function init() {
         }
     }
 
+    function saveChatPins() {
+        accountStorage.setItem(chatPinsKey, JSON.stringify([...chatPins.values()]));
+    }
+
+    function closeChatMenu(restoreFocus = false) {
+        if (!chatMenuAnchor) return;
+        chatMenu.hidePopover();
+        root.append(chatMenu);
+        chatMenuAnchor.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) chatMenuAnchor.focus({ preventScroll: true });
+        chatMenuAnchor = chatMenuEntry = null;
+    }
+
+    function openChatMenu(button) {
+        if (deletingChat || performance.now() < clickBlockedUntil) return;
+        const wasOpen = chatMenuAnchor === button && chatMenu.matches(':popover-open');
+        closeChatMenu();
+        if (wasOpen) return;
+        const entry = button.dataset.chatActionIndex === undefined ? currentConversation() : entries[Number(button.dataset.chatActionIndex)];
+        if (!entry) return;
+        chatMenuAnchor = button;
+        chatMenuEntry = entry;
+        button.after(chatMenu);
+        button.setAttribute('aria-expanded', 'true');
+        $('span', chatMenuItems[0]).textContent = chatPins.has(chatKey(entry)) ? t`Unpin` : t`Pin`;
+        chatMenu.showPopover();
+        const anchor = button.getBoundingClientRect();
+        const { offsetWidth: width, offsetHeight: height } = chatMenu;
+        const gap = 6;
+        const viewport = window.visualViewport;
+        const left = viewport?.offsetLeft ?? 0;
+        const top = viewport?.offsetTop ?? 0;
+        const right = left + (viewport?.width ?? innerWidth);
+        const bottom = top + (viewport?.height ?? innerHeight);
+        chatMenu.style.left = `${Math.max(left + gap, Math.min(anchor.right - width, right - width - gap))}px`;
+        chatMenu.style.top = `${Math.max(top + gap, anchor.bottom + height + 2 * gap <= bottom ? anchor.bottom + gap : anchor.top - height - gap)}px`;
+        chatMenuItems[0].focus({ preventScroll: true });
+    }
+
+    async function exportConversation(entry, format) {
+        const filename = chatFilename(entry);
+        const exportFilename = `${filename}.${format}`;
+        try {
+            const current = currentConversation();
+            if (current && chatKey(current) === chatKey(entry)) await saveChatConditional();
+            const response = await fetch('/api/chats/export', {
+                method: 'POST',
+                headers: context().getRequestHeaders(),
+                body: JSON.stringify({
+                    is_group: Boolean(entry.group),
+                    avatar_url: entry.avatar,
+                    file: `${filename}.jsonl`,
+                    exportfilename: exportFilename,
+                    format,
+                }),
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const { result } = await response.json();
+            download(result, exportFilename, format === 'txt' ? 'text/plain' : 'application/octet-stream');
+        } catch (error) {
+            console.error('Could not export conversation:', error);
+            toastr.error(t`Could not export the conversation.`);
+        }
+    }
+
+    async function deleteConversation(entry) {
+        if (deletingChat) return;
+        deletingChat = true;
+        const filename = chatFilename(entry);
+        const name = document.createElement('strong');
+        name.textContent = filename;
+        const { eventSource, eventTypes } = context();
+        const eventType = entry.group ? eventTypes.GROUP_CHAT_DELETED : eventTypes.CHAT_DELETED;
+        let deleted = false, committing = false;
+        const onDeleted = id => { if (id === filename) deleted = true; };
+        try {
+            await Popup.show.confirm(t`Delete conversation?`, `<p>${name.outerHTML}</p><p>${t`This action cannot be undone.`}</p>`, {
+                okButton: t`Delete`,
+                onClosing: async popup => {
+                    if (committing) return false;
+                    if (popup.result !== POPUP_RESULT.AFFIRMATIVE) return true;
+                    const ctx = context();
+                    if (openingChat || ctx.isGenerating() || isChatSaving || isChatLoading) {
+                        toastr.warning(t`Wait for the current response or save to finish.`);
+                        return false;
+                    }
+                    const current = currentConversation();
+                    const isCurrent = current && chatKey(current) === chatKey(entry);
+                    committing = true;
+                    eventSource.on(eventType, onDeleted);
+                    try {
+                        if (entry.group) {
+                            const group = ctx.groups.find(g => String(g.id) === String(entry.group));
+                            if (group?.chats.includes(filename)) {
+                                const previousChats = [...group.chats];
+                                try {
+                                    await deleteGroupChatByName(group.id, filename);
+                                } finally {
+                                    // The native helper removes the entry before sending the request.
+                                    if (!deleted && group.chat_id === ctx.groups.find(g => g.id === group.id)?.chat_id) group.chats = previousChats;
+                                }
+                                if (deleted && isCurrent && String(context().groupId) === String(group.id)) {
+                                    if (group.chats.length) await openGroupChat(group.id, group.chats.at(-1));
+                                    else await createNewGroupChat(group.id);
+                                }
+                            }
+                        } else {
+                            const character = ctx.characters.findIndex(c => c.avatar === entry.avatar);
+                            if (character >= 0) await deleteCharacterChatByName(String(character), filename);
+                            const next = currentConversation();
+                            if (deleted && isCurrent && next?.avatar === entry.avatar) await openCharacterChat(chatFilename(next));
+                        }
+                    } catch (error) {
+                        console.error('Could not complete conversation deletion:', error);
+                        if (deleted) toastr.error(t`Could not open the next conversation.`);
+                    }
+                    if (!deleted) toastr.error(t`Could not delete the conversation.`);
+                    return true;
+                },
+            });
+        } finally {
+            eventSource.removeListener(eventType, onDeleted);
+            deletingChat = false;
+            if (deleted && chatPins.delete(chatKey(entry))) saveChatPins();
+        }
+        if (deleted) updateHeader();
+        return deleted;
+    }
+
     async function openConversation(entry) {
-        if (!entry || openingChat) return;
+        if (!entry || openingChat || deletingChat) return;
         const ctx = context();
         if (ctx.isGenerating() || isChatSaving) { status.textContent = t`Wait for the current response or save to finish.`; return; }
-        const filename = String(entry.file_name || '').replace(/\.jsonl$/i, '');
+        const filename = chatFilename(entry);
         if (!filename) return;
         openingChat = true;
         try {
@@ -796,6 +1156,7 @@ function init() {
                 if (getCurrentChatId() !== filename) await openCharacterChat(filename);
             }
             saveSettingsDebounced();
+            if (globalHistory.open) globalHistory.close();
             if (root.hasAttribute('data-docked')) {
                 showView('main');
                 $('#send_textarea')?.focus({ preventScroll: true });
@@ -833,9 +1194,38 @@ function init() {
     async function activate(route) {
         pulse();
         if (['home', 'worlds', 'classic'].includes(route)) return goHome(route);
-        if (['tools', 'model', 'media', 'search', 'history'].includes(route)) {
+        if (route === 'manage') {
+            if (hasHistoryTarget()) {
+                $('#option_select_chat')?.click();
+            } else if (!globalHistory.open) {
+                if (conversationSection.parentElement === scroller) {
+                    historyScrollTop = scroller.scrollTop;
+                    historyPageSize = pageSize;
+                }
+                pageSize = 30;
+                input.value = '';
+                form.hidden = false;
+                historyResults.append(conversationSection);
+                globalHistory.showModal();
+                input.focus({ preventScroll: true });
+                void loadConversations();
+            }
+            return;
+        }
+        if (route === 'tools') {
+            closeChatMenu();
+            setThemeMenuOpen(false);
+            if (!root.hasAttribute('data-docked')) {
+                setOpen(false, false);
+                triggers[Number(mode === 'desktop')].focus({ preventScroll: true });
+            }
+            settings.open();
+            return;
+        }
+        if (route === 'history') {
+            if (!open) setOpen(true, false);
             showView(route);
-            if (route !== 'search') viewBack.focus({ preventScroll: true });
+            viewBack.focus({ preventScroll: true });
             return;
         }
         const token = ++nativeNavigation;
@@ -844,8 +1234,8 @@ function init() {
         } else {
             setOpen(false, false);
         }
-        if (route === 'new' || route === 'manage') {
-            $(route === 'new' ? '#option_start_new_chat' : '#option_select_chat')?.click();
+        if (route === 'new') {
+            $('#option_start_new_chat')?.click();
             return;
         }
         if (route === 'temporary' && conversation.querySelector(':scope > .welcomePanel')) {
@@ -901,7 +1291,11 @@ function init() {
     }
 
     // Shell controls live outside the native panels but are not a click-away target.
-    for (const type of ['click', 'mousedown', 'touchstart']) root.addEventListener(type, event => event.stopPropagation());
+    for (const type of ['click', 'mousedown', 'touchstart']) {
+        root.addEventListener(type, event => {
+            if (!event.target.closest('.eden-settings-content')) event.stopPropagation();
+        });
+    }
     function toggle(focus = true) {
         finishDockResize();
         setOpen(!open, focus);
@@ -916,6 +1310,51 @@ function init() {
             setThemeMenuOpen(true, { focus: true });
         }
     });
+    root.addEventListener('click', event => {
+        const button = event.target.closest('.st-shell-chat-actions');
+        if (button) openChatMenu(button);
+    });
+    window.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !chatMenuAnchor) return;
+        event.preventDefault();
+        event.stopPropagation();
+        closeChatMenu(true);
+    }, true);
+    chatMenu.addEventListener('keydown', event => {
+        const { key } = event;
+        if (key === 'Tab') {
+            event.stopPropagation();
+            closeChatMenu(true);
+        } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) {
+            event.preventDefault();
+            const count = chatMenuItems.length;
+            const current = chatMenuItems.indexOf(document.activeElement);
+            const step = key === 'ArrowDown' ? 1 : -1;
+            const index = key === 'Home' ? 0 : key === 'End' ? count - 1 : (current + step + count) % count;
+            chatMenuItems[index].focus({ preventScroll: true });
+        }
+    });
+    chatMenu.addEventListener('click', async event => {
+        const action = event.target.closest('[data-chat-action]')?.dataset.chatAction;
+        if (!action || !chatMenuEntry) return;
+        const entry = chatMenuEntry;
+        closeChatMenu(true);
+        if (action === 'export') {
+            await exportConversation(entry, 'jsonl');
+            return;
+        }
+        if (action === 'pin') {
+            const key = chatKey(entry);
+            if (!chatPins.delete(key)) {
+                const { avatar, group, file_name } = entry;
+                chatPins.set(key, { avatar, group, file_name });
+            }
+            saveChatPins();
+        } else if (!await deleteConversation(entry)) return;
+        if (open && ['main', 'history'].includes(view)) void loadConversations(true);
+    });
+    scroller.addEventListener('scroll', () => { if (list.contains(chatMenuAnchor)) closeChatMenu(true); }, { passive: true });
+    window.addEventListener('resize', () => closeChatMenu(), { passive: true });
     themeMenu.addEventListener('click', event => {
         const option = event.target.closest('.st-shell-theme-option');
         if (!option) return;
@@ -938,6 +1377,7 @@ function init() {
         }
     });
     document.addEventListener('pointerdown', event => {
+        if (chatMenuAnchor && !chatMenuAnchor.contains(event.target) && !chatMenu.contains(event.target)) closeChatMenu();
         if (themeMenuOpen && !themeWrap.contains(event.target)) setThemeMenuOpen(false);
     }, true);
     closeButton.addEventListener('click', () => setOpen(false));
@@ -953,11 +1393,11 @@ function init() {
         $(id, root).addEventListener('click', closeNativePanel);
     }
     viewBack.addEventListener('click', () => {
-        const from = view;
-        showView(['model', 'media', 'history'].includes(from) ? 'tools' : 'main');
-        $(`[data-route=${from}]`, drawer)?.focus({ preventScroll: true });
+        showView('main');
+        settingsButton.focus({ preventScroll: true });
+        void activate('tools');
     });
-    drawer.addEventListener('click', event => {
+    function handleHistoryClick(event) {
         if (performance.now() < clickBlockedUntil) return;
         const button = event.target.closest('button');
         if (!button) return;
@@ -968,13 +1408,38 @@ function init() {
             const previousCount = entries.length;
             pageSize += 30;
             void loadConversations(true).then(loaded => {
-                if (!loaded || !open || !['main', 'search', 'history'].includes(view)) return;
+                if (!loaded || !open || !['main', 'history'].includes(view)) return;
                 const rows = list.querySelectorAll('.st-shell-result');
-                const target = !more.hidden ? more : rows[previousCount] || rows[rows.length - 1] || (view === 'search' ? input : viewBack);
+                const target = !more.hidden ? more : rows[previousCount] || rows[rows.length - 1] || (globalHistory.open || view === 'history' ? input : viewBack);
                 target?.focus({ preventScroll: true });
             });
         }
         if (button.dataset.action === 'retry') void loadConversations();
+    }
+    drawer.addEventListener('click', handleHistoryClick);
+    globalHistory.addEventListener('click', handleHistoryClick);
+    list.addEventListener('click', async event => {
+        const action = event.target.closest('[data-history-action]')?.dataset.historyAction;
+        if (!action) return;
+        const entry = entries[Number(event.target.closest('[data-history-index]').dataset.historyIndex)];
+        if (!entry) return;
+        if (action === 'delete') {
+            if (await deleteConversation(entry) && globalHistory.open) void loadConversations(true);
+        } else {
+            await exportConversation(entry, action);
+        }
+    });
+    $('#eden-history-new', globalHistory).addEventListener('click', async () => {
+        if (openingChat || context().isGenerating() || isChatSaving) return;
+        globalHistory.close();
+        if (!root.hasAttribute('data-docked')) setOpen(false, false);
+        await newAssistantChat();
+    });
+    $('#eden-history-import', globalHistory).addEventListener('click', () => historyFiles.click());
+    historyFiles.addEventListener('change', () => {
+        const files = [...historyFiles.files];
+        historyFiles.value = '';
+        void importHistoryFiles(files);
     });
     form.addEventListener('submit', event => { event.preventDefault(); void loadConversations(); });
     input.addEventListener('input', () => {
@@ -986,7 +1451,7 @@ function init() {
     layouts.addEventListener('change', () => {
         try { localStorage.setItem(storageKey, layouts.value); } catch { /* Per-session fallback */ }
         applyLayout();
-        if (!open) triggers[Number(mode === 'desktop')].focus({ preventScroll: true });
+        if (!open && !settings.page.open) triggers[Number(mode === 'desktop')].focus({ preventScroll: true });
     });
     size.addEventListener('change', applyLayout);
     desktopDock.addEventListener('change', updateDocking);
@@ -994,6 +1459,7 @@ function init() {
         if (sidebarTl && isMotionReduced()) syncDesktopSidebar({ animate: false });
     });
     document.addEventListener('keydown', event => {
+        if (settings.page.open || globalHistory.open || historyBackdrop.getClientRects().length) return;
         if (event.key === 'Escape' && themeMenuOpen) {
             event.preventDefault();
             event.stopPropagation();
@@ -1052,34 +1518,57 @@ function init() {
     }
 
     function previewDockDrag(width) {
-        const effectiveW = width <= collapseWidth ? 0 : width;
-        const fadeWidth = Math.min(dockDrag.width || snapWidth, snapWidth);
-        const contentOpacity = Math.max(0, Math.min(1, (width - collapseWidth) / (fadeWidth - collapseWidth)));
-        const openRatio = Math.max(0, Math.min(1, effectiveW / standardWidth));
+        // Hold the close preview at the threshold and let opening follow the pointer.
+        const effectiveW = open ? Math.max(collapseWidth, width) : Math.min(collapseWidth, width);
+        const fadeDistance = Math.max(1, Math.min(dockDrag.width || snapWidth, snapWidth) - collapseWidth);
+        const openRatio = Math.min(1, effectiveW / standardWidth);
+        const contentOpacity = open
+            ? Math.max(dockClosingOpacity, Math.min(1, (width - collapseWidth) / fadeDistance))
+            : openRatio;
         const padStart = 58 + (16 - 58) * openRatio;
         applyDockFrame(effectiveW, contentOpacity, padStart, effectiveW > 0 ? effectiveW : (dockWidth || standardWidth));
-        const showOpen = effectiveW > 0;
-        const { x, y } = computeNavToggleCoords(showOpen, showOpen ? effectiveW : null);
+        const { x, y } = computeNavToggleCoords(open, open ? effectiveW : null);
         gsap.set(desktopMenuBtn, { x, y });
-        setNavIconsImmediate(showOpen);
-        navToggleVisualOpen = showOpen;
+        setNavIconsImmediate(open);
+        navToggleVisualOpen = open;
         if (desktopTitle.textContent) {
-            const { slotLeft, targetScreenX } = computeTitleLayout(showOpen, effectiveW, padStart);
+            const { slotLeft } = computeTitleLayout(true, effectiveW, padStart);
+            const targetScreenX = open ? slotLeft : computeTitleLayout(false, 0, 58).targetScreenX;
             desktopTitle.style.setProperty('--st-title-shift', `${Math.max(0, targetScreenX - slotLeft)}px`);
         }
     }
 
-    function finishDockResize(event) {
-        if (!dockDrag || (event && event.pointerId !== dockDrag.id)) return;
-        let width = dockDrag.width;
-        if (event?.type === 'pointerup' && event.clientX !== dockDrag.x) {
-            width = widthAtPointer(event);
-            if (width >= snapWidth && width < standardWidth) width = standardWidth;
-        }
+    function releaseDockDrag() {
         const { id } = dockDrag;
         dockDrag = null;
         root.removeAttribute('data-resizing');
         if (resizeHandle.hasPointerCapture(id)) resizeHandle.releasePointerCapture(id);
+    }
+
+    function openDockFromDrag() {
+        if (open) return false;
+        const apple = $('img', brandHome).getBoundingClientRect();
+        const appleClearance = 5;
+        const appleVisible = apple.width ? apple.left >= appleClearance : dockState.width >= collapseWidth;
+        if (!appleVisible) return false;
+        releaseDockDrag();
+        setOpen(true, false);
+        return true;
+    }
+
+    function finishDockResize(event) {
+        if (!dockDrag || (event && event.pointerId !== dockDrag.id)) return;
+        let width = open ? dockDrag.width : 0;
+        if (event?.type === 'pointerup' && event.clientX !== dockDrag.x) {
+            const pointerWidth = widthAtPointer(event);
+            if (open) {
+                width = pointerWidth >= snapWidth && pointerWidth < standardWidth ? standardWidth : pointerWidth;
+            } else {
+                previewDockDrag(pointerWidth);
+                if (openDockFromDrag()) return;
+            }
+        }
+        releaseDockDrag();
         commitDockWidth(width, { animate: true });
     }
 
@@ -1096,7 +1585,9 @@ function init() {
         previewDockDrag(dockDrag.width);
     });
     resizeHandle.addEventListener('pointermove', event => {
-        if (dockDrag?.id === event.pointerId) previewDockDrag(widthAtPointer(event));
+        if (dockDrag?.id !== event.pointerId) return;
+        previewDockDrag(widthAtPointer(event));
+        openDockFromDrag();
     });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
         resizeHandle.addEventListener(type, finishDockResize);
@@ -1352,6 +1843,13 @@ function init() {
     const observer = new MutationObserver(updateHeader);
     for (const target of Object.values(targets)) observer.observe(target.panel, { attributes: true, attributeFilter: ['class'] });
     const { eventSource, eventTypes } = context();
+    eventSource.on(eventTypes.CHAT_RENAMED, ({ avatarId, groupId, oldFileName, newFileName }) => {
+        const entry = { avatar: avatarId, group: groupId, file_name: oldFileName };
+        if (!chatPins.delete(chatKey(entry))) return;
+        entry.file_name = newFileName;
+        chatPins.set(chatKey(entry), entry);
+        saveChatPins();
+    });
     let historyTimer;
     for (const name of ['CHAT_CHANGED', 'CHAT_CREATED', 'CHAT_DELETED', 'CHAT_RENAMED', 'GROUP_CHAT_CREATED', 'GROUP_CHAT_DELETED', 'GROUP_UPDATED', 'MESSAGE_SENT', 'GENERATION_ENDED', 'CHARACTER_RENAMED', 'CHARACTER_DELETED']) {
         eventSource.on(eventTypes[name], () => {

@@ -4,7 +4,7 @@ import { getFileExtension, sortMoments, timestampToMoment } from './utils.js';
 import { displayPastChats, getRequestHeaders, importCharacterChat } from '/script.js';
 import { importGroupChat } from './group-chats.js';
 
-class BackupsBrowser {
+export class BackupsBrowser {
     /** @type {HTMLElement} */
     #buttonElement;
     /** @type {HTMLElement} */
@@ -15,6 +15,16 @@ class BackupsBrowser {
     #loadingAbortController;
     /** @type {boolean} */
     #isOpen = false;
+    /** @type {((file: File) => Promise<void>) | undefined} */
+    #importBackup;
+
+    /**
+     * @param {object} [options]
+     * @param {(file: File) => Promise<void>} [options.importBackup] Import a backup into a destination chosen by the caller.
+     */
+    constructor({ importBackup } = {}) {
+        this.#importBackup = importBackup;
+    }
 
     get isOpen() {
         return this.#isOpen;
@@ -93,6 +103,11 @@ class BackupsBrowser {
             return;
         }
 
+        if (this.#importBackup) {
+            await this.#importBackup(file);
+            return;
+        }
+
         const context = SillyTavern.getContext();
 
         const formData = new FormData();
@@ -166,6 +181,13 @@ class BackupsBrowser {
 
         /** @type {import('../../src/endpoints/chats.js').ChatInfo[]} */
         const backupsList = await response.json();
+        if (signal.aborted) return;
+        if (!backupsList.length) {
+            const empty = document.createElement('p');
+            empty.setAttribute('role', 'status');
+            empty.textContent = t`No chat backups.`;
+            this.#backupsListElement.appendChild(empty);
+        }
 
         for (const backup of backupsList.sort((a, b) => sortMoments(timestampToMoment(a.last_mes), timestampToMoment(b.last_mes)))) {
             const listItem = document.createElement('div');
@@ -224,6 +246,7 @@ class BackupsBrowser {
         }
 
         this.#isOpen = false;
+        this.#buttonElement?.setAttribute('aria-expanded', 'false');
         if (this.#buttonChevronIcon) {
             this.#buttonChevronIcon.classList.remove('fa-chevron-up');
             this.#buttonChevronIcon.classList.add('fa-chevron-down');
@@ -244,6 +267,7 @@ class BackupsBrowser {
         }
 
         this.#isOpen = true;
+        this.#buttonElement?.setAttribute('aria-expanded', 'true');
         if (this.#buttonChevronIcon) {
             this.#buttonChevronIcon.classList.remove('fa-chevron-down');
             this.#buttonChevronIcon.classList.add('fa-chevron-up');
@@ -257,21 +281,25 @@ class BackupsBrowser {
         }
 
         this.#loadingAbortController = new AbortController();
-        this.loadBackupsIntoList(this.#loadingAbortController.signal);
+        this.loadBackupsIntoList(this.#loadingAbortController.signal).catch(error => {
+            if (error.name !== 'AbortError') console.error('Failed to load chat backups:', error);
+        });
     }
 
-    renderButton() {
+    /** @param {HTMLElement | null} [sibling] */
+    renderButton(sibling = document.getElementById('select_chat_search')) {
         if (this.#buttonElement) {
             return;
         }
 
-        const sibling = document.getElementById('select_chat_search');
         if (!sibling) {
             console.error('Could not find sibling element for BackupsBrowser button');
             return;
         }
 
         const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-expanded', 'false');
         button.classList.add('menu_button', 'menu_button_icon');
 
         const buttonIcon = document.createElement('i');
@@ -302,12 +330,12 @@ class BackupsBrowser {
         this.#buttonChevronIcon = chevronIcon;
     }
 
-    renderBackupsList() {
+    /** @param {HTMLElement | null} [sibling] */
+    renderBackupsList(sibling = document.getElementById('select_chat_div')) {
         if (this.#backupsListElement) {
             return;
         }
 
-        const sibling = document.getElementById('select_chat_div');
         if (!sibling) {
             console.error('Could not find sibling element for BackupsBrowser list');
             return;

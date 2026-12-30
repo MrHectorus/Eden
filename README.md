@@ -14,7 +14,7 @@ Compared with upstream SillyTavern (branched from commit `591f1ebe6` / v1.20.x),
   - **History & search:** Date-grouped saved conversation history and global conversation search backed by SillyTavern's existing chat endpoints.
   - **Safe recovery:** Disable **Eden Navigation** in the Extensions manager or append `#st-shell-stock` to the URL and reload for a one-load return to the stock UI.
 - **Themes & visual styling**
-  - Built-in Eden shell themes (**Standard** dark forest palette and **Optimizely** light palette) defined in `sillytavern-customization/phase-one/themes.js`.
+  - Built-in Eden shell themes (**Standard** dark forest palette, **Optimizely** light palette, and **Preset** dark navy palette) defined in `sillytavern-customization/phase-one/themes.js`.
   - Bundled **Eden Bloom v3** SillyTavern UI theme (`sillytavern-customization/Eden-Bloom-v3.json`) alongside stock theme presets (`sillytavern-customization/stock-themes/`).
   - Custom startup splash screen with an animated Eden CoreSpin loader (`public/css/loader.css`, `public/index.html`, `public/script.js`).
 - **Branding & presentation updates**
@@ -42,17 +42,17 @@ You can also use the included platform launchers (`Start.bat` on Windows or `./s
 
 The Eden Navigation shell is packaged under `sillytavern-customization/phase-one/` so it remains modular and reversible. After starting Eden once (which creates `data/default-user/`):
 
-1. Copy the extension runtime files (`index.js`, `home.js`, `themes.js`, `pixel-stars.js`, `style.css`, `worlds.svg`, `persona.svg`, `book.svg`, `lib/`, and finally `manifest.json`) into `data/default-user/extensions/phase-one-navigation/`.
+1. Copy the extension runtime files (`index.js`, `home.js`, `settings.js`, `settings.css`, `themes.js`, `pixel-stars.js`, `style.css`, `worlds-banner.webp`, `worlds.svg`, `persona.svg`, `book.svg`, `lib/`, and finally `manifest.json`) into `data/default-user/extensions/phase-one-navigation/`.
    - **Linux / macOS:**
      ```sh
      mkdir -p data/default-user/extensions/phase-one-navigation
-     cp -R sillytavern-customization/phase-one/{index.js,home.js,themes.js,pixel-stars.js,style.css,worlds.svg,persona.svg,book.svg,lib} data/default-user/extensions/phase-one-navigation/
+     cp -R sillytavern-customization/phase-one/{index.js,home.js,settings.js,settings.css,themes.js,pixel-stars.js,style.css,worlds-banner.webp,worlds.svg,persona.svg,book.svg,lib} data/default-user/extensions/phase-one-navigation/
      cp sillytavern-customization/phase-one/manifest.json data/default-user/extensions/phase-one-navigation/
      ```
    - **Windows (PowerShell):**
      ```powershell
      New-Item -ItemType Directory -Force data/default-user/extensions/phase-one-navigation | Out-Null
-     Copy-Item -Recurse -Force sillytavern-customization/phase-one/index.js, sillytavern-customization/phase-one/home.js, sillytavern-customization/phase-one/themes.js, sillytavern-customization/phase-one/pixel-stars.js, sillytavern-customization/phase-one/style.css, sillytavern-customization/phase-one/worlds.svg, sillytavern-customization/phase-one/persona.svg, sillytavern-customization/phase-one/book.svg, sillytavern-customization/phase-one/lib data/default-user/extensions/phase-one-navigation/
+     Copy-Item -Recurse -Force sillytavern-customization/phase-one/index.js, sillytavern-customization/phase-one/home.js, sillytavern-customization/phase-one/settings.js, sillytavern-customization/phase-one/settings.css, sillytavern-customization/phase-one/themes.js, sillytavern-customization/phase-one/pixel-stars.js, sillytavern-customization/phase-one/style.css, sillytavern-customization/phase-one/worlds-banner.webp, sillytavern-customization/phase-one/worlds.svg, sillytavern-customization/phase-one/persona.svg, sillytavern-customization/phase-one/book.svg, sillytavern-customization/phase-one/lib data/default-user/extensions/phase-one-navigation/
      Copy-Item -Force sillytavern-customization/phase-one/manifest.json data/default-user/extensions/phase-one-navigation/
      ```
 2. *(Optional)* Copy `sillytavern-customization/Eden-Bloom-v3.json` into `data/default-user/themes/` (or import it from **UI Theme** settings) and select **Eden Bloom v3**.

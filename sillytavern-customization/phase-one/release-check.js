@@ -13,8 +13,12 @@
     };
     const openRoute = async (route) => {
         await openShell();
-        if (document.querySelector(`[data-route=${route}]`).closest('[hidden]')) document.querySelector('[data-route=tools]').click();
-        document.querySelector(`[data-route=${route}]`).click();
+        const button = root().querySelector(`[data-route=${route}]`);
+        if (button.closest('#eden-settings')) {
+            root().querySelector('[data-route=tools]').click();
+            if (!button.getClientRects().length) root().querySelector('#eden-settings [aria-controls]').click();
+        }
+        button.click();
         await wait(500);
     };
     const luminance = (rgb) => {
@@ -110,8 +114,32 @@
             return { swipeClosed: true };
         }
 
+        if (name === 'chat-history') {
+            await openShell();
+            const trigger = document.querySelector('#eden-search');
+            assert(trigger.title === 'Conversation history', 'Conversation history tooltip is missing');
+            const { characterId, groupId, chatId } = SillyTavern.getContext();
+            const hasActiveChat = characterId !== undefined || Boolean(groupId);
+            trigger.click();
+            const backdrop = document.querySelector(hasActiveChat ? '#shadow_select_chat_popup' : '#eden-history-popup');
+            const search = document.querySelector(hasActiveChat ? '#select_chat_search' : '#st-shell-search input');
+            for (let i = 0; i < 50 && document.activeElement !== search; i++) await wait(100);
+            assert(backdrop.offsetWidth && document.activeElement === search, 'Chat History did not open with search focused');
+            const current = SillyTavern.getContext();
+            assert(current.characterId === characterId && current.groupId === groupId && current.chatId === chatId, 'Opening Chat History switched chats');
+            assert(root().hasAttribute('data-open'), 'Opening Chat History closed the sidebar');
+            search.click();
+            await wait(400);
+            assert(backdrop.offsetWidth, 'Clicking inside dismissed Chat History');
+            backdrop.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 1, clientY: 1 }));
+            backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 1, clientY: 1 }));
+            for (let i = 0; i < 50 && backdrop.offsetWidth; i++) await wait(100);
+            assert(!backdrop.offsetWidth, 'Clicking outside did not dismiss Chat History');
+            return { dismissed: true };
+        }
+
         if (name === 'search-invalidation') {
-            await openRoute('search');
+            await openRoute('history');
             for (let i = 0; i < 50 && !document.querySelector('.st-shell-result'); i++) await wait(100);
             const input = document.querySelector('#st-shell-search input');
             assert(document.querySelectorAll('.st-shell-result').length > 0, 'Search fixture returned no rows');
