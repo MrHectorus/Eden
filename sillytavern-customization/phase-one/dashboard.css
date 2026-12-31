@@ -146,7 +146,8 @@ body[data-eden-theme=preset] #eden-characters {
 
 .st-shell-desktop-actions #st-shell-theme-trigger .eden-face { display: contents; }
 
-#eden-home #eden-characters .eden-actions button.eden-action {
+#eden-home #eden-characters .eden-actions button.eden-action,
+#eden-home #eden-characters .eden-morph button[data-do=chat] {
     --face: var(--eden-metal);
     --rim: var(--eden-cut);
     --icon: var(--eden-gilt);
@@ -181,7 +182,8 @@ body[data-eden-theme=preset] #eden-characters {
     transition: color 160ms ease;
 }
 @media (hover: hover) {
-    #eden-home #eden-characters .eden-actions button.eden-action:hover {
+    #eden-home #eden-characters .eden-actions button.eden-action:hover,
+    #eden-home #eden-characters .eden-morph button[data-do=chat]:hover {
         border-color: color-mix(in srgb, var(--rim) 52%, var(--icon));
         box-shadow: inset 0 1px 0 rgb(255 246 217 / 12%);
     }
@@ -189,7 +191,8 @@ body[data-eden-theme=preset] #eden-characters {
         color: color-mix(in srgb, var(--icon) 50%, var(--st-text));
     }
 }
-#eden-home #eden-characters .eden-actions button.eden-action:is(:active, [aria-expanded=true]) {
+#eden-home #eden-characters .eden-actions button.eden-action:is(:active, [aria-expanded=true]),
+#eden-home #eden-characters .eden-morph button[data-do=chat]:active {
     background-color: color-mix(in srgb, var(--face) 92%, var(--icon));
     border-color: var(--icon);
     box-shadow: inset 0 1px 2px rgb(0 0 0 / 14%);
@@ -238,12 +241,13 @@ body[data-eden-theme=preset] #eden-characters {
     }
 }
 #eden-home #eden-characters :is(.eden-action, [data-do=favorites], .eden-select-trigger):focus-visible,
+#eden-home #eden-characters .eden-morph button[data-do=chat]:focus-visible,
 #eden-home #eden-characters .eden-search:focus-within {
     outline: 2px solid var(--st-quote);
     outline-offset: 3px;
 }
 
-@container (max-width: 760px) {
+@container eden-home (max-width: 760px) {
     #eden-home #eden-characters .eden-toolbar {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -251,7 +255,8 @@ body[data-eden-theme=preset] #eden-characters {
     #eden-characters .eden-toolbar .eden-search { grid-column: 1 / -1; }
     #eden-home #eden-characters .eden-search input { font-size: 16px; }
     #eden-home #eden-characters .eden-toolbar :is([data-do=favorites], .eden-select-trigger),
-    #eden-home #eden-characters .eden-actions button.eden-action {
+    #eden-home #eden-characters .eden-actions button.eden-action,
+    #eden-home #eden-characters .eden-morph button[data-do=chat] {
         font-size: 13px;
         text-transform: none;
         letter-spacing: normal;
@@ -273,7 +278,8 @@ body[data-eden-theme=preset] #eden-characters {
     #eden-home #eden-characters .eden-actions [data-do] svg { display: none; }
     #eden-home #eden-characters .eden-select-trigger svg:last-child { display: block; }
 }
-@container (max-width: 345px) {
+@container eden-home (max-width: 345px) {
+    #eden-home #eden-characters .eden-morph button[data-do=chat],
     #eden-home #eden-characters .eden-actions button.eden-action,
     #eden-home #eden-characters .eden-toolbar :is([data-do=favorites], .eden-select-trigger) { font-size: 12.5px; }
     #eden-characters-heading::after { display: none; }

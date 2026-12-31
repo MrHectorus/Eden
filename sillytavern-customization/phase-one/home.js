@@ -583,9 +583,6 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         const caption = node.querySelector('.eden-caption');
         caption.querySelector('strong').textContent = c.name;
         caption.querySelector('small').textContent = worldOf(c) || labels.slice(0, 2).join(' · ') || c.data?.creator || '';
-        const ink = caption.cloneNode(true);
-        ink.setAttribute('aria-hidden', 'true');
-        caption.after(ink);
         const greetings = c.data?.alternate_greetings;
         node.querySelector('.eden-greetings').textContent = Number(!!c.first_mes) + (Array.isArray(greetings) ? greetings.length : 0);
         node.querySelector('.eden-excerpt').textContent = String(c.first_mes || c.description || c.scenario || '').slice(0, 500).replace(/\*+/g, '');

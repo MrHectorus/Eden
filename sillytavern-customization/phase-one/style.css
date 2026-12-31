@@ -1705,7 +1705,7 @@ body[data-st-shell]:not([data-eden-classic]):has(#chat > .welcomePanel) #eden-ho
     overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--st-control-line) transparent;
-    container-type: inline-size;
+    container: eden-home / inline-size;
     padding: var(--st-header) var(--st-inset-right) var(--st-inset-bottom) var(--st-inset-left);
     color: var(--st-text);
     box-sizing: border-box;
@@ -3240,7 +3240,6 @@ body[data-st-shell] .popup:has(#eden-delete-conversation) {
 
 /* Reading Morph Card. Container units keep the moving edges aligned on resize. */
 body[data-st-shell] #eden-home .eden-card.eden-morph {
-    --ink: #17191c;
     --morph: 0;
     --frame: 0;
     --title: 0;
@@ -3249,28 +3248,31 @@ body[data-st-shell] #eden-home .eden-card.eden-morph {
     overflow: hidden;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    background: #fcfcfa;
-    color: var(--ink);
+    background: #104437 var(--st-granite-grain);
+    background-blend-mode: soft-light;
+    box-shadow: inset 0 0 0 1px rgb(127 191 154 / 35%), 0 6px 12px #080f0a28;
+    color: var(--st-text);
     font: 400 13px/1.35 var(--st-font-body);
     border: 0;
     border-radius: 22px;
     text-shadow: none;
     transform: none;
 }
+body[data-eden-theme=optimizely] #eden-home .eden-card.eden-morph { color: var(--st-bg); }
 #eden-home .eden-morph > * {
     --body: 211px;
-    --edge: calc(100cqh - var(--frame) * var(--body));
     --pad: clamp(14px, 5cqw, 23px);
-    --cta: clamp(96px, 31cqw, 130px);
+    --cta: clamp(110px, 32cqw, 130px);
     --reveal: clamp(0, (var(--morph) - .82) * 5.56, 1);
     position: absolute;
 }
 #eden-home .eden-morph:focus-visible { outline: 2px solid var(--st-quote); outline-offset: -2px; }
 #eden-home .eden-frame {
+    --edge: calc(100cqh - var(--frame) * var(--body));
     --inset: calc(-1px + 8px * var(--frame));
     inset: var(--inset) var(--inset) calc(100% - var(--edge) - 1px);
     overflow: hidden;
-    background: #161a1c;
+    background: #101915;
     border-radius: calc(23px - 8px * var(--frame));
 }
 #eden-home .eden-frame img {
@@ -3287,21 +3289,14 @@ body[data-st-shell] #eden-home .eden-card.eden-morph {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(#06080bd1, transparent 34%, transparent 57%, #06080be8);
+    background: linear-gradient(#071510e0, #071510ac 62px, transparent 40%, transparent 57%, #071510b8 calc(100% - 55px), #071510f0);
     opacity: calc(1 - var(--morph) * 1.6);
 }
 #eden-home .eden-caption {
     --top: calc(20px + var(--title) * (100cqh - var(--body) - 6px));
-    --cut: calc(var(--edge) - var(--top));
     top: var(--top);
     inset-inline: var(--pad) calc(var(--pad) + (1 - var(--title)) * (var(--cta) + 10px));
-    clip-path: inset(0 0 calc(100% - var(--cut)));
-    color: #fff;
     pointer-events: none;
-}
-#eden-home .eden-caption[aria-hidden] {
-    clip-path: inset(var(--cut) 0 0);
-    color: var(--ink);
 }
 #eden-home .eden-caption :is(strong, small), #eden-home .eden-activity :is(b, small, time) {
     display: block;
@@ -3312,17 +3307,17 @@ body[data-st-shell] #eden-home .eden-card.eden-morph {
     text-align: start;
 }
 #eden-home .eden-caption strong {
-    font: 500 calc(clamp(20px, 6.5cqw, 25px) + 4px * var(--title))/1.18 var(--st-font-body);
-    letter-spacing: -.035em;
+    font: 600 clamp(18px, 6cqw, 21px)/1.2 var(--st-font-body);
+    letter-spacing: -.015em;
 }
-#eden-home .eden-caption small { margin-top: 3px; font-size: 13px; opacity: .84; }
+#eden-home .eden-caption small { margin-top: 3px; font-size: 13px; opacity: .88; }
 #eden-home .eden-excerpt {
     inset-inline: var(--pad);
     bottom: 72px;
     height: 57px;
     margin: 0;
-    font: 400 13px/19px var(--st-font-body);
-    color: #63666a;
+    font: 400 14px/19px var(--st-font-body);
+    color: var(--st-secondary, inherit);
     opacity: var(--reveal);
     transform: translateY(calc(8px * (1 - var(--reveal))));
     display: -webkit-box;
@@ -3338,8 +3333,7 @@ body[data-st-shell] #eden-home .eden-card.eden-morph {
     --lift: 0px;
     bottom: calc(19px + var(--lift));
     pointer-events: none;
-    font-size: clamp(10px, 3.14cqw, 12px);
-    color: #fff;
+    font-size: clamp(10px, 3.25cqw, 12px);
 }
 #eden-home .eden-activity > span {
     min-width: 0;
@@ -3351,39 +3345,17 @@ body[data-st-shell] #eden-home .eden-card.eden-morph {
 }
 #eden-home .eden-activity > span:last-child { opacity: calc(1 - var(--morph) * 4); }
 #eden-home .eden-activity :is(b, time) {
-    font: 500 clamp(14px, 4.3cqw, 17px)/21px var(--st-font-body);
+    font: 550 clamp(14px, 4.3cqw, 17px)/21px var(--st-font-body);
     letter-spacing: -.02em;
 }
-#eden-home .eden-activity small { font-size: inherit; margin-top: 2px; opacity: .8; }
-#eden-home .eden-activity :is(b, time, small) {
-    --split: calc(var(--edge) - 100cqh + 42px + 1.35em + var(--lift));
-    background: linear-gradient(white var(--split), var(--ink) var(--split));
-    background-clip: text;
-    color: transparent;
-}
-#eden-home .eden-activity small { --split: calc(var(--edge) - 100cqh + 19px + 1.35em + var(--lift)); }
-body[data-st-shell] #eden-home .eden-morph button[data-do=chat] {
-    --top: calc(22px + var(--pill) * (100cqh - 80px));
-    --cut: calc(var(--edge) - var(--top));
-    top: var(--top);
+#eden-home .eden-activity small { font-size: inherit; margin-top: 2px; opacity: .85; }
+#eden-home #eden-characters .eden-morph button[data-do=chat] {
+    top: calc(20px + var(--pill) * (100cqh - 78px));
     inset-inline-end: var(--pad);
     width: var(--cta);
     min-height: 0;
-    height: calc(38px + 4px * var(--pill));
-    padding: 0 7px;
-    border: 1px solid #ffffff50;
-    border-radius: 99px;
-    font: 500 13px/1.1 var(--st-font-body);
-    text-transform: none;
-    letter-spacing: 0;
-    color: transparent;
-    backdrop-filter: blur(12px);
-    background: linear-gradient(white var(--cut), var(--ink) var(--cut)) text,
-        linear-gradient(#ffffff25 var(--cut), #fafaf9 clamp(0px, var(--cut), 100%), #dededc);
-    box-shadow: inset 0 1px 0 #fff4, 0 5px 13px -6px #0006;
-    transition: filter .2s;
+    height: 42px;
 }
-#eden-home .eden-morph button[data-do=chat]:hover { filter: brightness(1.09); }
 #eden-home .eden-morph :is([data-do=star], [data-do=menu]), #eden-home .eden-scenes {
     opacity: var(--reveal);
     visibility: hidden;
@@ -3396,16 +3368,15 @@ body[data-st-shell] #eden-home .eden-scenes > button {
     width: 36px;
     height: 36px;
     min-height: 0;
-    border: 1px solid #ffffff50;
+    border: 1px solid var(--st-gold-border);
     border-radius: 50%;
-    color: #fff;
-    backdrop-filter: blur(10px);
-    background: #11151a63;
+    color: var(--eden-gilt);
+    background: color-mix(in srgb, var(--eden-field) 86%, transparent);
 }
 body[data-st-shell] #eden-home .eden-morph [data-do=star] { inset: 16px 59px auto auto; }
 body[data-st-shell] #eden-home .eden-morph [data-do=menu] { inset: 16px 16px auto auto; }
-body[data-st-shell] #eden-home .eden-morph [data-do=star][aria-pressed=true] { color: #ffda84; background: #201807b8; }
-#eden-home .eden-morph [data-do=star][aria-pressed=true] svg { fill: currentColor; }
+body[data-st-shell] #eden-home .eden-morph [data-do=star][aria-pressed=true] { color: var(--eden-gilt); background: var(--eden-metal); }
+#eden-home .eden-morph [data-do=star][aria-pressed=true] svg { color: inherit; fill: currentColor; }
 body[data-st-shell] #eden-home .eden-scenes > button { left: 10px; top: calc(50% - 18px); }
 body[data-st-shell] #eden-home .eden-scenes > [data-do=next-image] { left: auto; right: 10px; }
 body[data-st-shell] #eden-home .eden-morph [data-do=menu] i,
@@ -3433,7 +3404,7 @@ body[data-st-shell] #eden-home .eden-dots button {
     border-radius: 50%;
     box-shadow: 0 1px 4px #0006;
 }
-#eden-home .eden-dots button[aria-current=true]::before { background: white; }
+#eden-home .eden-dots button[aria-current=true]::before { background: var(--eden-gilt); }
 @container (max-width: 339px) {
     #eden-home .eden-morph > * { --body: 249px; }
     #eden-home .eden-morph .eden-activity {
@@ -3441,36 +3412,33 @@ body[data-st-shell] #eden-home .eden-dots button {
         inset-inline-end: var(--pad);
     }
     #eden-home .eden-morph .eden-excerpt { bottom: 118px; }
-    body[data-st-shell] #eden-home .eden-morph button[data-do=chat] {
+    #eden-home #eden-characters .eden-morph button[data-do=chat] {
         width: calc(var(--cta) + (100% - 2 * var(--pad) - var(--cta)) * var(--pill));
     }
 }
 
 @container (max-width: 279px) {
-    #eden-home .eden-morph > * { --pad: 12px; --cta: 88px; }
-    #eden-home .eden-caption strong { font-size: calc(18px + 5px * var(--title)); }
+    #eden-home .eden-morph > * { --pad: 12px; }
     #eden-home .eden-caption small { font-size: 12px; }
     #eden-home .eden-activity {
         grid-template-columns: .62fr 1.12fr 1.1fr minmax(0, calc(26% * (1 - var(--morph))));
     }
     #eden-home .eden-activity > span + span { padding-inline-start: 4px; }
-    body[data-st-shell] #eden-home .eden-morph button[data-do=chat] { font-size: 12px; }
 }
 
 /* Short rows keep the image, greeting and chat action within the dashboard's existing space. */
 @container (height < 380px) {
     #eden-home .eden-morph > * { --body: 172px; }
     #eden-home .eden-caption { --top: calc(20px + var(--title) * (100cqh - var(--body) - 10px)); }
-    #eden-home .eden-caption strong { font-size: calc(19px + 3px * var(--title)); }
-    #eden-home .eden-excerpt { bottom: 67px; height: 34px; line-height: 17px; -webkit-line-clamp: 2; }
+    #eden-home .eden-excerpt { bottom: 67px; height: 34px; font-size: 13px; line-height: 17px; -webkit-line-clamp: 2; }
     body[data-st-shell] #eden-home .eden-scenes > button { top: auto; bottom: 8px; }
 }
 @container (height < 380px) and (width < 340px) {
     #eden-home .eden-morph > * { --body: 204px; }
     #eden-home .eden-morph .eden-excerpt { bottom: 107px; }
     #eden-home .eden-morph .eden-activity { --lift: calc(41px * var(--morph)); }
-    body[data-st-shell] #eden-home .eden-morph button[data-do=chat] {
-        --top: calc(22px + var(--pill) * (100cqh - 73px));
+    #eden-home #eden-characters .eden-morph button[data-do=chat] {
+        top: calc(22px + var(--pill) * (100cqh - 73px));
         height: 38px;
     }
 }
