@@ -131,7 +131,13 @@ export function mountSettings(root, { boot, row, svg, activate, selectTheme, sel
             </nav>
         </aside>
         <div class="eden-pref-scroll">
-            <h1 id="eden-settings-title" tabindex="-1"></h1>
+            <div class="eden-pref-heading">
+                <h1 id="eden-settings-title" tabindex="-1"></h1>
+                <div class="eden-interface-toggle" role="group" aria-label="Interface" data-i18n="[aria-label]Interface">
+                    <button type="button" aria-pressed="${boot.name === 'classic'}" data-i18n="Standard">Standard</button>
+                    <button type="button" aria-pressed="${boot.name === 'gallery'}" data-i18n="Gallery">Gallery</button>
+                </div>
+            </div>
             <div class="eden-section-links" hidden></div>
             <div class="eden-preferences">
                 <section>
@@ -160,15 +166,15 @@ export function mountSettings(root, { boot, row, svg, activate, selectTheme, sel
                         <div class="eden-pref-row eden-interface-row">
                             <span data-i18n="Current interface">Current interface</span>
                             <button type="button" id="eden-switch-interface" aria-haspopup="dialog">
-                                <span data-i18n="${boot.name === 'classic' ? 'Classic' : 'Gallery'}">${boot.name === 'classic' ? 'Classic' : 'Gallery'}</span>
-                                <span data-i18n="Switch interface">Switch interface</span>
+                                <span data-i18n="${boot.name === 'classic' ? 'Standard' : 'Gallery'}">${boot.name === 'classic' ? 'Standard' : 'Gallery'}</span>
+                                <span data-i18n="Preview layouts">Preview layouts</span>
                             </button>
                         </div>
                         <label class="eden-pref-row">
                             <span data-i18n="On startup">On startup</span>
                             <select id="eden-startup-choice">
                                 <option value="" data-i18n="Ask every time">Ask every time</option>
-                                <option value="classic" data-i18n="Classic">Classic</option>
+                                <option value="classic" data-i18n="Standard">Standard</option>
                                 <option value="gallery" data-i18n="Gallery">Gallery</option>
                             </select>
                         </label>
@@ -210,6 +216,18 @@ export function mountSettings(root, { boot, row, svg, activate, selectTheme, sel
     const results = page.querySelector('.eden-pref-results');
     const syncControls = Array.from(page.querySelectorAll('[data-control]'), bindSetting).filter(Boolean);
     const startup = page.querySelector('#eden-startup-choice');
+    const toggle = page.querySelector('.eden-interface-toggle');
+    const alternative = toggle.querySelector('[aria-pressed=false]');
+    alternative.addEventListener('click', async () => {
+        alternative.disabled = true;
+        try {
+            await boot.switchTo();
+        } catch (error) {
+            alternative.disabled = false;
+            toastr.warning(error.message);
+            fixToastrForDialogs();
+        }
+    });
     const syncStartup = () => { startup.value = boot.remembered(); };
     syncControls.push(syncStartup);
     startup.addEventListener('change', () => {
@@ -363,6 +381,7 @@ export function mountSettings(root, { boot, row, svg, activate, selectTheme, sel
         if (activeRoute !== route) restorePanel();
         activeRoute = route;
         preferences.hidden = route !== 'preferences';
+        toggle.hidden = preferences.hidden;
         content.hidden = !preferences.hidden;
         if (route === 'preferences') {
             for (const sync of syncControls) sync();

@@ -53,8 +53,9 @@ try {
         await find('#eden-boot').waitFor({ state: 'detached' });
         await find('#eden-settings[open]').waitFor();
         await find('#eden-startup-choice').selectOption('');
-        await click('#eden-switch-interface');
-        await choose('gallery');
+        const toggle = '.eden-interface-toggle button';
+        assert.equal(await find(toggle + '[aria-pressed=true]').innerText(), 'Standard');
+        await click(toggle + '[aria-pressed=false]');
         await expectInterface('gallery');
         assert.equal(new URL(page.url()).hash, '');
         assert.equal(await find('#chat').count(), 1);
@@ -106,6 +107,10 @@ try {
         await click('.lab-brand');
         await find('.lab-gallery').waitFor();
         assert.equal(await find('#st-shell-drawer').isVisible(), false);
+        await click('.lab-settings');
+        assert.equal(await find(toggle + '[aria-pressed=true]').innerText(), 'Gallery');
+        await click(toggle + '[aria-pressed=false]');
+        await expectInterface('classic');
         await page.reload({ waitUntil: 'domcontentloaded' });
         await find('#eden-boot').waitFor();
         assert.equal(await find('#st-shell').count(), 0);

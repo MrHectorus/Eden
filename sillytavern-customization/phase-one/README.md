@@ -4,11 +4,11 @@ Eden Navigation adds Home and the Conversation First shell to the local Eden che
 
 ## Choosing an interface
 
-**Classic** uses the sidebar and card grid described below. **Gallery** uses a top bar, a Chats menu and a large portrait with a thumbnail strip. Choose **Cards** inside Gallery for the grid with the top bar.
+**Standard** uses the sidebar and card grid described below. **Gallery** uses a top bar, a Chats menu and a large portrait with a thumbnail strip. Choose **Cards** inside Gallery for the grid with the top bar.
 
-By default, Eden asks at startup. **Remember my choice on this device** saves the choice for this account in this browser. In **Settings → Preferences → Interface**, use **Switch interface** to change now or **On startup** to set a default. Switching reloads the page. Finish your draft and let replies finish first. Open `#eden=choose` to bring back the chooser once.
+By default, Eden asks at startup. **Remember my choice on this device** saves the choice for this account in this browser. Select **Standard** or **Gallery** at the top of **Settings → Preferences**. A remembered choice follows the switch. Under **Interface**, use **Preview layouts** to compare the screens or **On startup** to set a default. Switching reloads the page. Finish your draft and let replies finish first. Open `#eden=choose` to bring back the chooser once.
 
-Both interfaces share chats, characters, provider settings and general preferences. Each keeps its own Eden theme, background, star gradient and device layout. Classic retains existing appearance settings. For isolated development, use the [worktree guide](../sandbox/README.md).
+Both interfaces share chats, characters, provider settings and general preferences. Each keeps its own Eden theme, background, star gradient and device layout. Standard retains existing appearance settings. For isolated development, use the [worktree guide](../sandbox/README.md).
 
 ## Characters and chats
 

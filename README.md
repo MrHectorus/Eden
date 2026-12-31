@@ -47,13 +47,13 @@ Open [127.0.0.1:8000](http://127.0.0.1:8000). On first launch, Eden creates the 
 
 ### 2. Enable Eden Navigation
 
-The bundled extension includes **Classic** with sidebar navigation and **Gallery** with a top bar and portrait browser. Run this command from the Eden folder on Windows, Linux or macOS to install or update both interfaces for the default profile.
+The bundled extension includes **Standard** with sidebar navigation and **Gallery** with a top bar and portrait browser. Run this command from the Eden folder on Windows, Linux or macOS to install or update both interfaces for the default profile.
 
 ```sh
 node sillytavern-customization/install.mjs
 ```
 
-Choose an interface on startup. To set a default or switch later, open **Settings → Preferences → Interface**. Both interfaces open the same library. See [Develop Classic and Gallery separately](sillytavern-customization/sandbox/README.md) to work on each with its own Git branch and sample profile.
+Choose an interface on startup. Switch at the top of **Settings → Preferences** or set a default under **Interface**. Both interfaces open the same library. See [Develop Classic and Gallery separately](sillytavern-customization/sandbox/README.md) to work on each with its own Git branch and sample profile.
 
 Reload the page to open Eden. To try the optional **Eden Bloom v3** theme, import [the theme file](sillytavern-customization/Eden-Bloom-v3.json) under **UI Theme**.
 

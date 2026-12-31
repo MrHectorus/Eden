@@ -10,7 +10,7 @@ Open each folder as its own project. Run `node sillytavern-customization/sandbox
 
 | Working folder | Branch | Local app | Interface source inside `sillytavern-customization/phase-one/` |
 | --- | --- | --- | --- |
-| `.eden-worktrees/classic` | `eden/classic` | [Classic](http://127.0.0.1:18934/) | `classic/` |
+| `.eden-worktrees/classic` | `eden/classic` | [Standard](http://127.0.0.1:18934/) | `classic/` |
 | `.eden-worktrees/gallery` | `eden/gallery` | [Gallery](http://127.0.0.1:18935/) | `gallery/` |
 
 Save changes under `phase-one/` and reload the matching tab. Each dev server watches only its own working folder. Each has a separate cookie, sample profile, configuration and extension installation. Stop a server with Ctrl+C. Changes to the server or SillyTavern core outside the extension need a fresh test checkout.
@@ -52,8 +52,8 @@ The single portrait and thumbnail strip draw on [21st.dev's gallery](https://21s
 
 | Location | Wording |
 | --- | --- |
-| Startup | Choose your interface · Classic · Sidebar and character cards · Gallery · Top bar and portrait gallery · Remember my choice on this device · Cancel |
-| Preferences | Current interface · Switch interface · On startup · Ask every time |
+| Startup | Choose your interface · Standard · Sidebar and character cards · Gallery · Top bar and portrait gallery · Remember my choice on this device · Cancel |
+| Preferences | Standard · Gallery · Current interface · Preview layouts · On startup · Ask every time |
 | Switching | Wait for the current response or save to finish. · Finish editing or clear the draft before switching interfaces. · Settings could not be saved. Try switching again. |
 | Recovery | Could not open this interface. Try the other one or reload Eden. · Could not save the startup preference on this device. |
 | Brand and navigation | Eden · Open home screen · Application navigation · Characters · Worlds · Personas · Chats |

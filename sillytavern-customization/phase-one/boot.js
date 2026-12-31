@@ -47,7 +47,9 @@ function restart(name) {
 }
 
 function checkChat() {
-    if (context().isGenerating() || isChatLoading || isChatSaving) throw new Error(t`Wait for the current response or save to finish.`);
+    // Closing a chat leaves isChatLoading set while the welcome panel is displayed.
+    const loading = isChatLoading && !document.querySelector('#chat > .welcomePanel');
+    if (context().isGenerating() || loading || isChatSaving) throw new Error(t`Wait for the current response or save to finish.`);
     if (document.querySelector('#send_textarea')?.value || document.querySelector('#file_form_input')?.files.length
         || document.querySelector('#chat .edit_textarea, #chat .reasoning_edit_textarea')) {
         throw new Error(t`Finish editing or clear the draft before switching interfaces.`);
@@ -83,6 +85,7 @@ async function mount(name, preview = '') {
         name,
         layoutKey: name === 'classic' ? 'st-phase-one-shell-layout' : 'eden-gallery-layout',
         choose: () => choose(name, false, preview),
+        switchTo: () => switchInterface(name === 'classic' ? 'gallery' : 'classic', Boolean(remembered(preview))),
         remembered: () => remembered(preview), remember,
     });
     if (!document.getElementById('st-shell')) throw new Error('Eden shell unavailable');
@@ -102,7 +105,7 @@ function choose(current = '', failed = false, preview = '') {
             <div class="eden-boot-options">
                 <button type="button" data-interface="classic">
                     <img alt="" src="${asset('classic/preview.jpg')}" width="1272" height="848">
-                    <span><strong data-i18n="Classic">Classic</strong><small data-i18n="Sidebar and character cards">Sidebar and character cards</small></span>
+                    <span><strong data-i18n="Standard">Standard</strong><small data-i18n="Sidebar and character cards">Sidebar and character cards</small></span>
                     <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                 </button>
                 <button type="button" data-interface="gallery">

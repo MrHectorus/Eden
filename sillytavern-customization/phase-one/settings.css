@@ -118,6 +118,35 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     border-radius: 12px;
 }
 #eden-settings .eden-pref-results .st-shell-row:hover { background: var(--st-line); }
+#eden-settings .eden-pref-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+#eden-settings .eden-interface-toggle:not([hidden]) {
+    display: flex;
+    padding: 3px;
+    background: var(--eden-field);
+    border: 1px solid var(--st-line);
+    border-radius: 12px;
+}
+#eden-settings .eden-interface-toggle button {
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    padding: 9px 14px;
+    color: var(--st-text);
+    font: 550 14px/1.2 var(--st-font-body);
+}
+#eden-settings .eden-interface-toggle button[aria-pressed=true] {
+    color: var(--st-quote);
+    background: color-mix(in srgb, var(--st-quote) 15%, transparent);
+    cursor: default;
+}
+#eden-settings .eden-interface-toggle button[aria-pressed=false]:hover { background: var(--st-line); }
+#eden-settings .eden-interface-toggle button:focus-visible { outline: 2px solid var(--st-quote); }
 #eden-settings #eden-settings-title {
     margin-block: 0;
     font: 650 clamp(24px, 2.2vw, 32px)/1.25 var(--st-font-body);
