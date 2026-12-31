@@ -3,7 +3,10 @@
     const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
     const assert = (ok, why) => { if (!ok) throw new Error(why); };
     const root = () => document.querySelector('#st-shell');
-    const trigger = () => document.querySelector(root().dataset.layout === 'mobile' ? '#st-shell-mobile-menu' : '#st-shell-desktop-menu');
+    const trigger = () => {
+        if (root().dataset.layout === 'mobile') return document.querySelector('#st-shell-mobile-menu');
+        return document.querySelector(root().matches('[data-dashboard]:not([data-open])') ? '#st-shell-resize' : '#st-shell-desktop-menu');
+    };
     const openShell = async () => {
         if (!root().hasAttribute('data-open')) trigger().click();
         await wait(400);

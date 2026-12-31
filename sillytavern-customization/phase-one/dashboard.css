@@ -1,0 +1,280 @@
+/* Let the gallery own the entire canvas while the native drawers are closed. */
+body:has(#st-shell[data-dashboard]) #top-bar,
+body[data-st-shell] #st-shell[data-dashboard][data-layout] :is(.st-shell-desktop, .st-shell-mobile),
+#st-shell[data-dashboard][data-layout=desktop]:not([data-open]) #st-shell-desktop-menu,
+#st-shell[data-layout=desktop] #eden-characters #st-shell-mobile-menu {
+    display: none;
+}
+
+/* The existing edge handle opens the sidebar when the dashboard has no header. */
+body[data-st-shell] #st-shell[data-dashboard][data-layout=desktop]:not([data-open]) #st-shell-resize {
+    inset: 0 auto auto 0;
+    height: var(--st-shell-viewport);
+    cursor: pointer;
+}
+
+body:has(#st-shell[data-dashboard]) #top-settings-holder {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+#st-shell[data-dashboard] #eden-home {
+    padding-block-start: var(--st-inset-top);
+}
+
+#st-shell[data-dashboard] #eden-home .eden-library {
+    padding-block-start: clamp(24px, 3.5dvh, 36px);
+}
+
+#eden-characters .eden-character-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+#eden-home #eden-characters .eden-heading {
+    margin-bottom: 20px;
+}
+
+#eden-home #eden-characters .eden-actions {
+    margin-inline-start: auto;
+}
+
+#eden-characters #st-shell-theme-trigger {
+    inline-size: 42px;
+    block-size: 42px;
+    padding: 0;
+}
+
+/* The picker scrolls independently on shorter viewports. */
+#eden-characters #st-shell-theme-menu {
+    max-block-size: min(68dvh, 480px);
+    overscroll-behavior: contain;
+}
+
+#eden-characters #st-shell-theme-menu .st-shell-theme-option {
+    flex: none;
+    justify-content: flex-start;
+    padding: 7px 10px;
+}
+
+#eden-characters #st-shell-theme-menu .st-shell-theme-check {
+    display: inline-block;
+}
+
+#st-shell[data-layout=mobile] #eden-characters #st-shell-mobile-menu {
+    flex: none;
+    padding: 0;
+    color: var(--st-quote);
+    border-color: var(--st-gold-border);
+    background-color: var(--st-gold-bg);
+}
+
+@container (min-width: 761px) {
+    @media (min-height: 640px) {
+        #st-shell[data-dashboard][data-layout=desktop] #eden-home .eden-library {
+            min-block-size: 100%;
+        }
+    }
+}
+
+@container (max-width: 760px) {
+    #st-shell[data-dashboard] #eden-home .eden-library {
+        padding-block-start: 14px;
+    }
+
+    #eden-home #eden-characters .eden-heading {
+        margin-bottom: 12px;
+    }
+
+    #eden-home #eden-characters .eden-actions {
+        width: 100%;
+    }
+
+    #eden-home #eden-characters .eden-actions > button {
+        flex: 1;
+    }
+
+    /* Two rows above the menu, plus a 12px gap at the bottom. */
+    #eden-characters #st-shell-theme-menu {
+        max-block-size: min(68dvh, 480px, calc(100dvh - 128px - var(--st-inset-top) - var(--st-inset-bottom)));
+    }
+}
+
+/* Home actions use the same bronze finish as the palette. The cooler toolbar is solid. */
+#eden-characters {
+    --eden-metal: #302a20;
+    --eden-gilt: #e3c18a;
+    --eden-cut: #705d3e;
+    --eden-jade: #7bc79c;
+    --eden-field: #101915;
+    --eden-edge: #34443c;
+    --eden-etched: #a4c6b3;
+    --eden-round: 14px;
+}
+body[data-eden-theme=optimizely] #eden-characters {
+    --eden-metal: #d3efaa;
+    --eden-gilt: #133921;
+    --eden-cut: #829e65;
+    --eden-jade: #348a64;
+    --eden-field: #fbfdf8;
+    --eden-edge: #b6c8ae;
+    --eden-etched: #226144;
+}
+body[data-eden-theme=preset] #eden-characters {
+    --eden-metal: #392b27;
+    --eden-gilt: #ffc098;
+    --eden-cut: #855e4b;
+    --eden-jade: #3bc5ac;
+    --eden-field: #101e2d;
+    --eden-edge: #32465a;
+    --eden-etched: #86cbbb;
+}
+
+/* The four-point star repeats the compass motif in the Worlds illustration. */
+#eden-characters-heading::after {
+    content: "";
+    display: inline-block;
+    width: 58px;
+    height: .76em;
+    margin-inline-start: 14px;
+    vertical-align: .015em;
+    background: var(--st-quote);
+    mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 24'><path d='M10 0Q11 11 20 12Q11 13 10 24Q9 13 0 12Q9 11 10 0M24 9L26 12L24 15L22 12Z'/><path d='M29 11.45L58 12L29 12.55Z' opacity='.72'/></svg>") left center / contain no-repeat;
+}
+
+.st-shell-desktop-actions #st-shell-theme-trigger .eden-face { display: contents; }
+
+#eden-home #eden-characters .eden-actions button.eden-action {
+    --face: var(--eden-metal);
+    --rim: var(--eden-cut);
+    --icon: var(--eden-gilt);
+    padding: 0;
+    border: 1px solid var(--rim);
+    border-radius: 11px;
+    color: var(--eden-gilt);
+    background: var(--face) var(--st-granite-grain);
+    background-blend-mode: soft-light;
+    box-shadow: inset 0 1px 0 rgb(255 246 217 / 6%);
+    font: 550 14px/1.26 var(--st-font-body);
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 140ms ease;
+}
+#eden-home #eden-characters .eden-actions button[data-do=import] {
+    --face: color-mix(in srgb, var(--eden-field) 42%, var(--st-raised));
+    --rim: color-mix(in srgb, var(--eden-edge) 70%, var(--eden-etched));
+    --icon: var(--eden-etched);
+    color: var(--st-text);
+    font-weight: 500;
+}
+#eden-characters .eden-action .eden-face {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 0 16px;
+}
+#eden-characters #st-shell-theme-trigger .eden-face { padding: 0; }
+#eden-characters .eden-action svg {
+    color: var(--icon);
+    transition: color 160ms ease;
+}
+@media (hover: hover) {
+    #eden-home #eden-characters .eden-actions button.eden-action:hover {
+        border-color: color-mix(in srgb, var(--rim) 52%, var(--icon));
+        box-shadow: inset 0 1px 0 rgb(255 246 217 / 12%);
+    }
+    #eden-characters .eden-action:hover svg {
+        color: color-mix(in srgb, var(--icon) 50%, var(--st-text));
+    }
+}
+#eden-home #eden-characters .eden-actions button.eden-action:is(:active, [aria-expanded=true]) {
+    background-color: color-mix(in srgb, var(--face) 92%, var(--icon));
+    border-color: var(--icon);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 14%);
+}
+
+/* The input and the three adjacent controls have one continuous palette. */
+#eden-home #eden-characters .eden-toolbar :is(.eden-search, [data-do=favorites], .eden-select-trigger) {
+    min-height: 44px;
+    gap: 9px;
+    border: 1px solid var(--eden-edge);
+    border-radius: var(--eden-round);
+    background: var(--eden-field);
+    color: var(--st-text);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
+    font: 500 14px/1.3 var(--st-font-body);
+}
+#eden-home #eden-characters .eden-toolbar .eden-search {
+    gap: 11px;
+    padding-inline: 15px;
+    cursor: text;
+    transition: none;
+}
+#eden-home #eden-characters .eden-search input { font: 400 15px/1.35 var(--st-font-body); }
+#eden-home #eden-characters .eden-search input::placeholder { color: var(--st-muted); opacity: 1; }
+#eden-home #eden-characters :is(.eden-toolbar, .eden-actions) svg {
+    inline-size: 17px;
+    block-size: 17px;
+}
+#eden-home #eden-characters .eden-toolbar svg { color: var(--eden-etched); }
+#eden-home #eden-characters :is(.eden-search, #st-shell-theme-trigger) svg { inline-size: 19px; block-size: 19px; }
+#eden-home #eden-characters .eden-select-trigger svg:last-child {
+    inline-size: 14px;
+    block-size: 14px;
+    stroke-width: 2;
+}
+#eden-home #eden-characters .eden-toolbar :is([aria-pressed=true], button.eden-select-trigger[aria-expanded=true]) {
+    background-color: color-mix(in srgb, var(--eden-field) 89%, var(--st-quote));
+    border-color: var(--st-quote);
+    color: var(--st-quote);
+}
+#eden-home #eden-characters .eden-toolbar [aria-pressed=true] svg { color: inherit; }
+@media (hover: hover) {
+    #eden-home #eden-characters .eden-toolbar :is(.eden-select-trigger, [data-do=favorites]):hover {
+        background-color: color-mix(in srgb, var(--eden-field) 92%, var(--eden-jade));
+        border-color: color-mix(in srgb, var(--eden-edge) 47%, var(--eden-etched));
+    }
+}
+#eden-home #eden-characters :is(.eden-action, [data-do=favorites], .eden-select-trigger):focus-visible,
+#eden-home #eden-characters .eden-search:focus-within {
+    outline: 2px solid var(--st-quote);
+    outline-offset: 3px;
+}
+
+@container (max-width: 760px) {
+    #eden-home #eden-characters .eden-toolbar {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    #eden-characters .eden-toolbar .eden-search { grid-column: 1 / -1; }
+    #eden-home #eden-characters .eden-search input { font-size: 16px; }
+    #eden-home #eden-characters .eden-toolbar :is([data-do=favorites], .eden-select-trigger),
+    #eden-home #eden-characters .eden-actions button.eden-action {
+        font-size: 13px;
+        text-transform: none;
+        letter-spacing: normal;
+    }
+    #eden-home #eden-characters .eden-toolbar :is([data-do=favorites], .eden-select-trigger) {
+        gap: 6px;
+        padding-inline: 5px;
+    }
+    #eden-characters .eden-action .eden-face { gap: 6px; padding-inline: 4px; }
+}
+@container (min-width: 761px) and (max-width: 870px) {
+    #eden-home #eden-characters .eden-actions .eden-face { padding-inline: 10px; }
+    #eden-characters-heading::after { display: none; }
+}
+@container (max-width: 470px) {
+    #eden-home #eden-characters .eden-select-trigger svg:first-child { display: none; }
+}
+@container (max-width: 385px) {
+    #eden-home #eden-characters .eden-actions [data-do] svg { display: none; }
+    #eden-home #eden-characters .eden-select-trigger svg:last-child { display: block; }
+}
+@container (max-width: 345px) {
+    #eden-home #eden-characters .eden-actions button.eden-action,
+    #eden-home #eden-characters .eden-toolbar :is([data-do=favorites], .eden-select-trigger) { font-size: 12.5px; }
+    #eden-characters-heading::after { display: none; }
+}

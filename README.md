@@ -57,6 +57,7 @@ $source = 'sillytavern-customization/phase-one'
 $destination = 'data/default-user/extensions/phase-one-navigation'
 New-Item -ItemType Directory -Force -Path $destination | Out-Null
 $files = 'index.js', 'home.js', 'settings.js', 'settings.css', 'themes.js', 'pixel-stars.js',
+         'dashboard-icons.js', 'dashboard.css', 'lucide-LICENSE.txt', 'fonts.css', 'fonts',
          'style.css', 'worlds-banner.webp', 'worlds.svg', 'persona.svg', 'book.svg', 'lib'
 foreach ($file in $files) {
     Copy-Item -LiteralPath "$source/$file" -Destination $destination -Recurse -Force -ErrorAction Stop
@@ -74,6 +75,7 @@ source_dir=sillytavern-customization/phase-one
 destination=data/default-user/extensions/phase-one-navigation
 mkdir -p "$destination" &&
 cp -R "$source_dir"/{index.js,home.js,settings.js,settings.css,themes.js,pixel-stars.js} \
+      "$source_dir"/{dashboard-icons.js,dashboard.css,lucide-LICENSE.txt,fonts.css,fonts} \
       "$source_dir"/{style.css,worlds-banner.webp,worlds.svg,persona.svg,book.svg,lib} "$destination/" &&
 cp "$source_dir/manifest.json" "$destination/"
 ```
@@ -100,6 +102,8 @@ Eden is an independent derivative of [SillyTavern](https://github.com/SillyTaver
 
 - **CoreSpin Loader** (`public/css/loader.css`): adapted from `@kumail_ali_r`.
 - **Background Pixel Stars** (`sillytavern-customization/phase-one/pixel-stars.js`): adapted from `@uicapsule` on 21st.dev.
+- **Home controls** use [Lucide icons](sillytavern-customization/phase-one/lucide-LICENSE.txt). [Shiny Borders Button](https://21st.dev/@muhammad-binsalman/components/shiny-borders-button) and [Border Beam Search](https://21st.dev/@larsen66/components/border-beam-search) inspired the layout.
+- **Chivo, Special Gothic Expanded One and Source Serif 4** are bundled with their [font licenses](sillytavern-customization/phase-one/fonts/).
 - [Animated Shader Background](https://21st.dev/@minhxthanh/components/animated-shader-background) by `@minhxthanh` inspired Eden's drifting light trails.
 - **GSAP** (`sillytavern-customization/phase-one/lib/gsap/`): GreenSock Animation Platform, included under the [GSAP Standard "no charge" license](https://gsap.com/standard-license).
 

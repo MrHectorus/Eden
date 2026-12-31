@@ -12,13 +12,21 @@
     assert(moving === (mode === 'animated' && !reduced), 'Background motion does not match Preferences');
     assert((getComputedStyle(background).backgroundImage === 'none') === (mode === 'flat'), 'Incorrect background fill');
     assert(shell.querySelector('[data-background-mode][aria-checked=true]')?.dataset.backgroundMode === mode, 'Incorrect background in the theme menu');
-    const trigger = document.querySelector(mobile ? '#st-shell-mobile-menu' : '#st-shell-desktop-menu');
+    const dashboard = shell.hasAttribute('data-dashboard');
+    if (dashboard) {
+        assert(!shell.querySelector('.st-shell-desktop').getClientRects().length, 'Home still shows the desktop header');
+        assert(shell.querySelector('#eden-characters .eden-actions #st-shell-theme-trigger')?.offsetWidth, 'Home is missing the design picker');
+        assert(!shell.querySelector('.eden-toolbar .eden-search').getAnimations({ subtree: true }).length, 'The search field should be static');
+    }
+    const useEdge = !mobile && dashboard && !shell.hasAttribute('data-open');
+    const trigger = document.querySelector(useEdge ? '#st-shell-resize' : mobile ? '#st-shell-mobile-menu' : '#st-shell-desktop-menu');
     assert(trigger && trigger.getClientRects().length, 'Expected a separate, visible navigation trigger for this viewport');
     const stock = document.querySelector('#ai-config-button > .drawer-toggle');
     assert(stock && !stock.getClientRects().length, 'Sidebar replaces the response settings toolbar icon');
     if (!shell.hasAttribute('data-open')) trigger.click();
     const drawer = document.querySelector('#st-shell-drawer');
-    assert(trigger.getAttribute('aria-expanded') === 'true' && drawer && !drawer.inert, 'Drawer did not open');
+    assert(shell.hasAttribute('data-open') && drawer && !drawer.inert, 'Drawer did not open');
+    if (!useEdge) assert(trigger.getAttribute('aria-expanded') === 'true', 'Navigation trigger did not expand');
     const labels = [...shell.querySelectorAll('button[data-route], #eden-settings nav h2')].map(x => x.textContent.trim() || x.title);
     for (const label of ['Home', 'Worlds', 'Settings', 'New conversation', 'Conversation history', 'Character manager', 'Personas', 'Lorebooks', 'Media and backgrounds', 'Model configuration', 'Extensions', 'Application settings']) {
         assert(labels.includes(label), `Navigation is missing ${label}`);
@@ -56,4 +64,4 @@
         if (home.clientWidth) assert(!composer.getClientRects().length, 'Composer is visible on Home');
     }
     return { mobile, labels };
-})()
+})();

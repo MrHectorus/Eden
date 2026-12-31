@@ -4,7 +4,7 @@
 
 | Location | Labels and messages |
 | --- | --- |
-| Gallery | Characters · Import Character · Create Character · Search characters · Favourites |
+| Gallery | Characters · Import Character · Create Character · Pick design · Search characters · Favourites |
 | Filters | Filter by tag or world · All filters · Tags · Worlds · Sort characters · Recent · Name · Newest |
 | Gallery controls | Previous characters · Next characters · Add Character |
 | Empty gallery | No characters yet. · No matching characters. · Clear filters |
@@ -23,6 +23,8 @@
 ## Regression checks
 
 Use an isolated checkout with disposable data. Keep the existing chat controls and the stock character editor available throughout the checks.
+
+On Home, check that Characters starts at the top and the palette sits beside Create Character. Open Pick design with Enter and close it with Escape. Check that the search field stays still during focus and typing. Confirm the normal header returns in a chat and the character editor. On desktop, collapse the sidebar and reopen it from the left edge with a click, a drag and the keyboard.
 
 1. Check Home with zero characters, one character, and several hundred characters. Confirm the composer and assistant message are hidden. Search by name and tag, combine a world filter with favourites, then clear the filters. Check the horizontal arrows and touch swiping. Open the final Add Character slot and check both actions.
 2. Create and import a card. Toggle its star, duplicate it, export PNG and JSON, cancel deletion, then confirm deletion of the disposable copy. Verify that Home returns after deletion.

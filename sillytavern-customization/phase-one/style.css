@@ -1,5 +1,6 @@
 @import url('./settings.css');
-@import url('https://fonts.googleapis.com/css2?family=Chivo:ital,wght@0,400..700;1,400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=Special+Gothic+Expanded+One&display=swap');
+@import url('./fonts.css');
+@import url('./dashboard.css');
 
 /* Eden shell tokens — #152a1c / #024537 + Bloom Field mesh + Raycast precision. */
 :root {
@@ -440,7 +441,8 @@ body[data-eden-theme="standard"] :is(#st-shell-drawer, #eden-settings aside) {
     border-inline-end-color: transparent;
 }
 #st-shell-resize { display: none; }
-#st-shell[data-docked] #st-shell-resize {
+#st-shell[data-docked] #st-shell-resize,
+#st-shell[data-dashboard][data-layout=desktop]:not([data-open]) #st-shell-resize {
     display: grid;
     place-items: center;
     position: fixed;
@@ -804,7 +806,10 @@ body[data-eden-theme="standard"] :is(#st-shell-drawer, #eden-settings aside) {
         min-width: 38px;
         min-height: 38px;
     }
+}
 
+/* The dashboard shares the desktop picker on narrow screens. */
+@media screen {
     #st-shell .st-shell-theme-wrap {
         position: relative;
         pointer-events: auto;
@@ -934,6 +939,9 @@ body[data-eden-theme="standard"] :is(#st-shell-drawer, #eden-settings aside) {
     #st-shell .st-shell-theme-option[aria-checked="true"] .st-shell-theme-check {
         opacity: 1;
     }
+}
+
+@media (min-width: 1001px) {
     body:not(:has(#chat > .welcomePanel)) #st-shell #st-shell-temporary { display: none; }
     body[data-st-shell=desktop]:not(.movingUI, .waifuMode) .welcomeShortcuts
         :is(.openTemporaryChat, .welcomeShortcutsSeparator, a[href="https://docs.sillytavern.app/"]) { display: none; }

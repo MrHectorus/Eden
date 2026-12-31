@@ -12,6 +12,7 @@ import { download, getFileExtension, timestampToMoment } from '/scripts/utils.js
 import { getPermanentAssistantAvatar } from '/scripts/welcome-screen.js';
 import { mountSettings } from './settings.js';
 import { mountHome } from './home.js';
+import { paletteIcon } from './dashboard-icons.js';
 import { mountPixelStars } from './pixel-stars.js';
 import { BACKGROUND_MODES, THEMES, applyEdenTheme, getSavedBackgroundMode, getSavedThemeId, saveBackgroundMode, saveThemeId } from './themes.js';
 import { applyLocale, t, translate } from '/scripts/i18n.js';
@@ -150,10 +151,10 @@ function init() {
                     <i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span data-i18n="Temporary Chat">Temporary Chat</span>
                 </button>
                 <div class="st-shell-theme-wrap">
-                    <button type="button" class="st-shell-header-action" id="st-shell-theme-trigger"
+                    <button type="button" class="st-shell-header-action eden-action" id="st-shell-theme-trigger"
                         aria-label="Theme and background" title="Theme and background" data-i18n="[aria-label]Theme and background;[title]Theme and background"
                         aria-haspopup="menu" aria-expanded="false" aria-controls="st-shell-theme-menu">
-                        <i class="fa-solid fa-palette" aria-hidden="true"></i>
+                        <span class="eden-face">${paletteIcon}</span>
                     </button>
                     <div id="st-shell-theme-menu" class="st-shell-theme-menu" role="menu" aria-labelledby="st-shell-theme-trigger" hidden></div>
                 </div>
@@ -406,6 +407,8 @@ function init() {
         console.warn('Could not read Eden conversation pins:', error);
     }
     const library = mountHome(root, { activate, goHome, openCharacter });
+    const homeTitle = $('.eden-character-title', library.element);
+    const homeActions = $('.eden-actions', library.element);
     let dockWidth = standardWidth, dockDrag;
     try { layouts.value = localStorage.getItem(storageKey) || 'auto'; } catch { layouts.value = 'auto'; }
     if (!layouts.value) layouts.value = 'auto';
@@ -652,7 +655,21 @@ function init() {
         if (root.hasAttribute('data-native-panel') && !panel && library.active()) library.refresh();
         root.toggleAttribute('data-native-panel', Boolean(panel));
         const details = getCurrentChatDetails();
-        const pageTitle = library.active() ? library.title() : '';
+        const inLibrary = library.active();
+        const pageTitle = inLibrary ? library.title() : '';
+        const destination = library.element.dataset.edenView;
+        const dashboard = !panel && (!destination || (inLibrary && destination === 'home'));
+        if (root.hasAttribute('data-dashboard') !== dashboard) {
+            // Keep one live picker and navigation trigger across the dashboard, panels and chats.
+            setThemeMenuOpen(false);
+            root.toggleAttribute('data-dashboard', dashboard);
+            (dashboard ? homeActions : desktopActions).append(themeWrap);
+            (dashboard ? homeTitle : mobileBar).prepend(triggers[0]);
+            const label = dashboard ? 'Pick design' : 'Theme and background';
+            themeTrigger.dataset.i18n = `[aria-label]${label};[title]${label}`;
+            themeTrigger.title = translate(label);
+            themeTrigger.setAttribute('aria-label', themeTrigger.title);
+        }
         $('#st-shell-title', root).textContent = panel?.label || pageTitle || details.characterName || appName;
         $('#st-shell-subtitle', root).textContent = !panel && details.sessionName && details.characterName ? t`Conversation` : '';
         desktopTitle.textContent = pageTitle || details.characterName || '';
@@ -661,7 +678,10 @@ function init() {
         if (headerChatButtons.includes(chatMenuAnchor) && (!activeChat || chatKey(activeChat) !== chatKey(chatMenuEntry))) closeChatMenu();
         triggers[0].setAttribute('aria-label', panel ? 'Open navigation from ' + panel.label : 'Open navigation');
         syncIntroTitleVisibility();
-        if (!sidebarTl) syncDesktopTitlePosition();
+        if (!sidebarTl) {
+            if (mode === 'desktop' && !open) gsap.set(desktopMenuBtn, computeNavToggleCoords(false));
+            syncDesktopTitlePosition();
+        }
         scheduleTitleScroll();
     }
 
@@ -810,6 +830,11 @@ function init() {
         return mode === 'desktop' && desktopDock.matches && !document.body.matches('.movingUI, .waifuMode');
     }
 
+    function navigationTrigger() {
+        if (mode === 'mobile') return triggers[0];
+        return !open && root.hasAttribute('data-dashboard') ? resizeHandle : desktopMenuBtn;
+    }
+
     function syncModal() {
         const docked = canDock();
         const modal = open && (mode === 'mobile' || !docked);
@@ -864,7 +889,8 @@ function init() {
             cancelSearch();
             syncModal();
             if (focus) {
-                const target = previousFocus instanceof HTMLElement && previousFocus.closest('.st-shell-mobile, .st-shell-desktop') ? previousFocus : triggers[Number(mode === 'desktop')];
+                const restoreHeader = !root.hasAttribute('data-dashboard') && previousFocus instanceof HTMLElement && previousFocus.closest('.st-shell-mobile, .st-shell-desktop');
+                const target = restoreHeader ? previousFocus : navigationTrigger();
                 setTimeout(() => target.focus({ preventScroll: true }), 0);
             } else if (document.activeElement?.closest('#st-shell-drawer')) document.activeElement.blur();
         }
@@ -1361,7 +1387,7 @@ function init() {
             setThemeMenuOpen(false);
             if (!root.hasAttribute('data-docked')) {
                 setOpen(false, false);
-                triggers[Number(mode === 'desktop')].focus({ preventScroll: true });
+                navigationTrigger().focus({ preventScroll: true });
             }
             settings.open();
             return;
@@ -1396,7 +1422,7 @@ function init() {
         if (route === 'characters') $('#rm_button_characters').click();
         updateHeader();
         if (!target.panel.classList.contains('openDrawer')) {
-            triggers[1].focus({ preventScroll: true });
+            navigationTrigger().focus({ preventScroll: true });
             return;
         }
         if (!isMotionReduced()) await wait(300);
@@ -1545,7 +1571,7 @@ function init() {
         const active = Object.values(targets).findLast(x => x.panel.classList.contains('openDrawer'));
         if (active) await doNavbarIconClick.call(active.toggle);
         updateHeader();
-        triggers[Number(mode === 'desktop')].focus({ preventScroll: true });
+        navigationTrigger().focus({ preventScroll: true });
     }
     for (const id of ['#st-shell-native-back', '#st-shell-desktop-back']) {
         $(id, root).addEventListener('click', closeNativePanel);
@@ -1609,7 +1635,7 @@ function init() {
     layouts.addEventListener('change', () => {
         try { localStorage.setItem(storageKey, layouts.value); } catch { /* Per-session fallback */ }
         applyLayout();
-        if (!open && !settings.page.open) triggers[Number(mode === 'desktop')].focus({ preventScroll: true });
+        if (!open && !settings.page.open) navigationTrigger().focus({ preventScroll: true });
     });
     size.addEventListener('change', applyLayout);
     desktopDock.addEventListener('change', updateDocking);
@@ -1722,6 +1748,11 @@ function init() {
 
     function finishDockResize(event) {
         if (!dockDrag || (event && event.pointerId !== dockDrag.id)) return;
+        if (!open && root.hasAttribute('data-dashboard') && event?.type === 'pointerup' && Math.abs(event.clientX - dockDrag.x) < 4) {
+            releaseDockDrag();
+            setOpen(true);
+            return;
+        }
         let width = open ? dockDrag.width : 0;
         if (event?.type === 'pointerup' && event.clientX !== dockDrag.x) {
             const pointerWidth = widthAtPointer(event);
@@ -1736,6 +1767,10 @@ function init() {
         commitDockWidth(width, { animate: true });
     }
 
+    resizeHandle.addEventListener('click', event => {
+        // A docked pointer click was already handled when the drag ended.
+        if ((!canDock() || event.detail === 0) && !open && root.hasAttribute('data-dashboard')) setOpen(true);
+    });
     resizeHandle.addEventListener('pointerdown', event => {
         if (dockDrag || !event.isPrimary || event.button !== 0 || !canDock()) return;
         event.preventDefault();
@@ -1757,15 +1792,20 @@ function init() {
         resizeHandle.addEventListener(type, finishDockResize);
     }
     resizeHandle.addEventListener('keydown', event => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'].includes(event.key)) return;
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter', ' '].includes(event.key)) return;
         event.preventDefault();
         event.stopPropagation();
+        if (!canDock()) {
+            if (!['ArrowLeft', 'Home'].includes(event.key)) setOpen(true);
+            return;
+        }
         finishDockResize();
         const current = open ? dockWidth : 0;
         let width;
         switch (event.key) {
             case 'Home': width = 0; break;
             case 'End': width = maxWidth; break;
+            case ' ':
             case 'Enter': width = open ? 0 : dockWidth; break;
             case 'ArrowLeft':
                 width = Math.max(0, current - dockKeyboardStep);

@@ -3,6 +3,7 @@ import { applyLocale, t } from '/scripts/i18n.js';
 import { renderTemplateAsync } from '/scripts/templates.js';
 import { download } from '/scripts/utils.js';
 import { openWorldInfoEditor, world_info } from '/scripts/world-info.js';
+import { chevronIcon, filtersIcon, plusIcon, searchIcon, sortIcon, uploadIcon } from './dashboard-icons.js';
 
 const context = SillyTavern.getContext;
 const favorite = c => c.fav === true || c.fav === 'true';
@@ -12,11 +13,15 @@ const icon = name => name === 'star'
     : `<i class="fa-solid fa-${name}" aria-hidden="true"></i>`;
 const button = (action, symbol, label, compact = false) => `<button type="button" data-do="${action}"${compact ? ` title="${label}" aria-label="${label}" data-i18n="[title]${label};[aria-label]${label}"` : ''}>
     ${icon(symbol)}${compact ? '' : `<span data-i18n="${label}">${label}</span>`}</button>`;
+const galleryAction = (action, symbol, label) => `
+    <button type="button" class="eden-action" data-do="${action}">
+        <span class="eden-face">${symbol}<span data-i18n="${label}">${label}</span></span>
+    </button>`;
 const choice = (id, symbol, label, options = '') => `
     <div class="eden-select">
         <button type="button" class="eden-select-trigger" id="${id}-trigger" aria-haspopup="menu" aria-expanded="false"
             popovertarget="${id}-menu" aria-controls="${id}-menu" aria-describedby="${id}-value" aria-label="${label}" data-i18n="[aria-label]${label}">
-            ${icon(symbol)}<span id="${id}-value"></span>${icon('chevron-down')}
+            ${symbol}<span id="${id}-value"></span>${chevronIcon}
         </button>
         <select id="${id}" hidden>${options}</select>
         <div id="${id}-menu" class="eden-select-menu eden-glass" popover="auto" role="menu" aria-labelledby="${id}-trigger"></div>
@@ -27,19 +32,21 @@ function markup() {
         <div class="eden-library">
             <section id="eden-characters">
                 <div class="eden-heading">
-                    <h1 id="eden-characters-heading" data-i18n="Characters">Characters</h1>
+                    <div class="eden-character-title">
+                        <h1 id="eden-characters-heading" data-i18n="Characters">Characters</h1>
+                    </div>
                     <div class="eden-actions">
-                        ${button('import', 'arrow-up-from-bracket', 'Import Character')}
-                        ${button('create', 'plus', 'Create Character')}
+                        ${galleryAction('import', uploadIcon, 'Import Character')}
+                        ${galleryAction('create', plusIcon, 'Create Character')}
                     </div>
                 </div>
                 <div class="eden-toolbar">
-                    <label class="eden-search">${icon('magnifying-glass')}
+                    <label class="eden-search">${searchIcon}
                         <input type="search" autocomplete="off" placeholder="Search characters" aria-label="Search characters" data-i18n="[placeholder]Search characters;[aria-label]Search characters">
                     </label>
                     ${button('favorites', 'star', 'Favourites')}
-                    ${choice('eden-tags', 'sliders', 'Filter by tag or world')}
-                    ${choice('eden-sort', 'arrow-down-wide-short', 'Sort characters', `
+                    ${choice('eden-tags', filtersIcon, 'Filter by tag or world')}
+                    ${choice('eden-sort', sortIcon, 'Sort characters', `
                         <option value="recent" data-i18n="Recent">Recent</option>
                         <option value="name" data-i18n="Name">Name</option>
                         <option value="new" data-i18n="Newest">Newest</option>
