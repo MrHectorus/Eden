@@ -37,8 +37,18 @@ body:has(#st-shell[data-dashboard]) #top-settings-holder {
     margin-bottom: 20px;
 }
 
-#eden-home #eden-characters .eden-actions {
-    margin-inline-start: auto;
+#eden-home #eden-characters .eden-actions > button { flex: 1; }
+
+/* The action group spans the same three columns as the filters below it. */
+@container eden-home (width > 760px) {
+    #eden-home #eden-characters :is(.eden-heading, .eden-toolbar) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) repeat(3, 134px);
+    }
+
+    #eden-home #eden-characters .eden-actions { grid-column: 2 / -1; }
+    #eden-home #eden-characters .eden-select { max-width: none; }
+    #eden-home #eden-characters .eden-select-trigger { padding-inline: 8px; }
 }
 
 #eden-characters #st-shell-theme-trigger {
@@ -90,10 +100,6 @@ body:has(#st-shell[data-dashboard]) #top-settings-holder {
 
     #eden-home #eden-characters .eden-actions {
         width: 100%;
-    }
-
-    #eden-home #eden-characters .eden-actions > button {
-        flex: 1;
     }
 
     /* Two rows above the menu, plus a 12px gap at the bottom. */
@@ -157,13 +163,14 @@ body[data-eden-theme=preset] #eden-characters {
     background: var(--face) var(--st-granite-grain);
     background-blend-mode: soft-light;
     box-shadow: inset 0 1px 0 rgb(255 246 217 / 6%);
-    font: 550 14px/1.26 var(--st-font-body);
+    font: var(--st-nav-font);
+    text-transform: none;
+    letter-spacing: normal;
     transition: border-color 160ms ease, box-shadow 160ms ease, background-color 140ms ease;
 }
 #eden-home #eden-characters .eden-actions button[data-do=import] {
     --face: color-mix(in srgb, var(--eden-field) 42%, var(--st-raised));
     color: var(--st-text);
-    font-weight: 500;
 }
 #eden-characters .eden-action[data-do=import] svg { color: var(--eden-etched); }
 #eden-characters .eden-action .eden-face {
@@ -172,7 +179,7 @@ body[data-eden-theme=preset] #eden-characters {
     justify-content: center;
     gap: 9px;
     min-width: 0;
-    padding: 0 16px;
+    padding: 0 12px;
 }
 #eden-characters #st-shell-theme-trigger .eden-face { padding: 0; }
 #eden-characters .eden-action svg {
@@ -205,7 +212,9 @@ body[data-eden-theme=preset] #eden-characters {
     background: var(--eden-field);
     color: var(--st-text);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
-    font: 500 14px/1.3 var(--st-font-body);
+    font: var(--st-nav-font);
+    text-transform: none;
+    letter-spacing: normal;
 }
 #eden-home #eden-characters .eden-toolbar .eden-search {
     gap: 11px;
@@ -259,8 +268,6 @@ body[data-eden-theme=preset] #eden-characters {
     #eden-home #eden-characters .eden-actions button.eden-action,
     #eden-home #eden-characters .eden-morph button[data-do=chat] {
         font-size: 13px;
-        text-transform: none;
-        letter-spacing: normal;
     }
     #eden-home #eden-characters .eden-toolbar :is([data-do=favorites], .eden-select-trigger) {
         gap: 6px;
