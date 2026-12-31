@@ -3365,7 +3365,7 @@ body[data-st-shell] #eden-home .eden-card.eden-morph {
 }
 body[data-eden-theme=optimizely] #eden-home .eden-card.eden-morph { color: var(--st-bg); }
 #eden-home .eden-morph > * {
-    --body: 135px;
+    --body: 142px;
     --pad: clamp(10px, 4.5cqw, 19px);
     --cta: clamp(88px, 31cqw, 118px);
     --reveal: clamp(0, (var(--morph) - .82) * 5.56, 1);
@@ -3433,13 +3433,17 @@ body[data-eden-theme=optimizely] #eden-home .eden-card.eden-morph { color: var(-
     font: 400 clamp(15px, 6cqw, 23px)/1.16 var(--st-font-display);
     letter-spacing: -.025em;
 }
-#eden-home .eden-caption small { margin-top: 3px; font-size: clamp(11px, 3.8cqw, 13px); opacity: .9; }
+#eden-home .eden-caption small,
+#eden-home .eden-excerpt {
+    font: var(--st-nav-font);
+    font-size: clamp(12px, 4.4cqw, 15px);
+}
+#eden-home .eden-caption small { margin-top: 3px; opacity: .9; }
 #eden-home .eden-excerpt {
     inset-inline: var(--pad);
     bottom: 56px;
-    height: 18px;
+    height: 1lh;
     margin: 0;
-    font: 400 13px/18px var(--st-font-body);
     color: var(--st-secondary, inherit);
     opacity: var(--reveal);
     transform: translateY(calc(8px * (1 - var(--reveal))));
@@ -3556,7 +3560,7 @@ body[data-st-shell] #eden-home .eden-scenes button i { color: inherit; }
 #eden-home .eden-dots button[aria-current=true]::before { background: var(--eden-gilt); }
 body[data-eden-theme=optimizely] #eden-home .eden-dots button[aria-current=true]::before { background: #abff44; }
 @container (height < 219px) {
-    #eden-home .eden-morph > * { --body: 106px; }
+    #eden-home .eden-morph > * { --body: 112px; }
     #eden-home .eden-morph .eden-excerpt { display: none; }
     #eden-home .eden-caption strong { font-size: clamp(15px, 6cqw, 19px); }
 }
@@ -3565,8 +3569,8 @@ body[data-eden-theme=optimizely] #eden-home .eden-dots button[aria-current=true]
     body[data-st-shell] #eden-home .eden-scenes > button { width: 26px; height: 26px; }
 }
 @container (min-height: 254px) {
-    #eden-home .eden-morph > * { --body: 154px; }
-    #eden-home .eden-excerpt { height: 36px; -webkit-line-clamp: 2; }
+    #eden-home .eden-morph > * { --body: 163px; }
+    #eden-home .eden-excerpt { height: 2lh; -webkit-line-clamp: 2; }
 }
 @container (max-width: 270px) {
     #eden-home .eden-morph > * { --pad: 8px; }
