@@ -624,9 +624,9 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         node.setAttribute('aria-label', c.name);
         const caption = node.querySelector('.eden-caption');
         caption.querySelector('strong').textContent = c.name;
-        caption.querySelector('small').textContent = worldOf(c) || labels.slice(0, 2).join(' · ') || c.data?.creator || '';
+        caption.querySelector('small').textContent = String(worldOf(c) || labels.slice(0, 2).join(' · ') || c.data?.creator || '').trim();
         node.querySelector('[data-do=details]').setAttribute('aria-label', t`View details for ${c.name}`);
-        node.querySelector('.eden-excerpt').textContent = String(c.first_mes || c.description || c.scenario || '').slice(0, 500).replace(/\*+/g, '');
+        node.querySelector('.eden-excerpt').textContent = String(c.first_mes || c.description || c.scenario || '').slice(0, 500).replace(/\*+/g, '').trim();
         bindMorph(node, () => scenesFor(c), reducedMotion);
         return node;
     }
