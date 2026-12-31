@@ -13,9 +13,13 @@ import { download, getFileExtension, timestampToMoment } from '/scripts/utils.js
 import { getPermanentAssistantAvatar } from '/scripts/welcome-screen.js';
 import { mountSettings } from './settings.js';
 import { mountHome } from './home.js';
+import { mountChat } from './chat.js';
 import { paletteIcon, plusIcon, uploadIcon } from './dashboard-icons.js';
 import { mountPixelStars } from './pixel-stars.js';
-import { BACKGROUND_MODES, THEMES, applyEdenTheme, getSavedBackgroundMode, getSavedThemeId, saveBackgroundMode, saveThemeId } from './themes.js';
+import {
+    BACKGROUND_MODES, THEMES, applyEdenTheme, getSavedBackgroundMode, getSavedStarGradient, getSavedThemeId,
+    saveBackgroundMode, saveStarGradient, saveThemeId,
+} from './themes.js';
 import { applyLocale, t, translate } from '/scripts/i18n.js';
 import { gsap } from './lib/gsap/index.js';
 
@@ -166,7 +170,12 @@ function init() {
                         aria-haspopup="menu" aria-expanded="false" aria-controls="st-shell-theme-menu">
                         <span class="eden-face">${paletteIcon}</span>
                     </button>
-                    <div id="st-shell-theme-menu" class="st-shell-theme-menu" role="menu" aria-labelledby="st-shell-theme-trigger" hidden></div>
+                    <div id="st-shell-theme-menu" class="st-shell-theme-menu" role="menu" aria-labelledby="st-shell-theme-trigger" hidden>
+                        <button type="button" id="eden-gradient-menu" role="menuitemcheckbox" tabindex="-1">
+                            <span data-i18n="Gradient behind stars">Gradient behind stars</span>
+                            <span class="eden-switch" aria-hidden="true"></span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -245,11 +254,6 @@ function init() {
                     <path d="M11.5 7.5 7 12l4.5 4.5"/>
                     <path d="M17 7.5 12.5 12l4.5 4.5"/>
                 </g>
-                <g class="st-nav-lines">
-                    <path d="M5 7.5h14"/>
-                    <path d="M5 12h10.5"/>
-                    <path d="M5 16.5h7"/>
-                </g>
             </svg>
         </button>`);
     document.body.append(root);
@@ -264,6 +268,7 @@ function init() {
     const collapseWidth = standardWidth * dockCollapseScale;
     resizeHandle.setAttribute('aria-valuemax', String(Math.round(maxWidth)));
     const conversation = $('#chat', chat);
+    mountChat(conversation);
     const composerArea = $('#form_sheld', chat);
     if (composerArea) {
         $('#send_but', composerArea)?.classList.replace('fa-paper-plane', 'fa-arrow-up');
@@ -340,11 +345,8 @@ function init() {
     const characterList = $('ul', characterPicker);
     // The picker fits four full rows and part of a fifth.
     const eagerPortraitCount = 5;
-    // Mirror the sidebar chevrons before its animation applies transforms to each path.
-    const menuIcon = $('#st-shell-desktop-menu svg', root);
-    const pickerArrow = menuIcon.cloneNode(false);
+    const pickerArrow = $('#st-shell-desktop-menu svg', root).cloneNode(true);
     pickerArrow.classList.add('eden-picker-arrow');
-    pickerArrow.append($('.st-nav-chevrons', menuIcon).cloneNode(true));
     const noCharacters = $('[role=status]', characterPicker);
     const closeCharacterPicker = bindFadingDialog(characterPicker, $('#eden-character-picker-close', characterPicker));
 
@@ -413,13 +415,13 @@ function init() {
     const themeWrap = $('.st-shell-theme-wrap', root);
     const themeTrigger = $('#st-shell-theme-trigger', root);
     const themeMenu = $('#st-shell-theme-menu', root);
-    const navChevrons = [...desktopMenuBtn.querySelectorAll('.st-nav-chevrons path')];
-    const navLines = [...desktopMenuBtn.querySelectorAll('.st-nav-lines path')];
+    const gradientOption = $('#eden-gradient-menu', themeMenu);
+    const gradientSwitch = $('#eden-star-gradient', settings.page);
     const desktopTitleSlot = $('.st-shell-desktop-title', root);
     const desktopTitle = $('#st-shell-desktop-title', root);
     const titleInset = 8;
     const introNameSelector = ':scope > .mes[mesid="0"][is_user="false"][is_system="false"]:not([type="assistant_message"]) .name_text';
-    let mode, open = false, view = 'main', previousFocus, sidebarTl = null, navToggleVisualOpen = null;
+    let mode, open = false, view = 'main', previousFocus, sidebarTl = null;
     let activeThemeId = getSavedThemeId(context), themeMenuOpen = false;
     const dockState = { width: 0, drawerWidth: standardWidth, padStart: 58, contentOpacity: 0 };
     let entries = [], pageSize = 30, searchTimer, request, requestKey = 0;
@@ -504,11 +506,6 @@ function init() {
         return { slotLeft, targetScreenX, backOffset };
     }
 
-    function setNavIconsImmediate(showOpen) {
-        gsap.set(navChevrons, { opacity: showOpen ? 1 : 0, x: 0, scale: showOpen ? 1 : 0.72, svgOrigin: '12 12' });
-        gsap.set(navLines, { opacity: showOpen ? 0 : 1, x: 0, scaleX: showOpen ? 0 : 1, svgOrigin: '12 12' });
-    }
-
     function syncDesktopTitlePosition() {
         if (mode !== 'desktop' || !desktopTitle.textContent) {
             desktopTitle.style.setProperty('--st-title-shift', '0px');
@@ -542,21 +539,17 @@ function init() {
         sidebarTl = null;
 
         const toDrawerW = toOpen ? (targetWidth ?? dockWidth) : (dockWidth || standardWidth);
-        if (!animate || isMotionReduced() || navToggleVisualOpen === null) {
+        if (!animate || isMotionReduced()) {
             root.removeAttribute('data-animating');
             applyDockFrame(toW, toOp, toPad, toDrawerW);
             if (!docked) {
                 for (const el of drawerContent) el.style.opacity = '1';
             }
             gsap.set(desktopMenuBtn, { x: toBtnX, y: toBtnY });
-            setNavIconsImmediate(toOpen);
             desktopTitle.style.setProperty('--st-title-shift', `${hasTitle ? Math.max(0, toTitleScreenX - toSlotLeft) : 0}px`);
-            navToggleVisualOpen = toOpen;
             return;
         }
 
-        const stateChanged = navToggleVisualOpen !== toOpen;
-        navToggleVisualOpen = toOpen;
         root.setAttribute('data-animating', '');
 
         const duration = 0.333;
@@ -621,29 +614,8 @@ function init() {
             for (const el of drawerContent) el.style.opacity = '1';
         }
 
-        // 3. Move the navigation control and morph its icon with the drawer.
+        // 3. Move the navigation control with the drawer.
         tl.to(desktopMenuBtn, { x: toBtnX, y: toBtnY, duration, ease }, 0);
-        if (stateChanged) {
-            if (toOpen) {
-                tl.to(navLines, {
-                    scaleX: 0, x: 0, opacity: 0, duration: 0.09, stagger: 0.015, ease: 'power2.in', svgOrigin: '12 12',
-                }, 0.01);
-                tl.fromTo(navChevrons,
-                    { opacity: 0, x: 0, scale: 0.72, svgOrigin: '12 12' },
-                    { opacity: 1, x: 0, scale: 1, duration: 0.12, stagger: 0.015, ease: 'power2.out', svgOrigin: '12 12' },
-                    0.08,
-                );
-            } else {
-                tl.to(navChevrons, {
-                    x: 0, opacity: 0, scale: 0.72, duration: 0.09, stagger: 0.015, ease: 'power2.in', svgOrigin: '12 12',
-                }, 0.01);
-                tl.fromTo(navLines,
-                    { opacity: 0, scaleX: 0, x: 0, svgOrigin: '12 12' },
-                    { opacity: 1, scaleX: 1, x: 0, duration: 0.12, stagger: 0.015, ease: 'power2.out', svgOrigin: '12 12' },
-                    0.08,
-                );
-            }
-        }
     }
 
     function syncIntroTitleVisibility() {
@@ -770,7 +742,7 @@ function init() {
             option.dataset.backgroundMode = mode.id;
             backgrounds.append(option);
         }
-        themeMenu.replaceChildren(themes, backgrounds);
+        themeMenu.replaceChildren(themes, backgrounds, gradientOption);
     }
 
     function setThemeMenuOpen(next, { focus = false } = {}) {
@@ -814,6 +786,13 @@ function init() {
             radio.checked = radio.value === mode;
         }
         if (persist) saveBackgroundMode(context, saveSettingsDebounced, mode);
+    }
+
+    function selectStarGradient(enabled, { persist = true } = {}) {
+        document.body.dataset.edenStarGradient = String(enabled);
+        gradientSwitch.checked = enabled;
+        gradientOption.setAttribute('aria-checked', String(enabled));
+        if (persist) saveStarGradient(context, saveSettingsDebounced, enabled);
     }
 
     function applyLayout() {
@@ -1623,6 +1602,8 @@ function init() {
     });
     scroller.addEventListener('scroll', () => { if (list.contains(chatMenuAnchor)) closeChatMenu(true); }, { passive: true });
     window.addEventListener('resize', () => closeChatMenu(), { passive: true });
+    gradientSwitch.addEventListener('change', () => selectStarGradient(gradientSwitch.checked));
+    gradientOption.addEventListener('click', () => selectStarGradient(!gradientSwitch.checked));
     themeMenu.addEventListener('click', event => {
         const option = event.target.closest('.st-shell-theme-option');
         if (!option) return;
@@ -1631,7 +1612,7 @@ function init() {
         setThemeMenuOpen(false, { focus: true });
     });
     themeMenu.addEventListener('keydown', event => {
-        const items = [...themeMenu.querySelectorAll('.st-shell-theme-option')];
+        const items = [...themeMenu.querySelectorAll('button')];
         if (!items.length) return;
         const index = items.indexOf(document.activeElement);
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -1843,8 +1824,6 @@ function init() {
         applyDockFrame(effectiveW, contentOpacity, padStart, effectiveW > 0 ? effectiveW : (dockWidth || standardWidth));
         const { x, y } = computeNavToggleCoords(open, open ? effectiveW : null);
         gsap.set(desktopMenuBtn, { x, y });
-        setNavIconsImmediate(open);
-        navToggleVisualOpen = open;
         if (desktopTitle.textContent) {
             const { slotLeft } = computeTitleLayout(true, effectiveW, padStart);
             const targetScreenX = open ? slotLeft : computeTitleLayout(false, 0, 58).targetScreenX;
@@ -2197,6 +2176,7 @@ function init() {
     for (const button of triggers) button.setAttribute('aria-expanded', 'false');
     renderThemeMenu();
     selectTheme(activeThemeId, { persist: false });
+    selectStarGradient(getSavedStarGradient(context), { persist: false });
     selectBackground(getSavedBackgroundMode(context), { persist: false });
     showView('main');
     applyLayout();

@@ -25,13 +25,25 @@
             assert(masked === !element.classList.contains('eden-add-character'), `Unexpected star mask on ${element.className}`);
         }
     }
-    assert((getComputedStyle(background).backgroundImage === 'none') === (mode === 'flat'), 'Incorrect background fill');
+    const starGradient = shell.querySelector('#eden-star-gradient').checked;
+    assert(shell.querySelector('#eden-gradient-menu').getAttribute('aria-checked') === String(starGradient), 'Gradient controls disagree');
+    const hasFill = mode === 'gradient' || (mode !== 'flat' && starGradient);
+    assert((getComputedStyle(background).backgroundImage !== 'none') === hasFill, 'Incorrect background fill');
     assert(shell.querySelector('[data-background-mode][aria-checked=true]')?.dataset.backgroundMode === mode, 'Incorrect background in the theme menu');
     const dashboard = shell.hasAttribute('data-dashboard');
     if (dashboard) {
         assert(!shell.querySelector('.st-shell-desktop').getClientRects().length, 'Home still shows the desktop header');
         assert(shell.querySelector('#eden-characters .eden-actions #st-shell-theme-trigger')?.offsetWidth, 'Home is missing the design picker');
         assert(!shell.querySelector('.eden-toolbar .eden-search').getAnimations({ subtree: true }).length, 'The search field should be static');
+        const emptyCards = shell.querySelectorAll('.eden-add-character:not(:hover, :focus-visible, [aria-expanded=true])');
+        const shades = Array.from(emptyCards, card => {
+            const style = getComputedStyle(card);
+            return [style.background, style.borderColor, getComputedStyle(card.querySelector('.eden-add-plus')).opacity].join('|');
+        });
+        assert(new Set(shades).size <= 1, 'Empty character cards have different shades');
+        for (const stat of shell.querySelectorAll('.eden-activity > span')) {
+            assert(getComputedStyle(stat).textAlign === 'center', 'Character statistics are off center');
+        }
     }
     const useEdge = !mobile && dashboard && !shell.hasAttribute('data-open');
     const trigger = document.querySelector(useEdge ? '#st-shell-resize' : mobile ? '#st-shell-mobile-menu' : '#st-shell-desktop-menu');
@@ -54,6 +66,7 @@
     assert(settings.open && settings.offsetWidth === innerWidth && settings.offsetHeight === innerHeight, 'Settings did not fill the viewport');
     assert(settings.querySelector('input[name=eden-theme]:checked')?.value === document.body.dataset.edenTheme, 'Wrong theme selected in Preferences');
     assert(settings.querySelector('input[name=eden-background]:checked')?.value === mode, 'Wrong background selected in Preferences');
+    assert(settings.querySelector('[data-control=auto_scroll_chat_to_bottom] input').checked === document.querySelector('#auto_scroll_chat_to_bottom').checked, 'Auto-scroll preferences disagree');
     assert(scroll.scrollWidth <= scroll.clientWidth, 'Preferences overflows horizontally');
     const panels = {
         settings: 'user-settings-block',

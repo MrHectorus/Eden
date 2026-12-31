@@ -55,6 +55,10 @@
                 let elapsed = 0;
                 while (root().hasAttribute('data-animating') && elapsed < 1500) {
                     await new Promise(resolve => requestAnimationFrame(resolve));
+                    const toggle = document.querySelector('#st-shell-desktop-menu');
+                    if (toggle.offsetWidth) {
+                        assert(toggle.querySelectorAll('path').length === 2 && toggle.querySelector('.st-nav-chevrons').getBoundingClientRect().width, 'Sidebar chevrons disappeared during the transition');
+                    }
                     const width = readWidth();
                     sawMovement ||= opening ? width > startWidth && width < 200 : width > 50 && width < startWidth;
                     elapsed = performance.now() - started;
@@ -118,6 +122,53 @@
             await wait(400);
             assert(!root().hasAttribute('data-open'), 'Swipe-to-close failed over a native panel');
             return { swipeClosed: true };
+        }
+
+        if (name === 'chat-portrait') {
+            const avatar = document.querySelector('#chat .mes[is_user="false"][is_system="false"] .avatar');
+            const selector = 'body > .zoomed_avatar[forchar]';
+            assert(avatar && !document.querySelector(selector), 'Open a character chat with no portrait displayed');
+            avatar.click();
+            const portrait = document.querySelector(selector);
+            assert(portrait, 'Avatar click did not open a portrait');
+            const image = portrait.querySelector('img');
+            const key = value => image.dispatchEvent(new KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true }));
+            try {
+                await image.decode();
+                for (let i = 0; i < 50 && !portrait.querySelector('.eden-portrait-resize'); i++) await wait(50);
+                const initial = portrait.getBoundingClientRect();
+                assert(initial.right > innerWidth - 32 && initial.top < innerHeight / 3, 'Portrait did not open at the upper right');
+                const hit = document.elementFromPoint(initial.left + initial.width / 2, initial.top + initial.height / 2);
+                assert(portrait.contains(hit), 'Chat obscures the portrait');
+                key('+');
+                assert(portrait.offsetWidth > initial.width, 'Portrait did not grow');
+                key('-');
+                assert(Math.abs(portrait.offsetWidth - initial.width) < 1, 'Portrait did not shrink');
+                for (let i = 0; i < innerWidth / 10; i++) key('ArrowLeft');
+                const left = portrait.getBoundingClientRect().left;
+                const edge = root().hasAttribute('data-docked') ? document.querySelector('#st-shell-drawer').getBoundingClientRect().right : 0;
+                assert(left >= edge && left < edge + 32, 'Portrait did not stop at the edge of the chat');
+                return { width: initial.width, height: initial.height, left };
+            } finally {
+                portrait.querySelector('.dragClose').click();
+            }
+        }
+
+        if (name === 'chat-reply') {
+            const chat = document.querySelector('#chat');
+            const text = chat.querySelector('.last_mes[is_user="false"] .mes_text[data-eden-writing]');
+            assert(text, 'Start this check during a multi-line reply with motion and auto-scroll enabled');
+            const initialHeight = text.offsetHeight;
+            const started = performance.now();
+            while (text.hasAttribute('data-eden-writing') && performance.now() - started < 15000) {
+                await new Promise(resolve => requestAnimationFrame(resolve));
+            }
+            assert(text.isConnected && text.offsetHeight > initialHeight, 'Reply did not grow as it appeared');
+            assert(getComputedStyle(text).maskImage === 'none' && text.scrollHeight <= text.clientHeight + 1, 'Finished reply is clipped');
+            assert(Math.abs(chat.scrollHeight - chat.scrollTop - chat.clientHeight) < 5, 'Chat lost the bottom of the reply');
+            const marker = chat.querySelector('.lastInContext');
+            assert(!marker || !parseFloat(getComputedStyle(marker).borderTopWidth), 'Context boundary is visible');
+            return { initialHeight, height: text.offsetHeight };
         }
 
         if (name === 'chat-history') {

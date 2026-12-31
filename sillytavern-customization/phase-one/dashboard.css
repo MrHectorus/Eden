@@ -7,7 +7,7 @@ body[data-st-shell] #st-shell[data-dashboard][data-layout] :is(.st-shell-desktop
 }
 
 /* The existing edge handle opens the sidebar when the dashboard has no header. */
-body[data-st-shell] #st-shell[data-dashboard][data-layout=desktop]:not([data-open]) #st-shell-resize {
+body[data-st-shell] #st-shell[data-dashboard][data-layout=desktop]:not([data-open], [data-resizing]) #st-shell-resize {
     inset: 0 auto auto 0;
     height: var(--st-shell-viewport);
     cursor: pointer;

@@ -323,6 +323,14 @@ export function getSavedBackgroundMode(getContext) {
     return BACKGROUND_MODES.find(mode => mode.id === saved)?.id ?? 'animated';
 }
 
+/**
+ * @param {() => any} getContext SillyTavern.getContext accessor.
+ * @returns {boolean} Whether to show the gradient behind either star effect.
+ */
+export function getSavedStarGradient(getContext) {
+    return getContext()?.extensionSettings?.[SETTINGS_KEY]?.starGradient !== false;
+}
+
 function saveAppearance(getContext, saveSettingsDebounced, key, value) {
     const settings = getContext()?.extensionSettings;
     if (settings) {
@@ -339,6 +347,15 @@ function saveAppearance(getContext, saveSettingsDebounced, key, value) {
  */
 export function saveBackgroundMode(getContext, saveSettingsDebounced, mode) {
     saveAppearance(getContext, saveSettingsDebounced, 'background', mode);
+}
+
+/**
+ * @param {() => any} getContext SillyTavern.getContext accessor.
+ * @param {() => void} saveSettingsDebounced SillyTavern debounced saver.
+ * @param {boolean} enabled Show the gradient behind the stars.
+ */
+export function saveStarGradient(getContext, saveSettingsDebounced, enabled) {
+    saveAppearance(getContext, saveSettingsDebounced, 'starGradient', enabled);
 }
 
 /**

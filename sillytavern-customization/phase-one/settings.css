@@ -124,9 +124,24 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     letter-spacing: -.025em;
     outline: none;
 }
-#eden-settings .eden-preferences h2 {
+#eden-settings .eden-preferences :is(h2, .eden-background-heading) {
     margin: 28px 0 14px;
     font: 600 16px/1.4 var(--st-font-body);
+}
+#eden-settings .eden-background-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+#eden-settings #eden-background-title { margin: 0; }
+#eden-settings .eden-background-heading .eden-pref-row {
+    min-height: 0;
+    gap: 8px;
+    padding-block: 8px;
+    margin-block: -8px;
+    font-size: 13px;
 }
 #eden-settings .eden-pref-group, #eden-settings .eden-theme-choices label {
     background: var(--eden-section-bg);
@@ -169,7 +184,9 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     cursor: pointer;
 }
 #eden-settings select option { background: var(--eden-field); color: var(--st-text); }
+#eden-gradient-menu .eden-switch,
 #eden-settings :is(.eden-pref-row, .checkbox_label, #qr--settings label, .memory_contents_controls label) > input[type=checkbox] {
+    box-sizing: border-box;
     appearance: none;
     transform: none;
     place-content: stretch;
@@ -185,6 +202,7 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     filter: none;
     cursor: pointer;
 }
+#eden-gradient-menu .eden-switch::before,
 #eden-settings :is(.eden-pref-row, .checkbox_label, #qr--settings label, .memory_contents_controls label) > input[type=checkbox]::before {
     content: "";
     transform: none;
@@ -196,7 +214,9 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     border-radius: 50%;
     background: var(--st-text);
 }
+#eden-gradient-menu[aria-checked=true] .eden-switch,
 #eden-settings :is(.eden-pref-row, .checkbox_label, #qr--settings label, .memory_contents_controls label) > input[type=checkbox]:checked { background: var(--st-quote); }
+#eden-gradient-menu[aria-checked=true] .eden-switch::before,
 #eden-settings :is(.eden-pref-row, .checkbox_label, #qr--settings label, .memory_contents_controls label) > input[type=checkbox]:checked::before { margin-inline-start: auto; background: var(--st-home-canvas-bg); }
 #eden-settings .eden-scale { display: flex; align-items: center; gap: 8px; width: min(45%, 208px); }
 #eden-settings .eden-pref-scroll input[type=range] {
@@ -318,7 +338,7 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     #eden-settings[data-menu] .eden-pref-scroll { display: none; }
     #eden-settings .eden-pref-scroll { --eden-top: 22px; flex: 1; min-height: 0; padding: var(--eden-top) max(14px, var(--st-inset-right)) calc(32px + var(--st-inset-bottom)) max(14px, var(--st-inset-left)); }
     #eden-settings #eden-settings-nav .st-shell-row { min-height: 44px; }
-    #eden-settings .eden-preferences h2 { margin: 24px 0 10px; }
+    #eden-settings .eden-preferences :is(h2, .eden-background-heading) { margin: 24px 0 10px; }
     #eden-settings .eden-pref-row select { width: auto; max-width: 50%; padding-inline: 7px; font-size: 16px; }
 }
 @container (max-width: 442px) {

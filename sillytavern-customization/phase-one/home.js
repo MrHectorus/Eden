@@ -32,6 +32,15 @@ const MAX_GALLERY_IMAGES = 4;
 const MORPH_FREQUENCY = 9;
 const HOVER_DELAY_MS = 150;
 const compactNumber = new Intl.NumberFormat(undefined, { notation: 'compact' });
+const excerptLimit = 500;
+
+function characterDescription(c, limit) {
+    const text = [c.description, c.data?.description, c.scenario, c.data?.scenario, c.first_mes, c.data?.first_mes, c.personality, c.data?.personality]
+        .find(value => typeof value === 'string' && value.trim());
+    // Display names without running prompt or variable macros from imported cards.
+    return text?.trim().slice(0, limit).replace(/\{\{(char|user)\}\}/gi, (_, name) => name.toLowerCase() === 'char' ? c.name : context().name1) ?? '';
+}
+
 const stat = (name, label) => `<span><b class="${name}">–</b><small data-i18n="${label}">${label}</small></span>`;
 const portrait = () => `
             <article class="eden-card eden-morph">
@@ -127,11 +136,12 @@ function mountScenes(node, files, reducedMotion) {
     return () => select(0, 0);
 }
 
-function bindMorph(node, loadScenes, reducedMotion) {
+function bindMorph(node, { loadScenes, loadExcerpt, reducedMotion }) {
     let hoverTimer;
     let hover = false, focus = false, tapped = false, loaded = false;
     let progress = 0, speed = 0, frame = 0, last = 0, reset;
     const controls = node.querySelector('.eden-scenes');
+    const excerpt = node.querySelector('.eden-excerpt');
     const opened = () => node.hasAttribute('data-open');
     function dismissOutside(event) {
         if (node.contains(event.target)) return;
@@ -167,6 +177,11 @@ function bindMorph(node, loadScenes, reducedMotion) {
         if (opened() === open) return;
         node.toggleAttribute('data-open', open);
         controls.inert = !open;
+        if (open && !excerpt.textContent) {
+            loadExcerpt().then(text => {
+                excerpt.textContent = text.replace(/\*+/g, '').trim();
+            }).catch(error => console.error('Eden could not load the card description', error));
+        }
         if (open && !loaded) {
             loaded = true;
             loadScenes().then(files => {
@@ -599,6 +614,23 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         if (samplePortrait(image).every((value, i) => value === stockPixels[i])) image.removeAttribute('src');
     }
 
+    // Lazy character lists omit card text. A quick click can follow a hover while the same card is loading.
+    const pendingCards = new Map();
+    async function fullCharacter(c) {
+        if (!c.shallow) return c;
+        const { avatar } = c;
+        const findCharacter = () => context().characters.find(item => item.avatar === avatar);
+        if (findCharacter()?.shallow) {
+            if (!pendingCards.has(avatar)) {
+                pendingCards.set(avatar, getOneCharacter(avatar).finally(() => pendingCards.delete(avatar)));
+            }
+            await pendingCards.get(avatar);
+        }
+        const character = findCharacter();
+        if (!character || character.shallow) throw new Error('Character details are unavailable');
+        return character;
+    }
+
     function card({ c, labels }) {
         const node = find('#eden-card').content.firstElementChild.cloneNode(true);
         node.dataset.avatar = c.avatar;
@@ -626,8 +658,11 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         caption.querySelector('strong').textContent = c.name;
         caption.querySelector('small').textContent = String(worldOf(c) || labels.slice(0, 2).join(' · ') || c.data?.creator || '').trim();
         node.querySelector('[data-do=details]').setAttribute('aria-label', t`View details for ${c.name}`);
-        node.querySelector('.eden-excerpt').textContent = String(c.first_mes || c.description || c.scenario || '').slice(0, 500).replace(/\*+/g, '').trim();
-        bindMorph(node, () => scenesFor(c), reducedMotion);
+        bindMorph(node, {
+            loadScenes: () => scenesFor(c),
+            loadExcerpt: async () => characterDescription(await fullCharacter(c), excerptLimit),
+            reducedMotion,
+        });
         return node;
     }
 
@@ -645,7 +680,8 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         const name = document.createElement('h2');
         name.textContent = c.name;
         const summary = document.createElement('p');
-        summary.textContent = c.description || c.scenario || c.first_mes || '';
+        summary.textContent = characterDescription(await fullCharacter(c));
+        if (!node.getClientRects().length) return;
         details.append(name, summary);
         const result = await new Popup(details, POPUP_TYPE.CONFIRM, '', {
             okButton: node.querySelector('[data-do=chat]').textContent,
@@ -751,12 +787,7 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
             const page = document.createElement('div');
             page.className = 'eden-portrait-page';
             for (const item of matches.slice(start, start + pageSize)) page.append(card(item));
-            const firstEmpty = page.childElementCount;
-            for (let i = firstEmpty; unfiltered && i < pageSize; i++) {
-                const slot = addSlot.cloneNode(true);
-                if (i >= galleryColumns || i !== firstEmpty) slot.classList.add('eden-filler');
-                page.append(slot);
-            }
+            while (unfiltered && page.childElementCount < pageSize) page.append(addSlot.cloneNode(true));
             pages.append(page);
         }
         portraits.replaceChildren(pages);

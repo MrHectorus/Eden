@@ -139,7 +139,13 @@ export function mountSettings(root, { row, svg, activate, selectTheme, selectBac
                     <div class="eden-theme-choices" role="radiogroup" aria-labelledby="eden-theme-title"></div>
                 </section>
                 <section>
-                    <h2 id="eden-background-title" data-i18n="Background">Background</h2>
+                    <div class="eden-background-heading">
+                        <h2 id="eden-background-title" data-i18n="Background">Background</h2>
+                        <label class="eden-pref-row">
+                            <span data-i18n="Gradient behind stars">Gradient behind stars</span>
+                            <input type="checkbox" id="eden-star-gradient" role="switch">
+                        </label>
+                    </div>
                     <div class="eden-theme-choices" role="radiogroup" aria-labelledby="eden-background-title">
                         ${BACKGROUND_MODES.map(mode => `<label>
                             <span class="eden-background-swatch" data-preview="${mode.id}" aria-hidden="true"></span>
@@ -163,6 +169,7 @@ export function mountSettings(root, { row, svg, activate, selectTheme, selectBac
                     <h2 data-i18n="Chat">Chat</h2>
                     <div class="eden-pref-group">
                         ${setting('send_on_enter', 'Enter to send')}
+                        ${setting('auto_scroll_chat_to_bottom', 'Auto-scroll Chat')}
                         ${setting('messageTimestampsEnabled', 'Chat timestamps', 'Show a timestamp for each message')}
                         ${setting('messageTimerEnabled', 'Message timer', 'Show how long each response takes')}
                         ${setting('play_message_sound', 'Message sound', 'Play a sound when a response finishes')}

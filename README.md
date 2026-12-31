@@ -56,7 +56,7 @@ The Home gallery and sidebar ship as a bundled extension. Open a second terminal
 $source = 'sillytavern-customization/phase-one'
 $destination = 'data/default-user/extensions/phase-one-navigation'
 New-Item -ItemType Directory -Force -Path $destination | Out-Null
-$files = 'index.js', 'home.js', 'settings.js', 'settings.css', 'themes.js', 'pixel-stars.js',
+$files = 'index.js', 'home.js', 'chat.js', 'settings.js', 'settings.css', 'themes.js', 'pixel-stars.js',
          'dashboard-icons.js', 'dashboard.css', 'lucide-LICENSE.txt', 'fonts.css', 'fonts',
          'style.css', 'worlds-banner.webp', 'worlds.svg', 'persona.svg', 'book.svg', 'lib'
 foreach ($file in $files) {
@@ -74,7 +74,7 @@ Copy-Item -LiteralPath "$source/manifest.json" -Destination $destination -Force
 source_dir=sillytavern-customization/phase-one
 destination=data/default-user/extensions/phase-one-navigation
 mkdir -p "$destination" &&
-cp -R "$source_dir"/{index.js,home.js,settings.js,settings.css,themes.js,pixel-stars.js} \
+cp -R "$source_dir"/{index.js,home.js,chat.js,settings.js,settings.css,themes.js,pixel-stars.js} \
       "$source_dir"/{dashboard-icons.js,dashboard.css,lucide-LICENSE.txt,fonts.css,fonts} \
       "$source_dir"/{style.css,worlds-banner.webp,worlds.svg,persona.svg,book.svg,lib} "$destination/" &&
 cp "$source_dir/manifest.json" "$destination/"
