@@ -4,9 +4,9 @@ const STYLE_ID = 'eden-theme-vars';
 export const DEFAULT_THEME_ID = 'standard';
 export const BACKGROUND_MODES = [
     { id: 'animated', name: 'Animated' },
+    { id: 'pixels', name: 'Pixel stars' },
     { id: 'gradient', name: 'Gradient' },
     { id: 'flat', name: 'Flat colour' },
-    { id: 'pixels', name: 'Pixel stars' },
 ];
 
 const SMART_THEME_MAP = [

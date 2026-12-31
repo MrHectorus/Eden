@@ -10,8 +10,8 @@
     const mode = document.body.dataset.edenBackground;
     const trails = background.getAnimations({ subtree: true }).some(animation => animation.playState === 'running');
     assert(trails === (mode === 'animated' && !reduced), 'Trail motion does not match Preferences');
-    assert(shell.querySelectorAll('[data-background-mode]')[3]?.dataset.backgroundMode === 'pixels', 'Pixel stars should be fourth');
-    assert(shell.querySelectorAll('input[name=eden-background]')[3]?.value === 'pixels', 'Missing pixel stars in Preferences');
+    assert(shell.querySelectorAll('[data-background-mode]')[1]?.dataset.backgroundMode === 'pixels', 'Pixel stars should follow Animated');
+    assert(shell.querySelectorAll('input[name=eden-background]')[1]?.value === 'pixels', 'Pixel stars should follow Animated in Preferences');
     if (mode === 'animated' || mode === 'pixels') {
         const canvas = background.querySelector('canvas');
         assert(canvas.width && canvas.height, 'Star canvas has no drawing area');
