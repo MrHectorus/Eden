@@ -4,8 +4,11 @@ Eden Navigation adds Home and the Conversation First shell to the local Eden che
 
 ## Characters and chats
 
-- **New conversation** opens a searchable character picker. Select a portrait to start a fresh chat. To resume an existing chat, select the portrait on Home instead.
-- **Characters** opens a conversation from a portrait. Scroll the row to browse, or use the arrows when more cards are available. The final **Add Character** slot opens **Create Character** and **Import Character**. Search by name, tag or linked world. Use the star to change favourites and the three-dot menu to edit, duplicate, export or delete a card.
+- **New conversation** opens a searchable character picker. Select a portrait there to start a fresh chat.
+- **Characters** on Home shows up to eight portraits per page in two rows, with fewer columns on smaller screens. Scroll over the cards, swipe sideways or use the arrows to turn pages. The counter below the cards shows your position when there is more than one page.
+- Each portrait shows **Chats**, **Messages** and **Last chat**. Select it to see character details. Hover over a portrait, focus it with the keyboard or tap its chevron to reveal **Start chat** or **Resume chat**.
+- Search by name, tag or linked world. Use the star to change favourites and the three-dot menu to edit, duplicate, export or delete a card.
+- Select the plus in any empty slot to create or import a character. These slots appear on the last page when no search or filter is active.
 - **Worlds** lists World Info files. Select a world to edit it or its character count to see the linked portraits. Lorebooks opens the editor directly.
 - **Personas** opens from the sidebar or the Home card. Search saved personas by name. **Manage personas** and **Settings → Personas** open the native editor.
 - **Settings** at the bottom of the sidebar opens full-screen Preferences. Use the same sidebar to switch between Preferences, Application settings, Extensions, API connections, Response settings and Response formatting. Application settings and Response formatting have shortcuts to each section. Media and backgrounds and Library still open their existing tools. Select **Back to Eden** to return to the previous screen.
@@ -15,7 +18,7 @@ Eden Navigation adds Home and the Conversation First shell to the local Eden che
 - **Mobile** opens the drawer with the top-left button or a swipe from just inside the left edge. The far-left strip stays available for system gestures. Swipe left, tap outside, or use the close button to dismiss the drawer.
 - **Desktop** opens the sidebar at 1100 px and wider. The sidebar lists conversations by date. Home opens directly on Characters. The palette beside Create Character opens **Pick design**. Use the sidebar button to collapse navigation. On Home, click or drag the left edge to reopen it. Narrow desktop windows and the native Moving UI and Waifu modes use a dismissible navigation modal.
 - **Layout on this device:** Automatic uses mobile at widths up to 760 px, and up to 1024 px for coarse primary pointers. The manual choice stays local to the browser or installed web app.
-- **Home and keyboard:** Use the Eden logo to return to the welcome screen. Press `§` outside editing fields to toggle the sidebar.
+- **Home and keyboard:** Click the Eden logo or press `H` with the sidebar open to return to Home. Press `§` to toggle the sidebar. Both shortcuts pause while you type in a field.
 - **Background** in Preferences or the palette menu offers **Animated** (default), **Gradient** and **Flat colour**. The choice follows your profile across Home, Worlds, Settings and chats. The two static modes cover the chat wallpaper. Choose Animated to see it again.
 - **Animation is on by default**, even when the device requests reduced motion. Enable **Settings → Preferences → Reduce motion** to stop the light trails and disable sidebar and panel transitions.
 - **Sidebar width:** Drag the sidebar's right edge to resize it. It fades as it narrows and collapses at 60% of its default width. Pull the left edge handle to reopen it. The desktop sidebar starts at 244 px and expands up to 15% wider. Releasing up to 20% below the default snaps back to 244 px. The focused handle supports arrow keys, Home, End, and Enter.

@@ -67,7 +67,7 @@ body:has(#st-shell[data-dashboard]) #top-settings-holder {
     flex: none;
     padding: 0;
     color: var(--st-quote);
-    border-color: var(--st-gold-border);
+    border-color: var(--eden-home-rim);
     background-color: var(--st-gold-bg);
 }
 
@@ -149,7 +149,7 @@ body[data-eden-theme=preset] #eden-characters {
 #eden-home #eden-characters .eden-actions button.eden-action,
 #eden-home #eden-characters .eden-morph button[data-do=chat] {
     --face: var(--eden-metal);
-    --rim: var(--eden-cut);
+    --rim: var(--eden-home-rim);
     --icon: var(--eden-gilt);
     padding: 0;
     border: 1px solid var(--rim);
@@ -163,11 +163,10 @@ body[data-eden-theme=preset] #eden-characters {
 }
 #eden-home #eden-characters .eden-actions button[data-do=import] {
     --face: color-mix(in srgb, var(--eden-field) 42%, var(--st-raised));
-    --rim: color-mix(in srgb, var(--eden-edge) 70%, var(--eden-etched));
-    --icon: var(--eden-etched);
     color: var(--st-text);
     font-weight: 500;
 }
+#eden-characters .eden-action[data-do=import] svg { color: var(--eden-etched); }
 #eden-characters .eden-action .eden-face {
     display: flex;
     align-items: center;
@@ -202,7 +201,7 @@ body[data-eden-theme=preset] #eden-characters {
 #eden-home #eden-characters .eden-toolbar :is(.eden-search, [data-do=favorites], .eden-select-trigger) {
     min-height: 44px;
     gap: 9px;
-    border: 1px solid var(--eden-edge);
+    border: 1px solid var(--eden-home-rim);
     border-radius: var(--eden-round);
     background: var(--eden-field);
     color: var(--st-text);
@@ -213,7 +212,11 @@ body[data-eden-theme=preset] #eden-characters {
     gap: 11px;
     padding-inline: 15px;
     cursor: text;
-    transition: none;
+    transition: border-color 160ms ease, background-color 140ms ease;
+}
+#eden-home #eden-characters .eden-toolbar .eden-search:focus-within {
+    border-color: var(--eden-home-rim-hover);
+    background-color: color-mix(in srgb, var(--eden-field) 94%, var(--eden-jade));
 }
 #eden-home #eden-characters .eden-search input { font: 400 15px/1.35 var(--st-font-body); }
 #eden-home #eden-characters .eden-search input::placeholder { color: var(--st-muted); opacity: 1; }
@@ -237,12 +240,11 @@ body[data-eden-theme=preset] #eden-characters {
 @media (hover: hover) {
     #eden-home #eden-characters .eden-toolbar :is(.eden-select-trigger, [data-do=favorites]):hover {
         background-color: color-mix(in srgb, var(--eden-field) 92%, var(--eden-jade));
-        border-color: color-mix(in srgb, var(--eden-edge) 47%, var(--eden-etched));
+        border-color: var(--eden-home-rim-hover);
     }
 }
 #eden-home #eden-characters :is(.eden-action, [data-do=favorites], .eden-select-trigger):focus-visible,
-#eden-home #eden-characters .eden-morph button[data-do=chat]:focus-visible,
-#eden-home #eden-characters .eden-search:focus-within {
+#eden-home #eden-characters .eden-morph button[data-do=chat]:focus-visible {
     outline: 2px solid var(--st-quote);
     outline-offset: 3px;
 }

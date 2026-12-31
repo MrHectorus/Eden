@@ -30,9 +30,12 @@ const choice = (id, symbol, label, options = '') => `
 // Reading Morph Card by @kedhareswer, adapted for Eden's character gallery.
 const MAX_GALLERY_IMAGES = 4;
 const MORPH_FREQUENCY = 9;
+const compactNumber = new Intl.NumberFormat(undefined, { notation: 'compact' });
 const stat = (name, label) => `<span><b class="${name}">–</b><small data-i18n="${label}">${label}</small></span>`;
 const portrait = () => `
-            <article class="eden-card eden-morph" tabindex="0">
+            <article class="eden-card eden-morph">
+                <button type="button" data-do="details" aria-haspopup="dialog"></button>
+                ${button('preview', 'chevron-down', 'Show card actions', true)}
                 <div class="eden-frame">
                     <img alt="" decoding="async" loading="lazy" draggable="false">
                     <div class="eden-scenes" inert hidden>
@@ -46,7 +49,6 @@ const portrait = () => `
                 <div class="eden-activity">
                     ${stat('eden-count', 'Chats')}
                     ${stat('eden-messages', 'Messages')}
-                    ${stat('eden-greetings', 'Greetings')}
                     <span><time>–</time><small data-i18n="Last chat">Last chat</small></span>
                 </div>
                 <button type="button" data-do="chat"></button>
@@ -156,7 +158,8 @@ function bindMorph(node, loadScenes, reducedMotion) {
         node.style.setProperty('--morph', String(m));
         node.style.setProperty('--frame', String(1 - (1 - m) ** 1.5));
         node.style.setProperty('--title', String(1 - (1 - m) ** 2.4));
-        node.style.setProperty('--pill', String(1 - (1 - m) ** 3));
+        // A quick click during the reveal should reach the portrait, not an invisible action.
+        node.toggleAttribute('data-revealed', m >= .9);
     };
     function sync() {
         const open = hover || focus || tapped;
@@ -195,8 +198,8 @@ function bindMorph(node, loadScenes, reducedMotion) {
         sync();
     });
     node.addEventListener('click', event => {
-        if (event.target.closest('button')) return;
-        if (event.pointerType === 'mouse') return node.querySelector('[data-do=chat]').click();
+        if (!event.target.closest('[data-do=preview]')) return;
+        event.stopPropagation();
         tapped = !tapped;
         if (tapped) document.addEventListener('pointerdown', dismissOutside);
         else document.removeEventListener('pointerdown', dismissOutside);
@@ -204,13 +207,10 @@ function bindMorph(node, loadScenes, reducedMotion) {
     });
     node.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
-            node.focus({ preventScroll: true });
+            node.querySelector('[data-do=details]').focus({ preventScroll: true });
             document.removeEventListener('pointerdown', dismissOutside);
             tapped = focus = hover = false;
             sync();
-        } else if (event.target === node && ['Enter', ' '].includes(event.key)) {
-            event.preventDefault();
-            node.querySelector('[data-do=chat]').click();
         }
     });
 }
@@ -245,6 +245,7 @@ function markup() {
                     ${button('prev', 'chevron-left', 'Previous characters', true)}
                     ${button('next', 'chevron-right', 'Next characters', true)}
                 </div>
+                <div class="eden-page-count" role="status" hidden></div>
                 <div class="eden-empty" hidden role="status">${icon('seedling')}<span></span>${button('reset', 'rotate-left', 'Clear filters')}</div>
             </section>
             <div class="eden-shelves">
@@ -480,6 +481,7 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         for (const choice of choices) choice.close();
     }
     const favorites = action('favorites');
+    const counter = find('.eden-page-count');
     const previous = action('prev');
     const next = action('next');
     previous.setAttribute('aria-controls', portraits.id);
@@ -502,6 +504,10 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
 
     // Load only visible portraits and reuse their summaries across filters and sorts.
     const activity = new Map();
+    function setNumber(field, value) {
+        field.textContent = compactNumber.format(value);
+        field.title = value.toLocaleString();
+    }
     async function readActivity(avatar) {
         const id = context().characters.findIndex(c => c.avatar === avatar);
         if (id < 0) return;
@@ -523,8 +529,8 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
             const summary = await activity.get(avatar);
             if (!summary || !node.isConnected) return;
             const { count, latest } = summary;
-            node.querySelector('.eden-count').textContent = count;
-            node.querySelector('.eden-messages').textContent = summary.messages.toLocaleString();
+            setNumber(node.querySelector('.eden-count'), count);
+            setNumber(node.querySelector('.eden-messages'), summary.messages);
             node.querySelector('[data-do=chat]').textContent = count ? t`Resume chat` : t`Start chat`;
             const time = node.querySelector('time');
             if (latest) {
@@ -583,45 +589,140 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         const caption = node.querySelector('.eden-caption');
         caption.querySelector('strong').textContent = c.name;
         caption.querySelector('small').textContent = worldOf(c) || labels.slice(0, 2).join(' · ') || c.data?.creator || '';
-        const greetings = c.data?.alternate_greetings;
-        node.querySelector('.eden-greetings').textContent = Number(!!c.first_mes) + (Array.isArray(greetings) ? greetings.length : 0);
+        node.querySelector('[data-do=details]').setAttribute('aria-label', t`View details for ${c.name}`);
         node.querySelector('.eden-excerpt').textContent = String(c.first_mes || c.description || c.scenario || '').slice(0, 500).replace(/\*+/g, '');
         bindMorph(node, () => scenesFor(c), reducedMotion);
         return node;
     }
 
+    async function showDetails(c, node) {
+        const { Popup, POPUP_TYPE, POPUP_RESULT } = context();
+        const details = document.createElement('div');
+        details.className = 'eden-character-details';
+        const portrait = new Image();
+        portrait.src = node.querySelector('.eden-frame img').src;
+        portrait.alt = '';
+        const name = document.createElement('h2');
+        name.textContent = c.name;
+        const summary = document.createElement('p');
+        summary.textContent = c.description || c.scenario || c.first_mes || '';
+        details.append(portrait, name, summary);
+        const result = await new Popup(details, POPUP_TYPE.CONFIRM, '', {
+            okButton: node.querySelector('[data-do=chat]').textContent,
+            cancelButton: t`Close`,
+            allowVerticalScrolling: true,
+        }).show();
+        if (result === POPUP_RESULT.AFFIRMATIVE) await openCharacter(c.avatar);
+    }
+
+    let galleryColumns = 0;
+    let galleryPage = 0;
+    const columns = () => Number(getComputedStyle(portraits).getPropertyValue('--eden-columns')) || 1;
+    const pageWidth = () => (portraits.scrollWidth - portraits.clientWidth) / Math.max(1, portraits.childElementCount - 1);
+
     function syncGalleryControls() {
-        const overflow = portraits.scrollWidth - portraits.clientWidth;
-        const position = Math.abs(portraits.scrollLeft);
-        const canScroll = overflow > 1;
-        previous.hidden = next.hidden = !canScroll;
-        previous.disabled = !canScroll || position <= 1;
-        next.disabled = !canScroll || position >= overflow - 1;
-        portraits.tabIndex = canScroll ? 0 : -1;
+        const pages = portraits.childElementCount;
+        const width = pageWidth();
+        const page = pages > 1 && width && portraits.clientWidth ? Math.min(pages - 1, Math.round(Math.abs(portraits.scrollLeft) / width)) : 0;
+        previous.hidden = next.hidden = counter.hidden = pages < 2;
+        previous.disabled = page === 0;
+        next.disabled = page >= pages - 1;
+        portraits.tabIndex = pages > 1 ? 0 : -1;
+        const label = `${page + 1} / ${pages}`;
+        if (pages > 1 && counter.textContent !== label) {
+            counter.textContent = label;
+            counter.setAttribute('aria-label', t`Page ${page + 1} of ${pages}`);
+            if (page !== galleryPage && !reducedMotion()) {
+                counter.animate([{ opacity: .8 }, { opacity: .48 }], { duration: 750, easing: 'ease-out' });
+            }
+        }
+        galleryPage = page;
+    }
+
+    let slideFrame = 0;
+    function stopSlide() {
+        if (!slideFrame) return;
+        cancelAnimationFrame(slideFrame);
+        slideFrame = 0;
+        portraits.removeAttribute('data-sliding');
     }
 
     function scrollGallery(direction) {
-        const firstCard = portraits.firstElementChild;
-        if (!firstCard) return;
-        const style = getComputedStyle(portraits);
-        const step = firstCard.getBoundingClientRect().width + parseFloat(style.columnGap);
-        const sign = style.direction === 'rtl' ? -direction : direction;
-        portraits.scrollBy({ left: sign * step, behavior: reducedMotion() ? 'instant' : 'smooth' });
+        const page = galleryPage + direction;
+        if (page < 0 || page >= portraits.childElementCount) return;
+        const sign = portraits.matches(':dir(rtl)') ? -1 : 1;
+        const end = sign * page * pageWidth();
+        stopSlide();
+        if (reducedMotion()) {
+            portraits.scrollLeft = end;
+            return;
+        }
+        // Native snapping rounds intermediate positions. Restore it for touch and trackpad gestures.
+        portraits.setAttribute('data-sliding', '');
+        const start = portraits.scrollLeft;
+        const began = performance.now();
+        const duration = 420;
+        const slide = now => {
+            const t = Math.min(1, Math.max(0, (now - began) / duration));
+            portraits.scrollLeft = start + (end - start) * t * t * (3 - 2 * t);
+            if (t < 1) slideFrame = requestAnimationFrame(slide);
+            else stopSlide();
+        };
+        slideFrame = requestAnimationFrame(slide);
     }
 
+    portraits.addEventListener('pointerdown', stopSlide);
+    portraits.addEventListener('keydown', event => {
+        if (event.target !== portraits || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        scrollGallery((event.key === 'ArrowRight') !== portraits.matches(':dir(rtl)') ? 1 : -1);
+    });
+    // Let native horizontal gestures snap, and turn once per vertical wheel gesture.
+    let wheelUntil = 0;
+    portraits.addEventListener('wheel', event => {
+        if (event.ctrlKey || portraits.childElementCount < 2) return;
+        if (event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return stopSlide();
+        const now = performance.now();
+        const direction = Math.sign(event.deltaY);
+        if (now >= wheelUntil) {
+            if (direction > 0 ? next.disabled : previous.disabled) return;
+            scrollGallery(direction);
+        }
+        wheelUntil = now + 180;
+        event.preventDefault();
+    }, { passive: false });
+
     function render(resetScroll) {
+        stopSlide();
         visibleCards.disconnect();
         menu.hidePopover();
-        const scrollLeft = resetScroll ? 0 : portraits.scrollLeft;
+        const first = resetScroll ? 0 : galleryColumns * 2 * galleryPage;
+        galleryColumns = columns();
+        const pageSize = galleryColumns * 2;
         const count = matches.length;
-        const hasAddSlot = !search.value.trim() && !tags.value && favorites.getAttribute('aria-pressed') !== 'true';
-        const hasCards = count > 0 || hasAddSlot;
-        const cards = document.createDocumentFragment();
-        for (const item of matches) cards.append(card(item));
-        if (hasAddSlot) cards.append(find('#eden-add-slot').content.cloneNode(true));
-        portraits.replaceChildren(cards);
+        const unfiltered = !search.value.trim() && !tags.value && favorites.getAttribute('aria-pressed') !== 'true';
+        // Reserve only the unused slots on the last page. Filtered results stay compact.
+        const total = unfiltered ? Math.max(1, count) : count;
+        const hasCards = total > 0;
+        const addSlot = find('#eden-add-slot').content.firstElementChild;
+        const pages = document.createDocumentFragment();
+        for (let start = 0; start < total; start += pageSize) {
+            const page = document.createElement('div');
+            page.className = 'eden-portrait-page';
+            for (const item of matches.slice(start, start + pageSize)) page.append(card(item));
+            const firstEmpty = page.childElementCount;
+            for (let i = firstEmpty; unfiltered && i < pageSize; i++) {
+                const slot = addSlot.cloneNode(true);
+                if (i >= galleryColumns || i !== firstEmpty) slot.classList.add('eden-filler');
+                page.append(slot);
+            }
+            pages.append(page);
+        }
+        portraits.replaceChildren(pages);
         portraits.hidden = !hasCards;
-        portraits.scrollLeft = scrollLeft;
+        const sign = portraits.matches(':dir(rtl)') ? -1 : 1;
+        portraits.scrollLeft = sign * Math.floor(first / pageSize) * pageWidth();
         const empty = find('.eden-empty');
         empty.hidden = hasCards;
         empty.querySelector('span').textContent = records.length ? t`No matching characters.` : t`No characters yet.`;
@@ -779,6 +880,8 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         if (!active()) return;
         search.value = worldSearch.value = personaSearch.value = tags.value = '';
         favorites.setAttribute('aria-pressed', 'false');
+        stopSlide();
+        galleryPage = 0;
         portraits.scrollLeft = 0;
         worldLimit = batch;
         refresh();
@@ -862,6 +965,7 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         if (!c || busy.has(avatar)) return;
         busy.add(avatar);
         try {
+            if (key === 'details') return await showDetails(c, target.closest('.eden-morph'));
             if (key === 'chat' || key === 'edit') return await openCharacter(avatar, key === 'edit');
             if (key === 'png' || key === 'json') return await exportCard(c, key);
             if (key === 'star') await changeFavorite(c);
@@ -870,7 +974,7 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
             if (key === 'delete' && await confirmDelete(c)) return await goHome();
             refresh();
             if (key === 'star') {
-                const current = [...portraits.children].find(node => node.dataset.avatar === avatar);
+                const current = [...portraits.querySelectorAll('.eden-morph')].find(node => node.dataset.avatar === avatar);
                 (current?.querySelector('[data-do=star]') || favorites).focus({ preventScroll: true });
             }
         } finally {
@@ -893,7 +997,10 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         worldLimit = batch;
         renderWorlds();
     });
-    new ResizeObserver(syncGalleryControls).observe(portraits);
+    new ResizeObserver(() => {
+        if (portraits.clientWidth && galleryColumns !== columns()) render(false);
+        else syncGalleryControls();
+    }).observe(portraits);
     const { eventSource, eventTypes } = context();
     for (const name of ['PERSONA_CREATED', 'PERSONA_UPDATED', 'PERSONA_RENAMED', 'PERSONA_DELETED']) {
         eventSource.on(eventTypes[name], () => {

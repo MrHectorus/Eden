@@ -62,6 +62,7 @@ const chatPinsKey = 'edenNavigationChatPins';
 const chatFilename = (entry) => entry.file_name.replace(/\.jsonl$/i, '');
 const chatKey = (entry) => JSON.stringify([entry.group ? 'group' : 'character', entry.group ? String(entry.group) : entry.avatar, chatFilename(entry)]);
 const sidebarShortcut = '§';
+const homeShortcut = 'h';
 const isMotionReduced = () => context().powerUserSettings.reduced_motion;
 const size = matchMedia('(max-width: 760px), (max-width: 1024px) and (pointer: coarse)');
 const desktopDock = matchMedia('(min-width: 1100px)');
@@ -271,6 +272,8 @@ function init() {
     }
     const triggers = [$('#st-shell-mobile-menu', root), $('#st-shell-desktop-menu', root)];
     const brandHome = $('#st-shell-brand-home', root);
+    const homeButton = $('[data-route=home]', drawer);
+    homeButton.setAttribute('aria-keyshortcuts', homeShortcut);
     const viewTitle = $('#st-shell-view-title', root);
     const settings = mountSettings(root, { row, svg, activate, selectTheme, selectBackground, optionalMedia, targets, exitShortcut: sidebarShortcut });
     const layouts = $('#st-shell-layout', settings.page);
@@ -884,7 +887,7 @@ function init() {
             previousFocus = document.activeElement;
             showView('main');
             syncModal();
-            if (focus) (mode === 'mobile' ? closeButton : $('[data-route=home]', drawer)).focus({ preventScroll: true });
+            if (focus) (mode === 'mobile' ? closeButton : homeButton).focus({ preventScroll: true });
         } else {
             cancelSearch();
             syncModal();
@@ -1644,14 +1647,21 @@ function init() {
     });
     document.addEventListener('keydown', event => {
         if (characterPicker.open || globalHistory.open || historyBackdrop.getClientRects().length) return;
-        if (event.key === sidebarShortcut && !event.repeat && !event.isComposing && !event.defaultPrevented) {
-            const target = event.target;
-            const typing = target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'));
+        const homeKey = event.key?.toLowerCase() === homeShortcut;
+        if ((homeKey || event.key === sidebarShortcut) && !event.repeat && !event.isComposing && !event.defaultPrevented) {
+            if (homeKey && (!open || homeButton.matches('[aria-current=page]') || settings.page.open || themeMenuOpen || chatMenuAnchor)) return;
+            if (homeKey && (event.shiftKey || event.getModifierState('AltGraph'))) return;
+            const target = event.composedPath()[0];
+            const typing = target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select, [role=textbox]'));
             const modified = event.metaKey || ((event.ctrlKey || event.altKey) && !event.getModifierState('AltGraph'));
             if (!typing && !modified && !$('dialog:modal')) {
                 if (settings.page.open && $('.select2-container--open')) return;
                 event.preventDefault();
                 event.stopPropagation();
+                if (homeKey) {
+                    void goHome();
+                    return;
+                }
                 if (settings.page.open) {
                     settings.close();
                     return;
