@@ -27,22 +27,18 @@ function createTrail(index) {
 function maskButtons(sky) {
     const shell = sky.closest('#st-shell');
     const mask = shell.querySelector('#eden-star-mask g');
-    const portraits = shell.querySelector('#eden-portraits');
-    const selector = '#st-shell button, #eden-settings .eden-theme-choices label, #send_form :is(button, .interactable, [role=button])';
+    const characters = shell.querySelector('#eden-characters');
+    const selector = '#st-shell button:not(.eden-add-character), #eden-characters .eden-toolbar .eden-search, #eden-settings .eden-theme-choices label, #send_form :is(button, .interactable, [role=button])';
     let frame = 0;
 
     function update() {
         frame = 0;
-        const gallery = portraits.getBoundingClientRect();
         const buttons = [];
         for (const button of document.querySelectorAll(selector)) {
             // Portrait actions already have an opaque photo behind them.
             if (button.closest('.eden-morph') || !button.getClientRects().length) continue;
             const rect = button.getBoundingClientRect();
-            const slot = button.classList.contains('eden-add-character');
-            const left = slot ? Math.max(gallery.left, rect.left) : rect.left;
-            const right = slot ? Math.min(gallery.right, rect.right) : rect.right;
-            const { top, bottom } = rect;
+            const { left, right, top, bottom } = rect;
             if (right <= left || right <= 0 || left >= innerWidth || bottom <= 0 || top >= innerHeight) continue;
             const style = getComputedStyle(button);
             if (style.visibility !== 'visible') continue;
@@ -59,7 +55,8 @@ function maskButtons(sky) {
             }
         }
         while (mask.childElementCount > buttons.length) mask.lastElementChild.remove();
-        if (shell.hasAttribute('data-animating')) schedule();
+        // The Home entrance moves the toolbar without resizing it.
+        if (shell.hasAttribute('data-animating') || characters.getAnimations().some(animation => animation.animationName === 'eden-arrive')) schedule();
     }
 
     function schedule() {
@@ -67,7 +64,7 @@ function maskButtons(sky) {
     }
 
     const layout = new ResizeObserver(schedule);
-    for (const el of document.querySelectorAll('#eden-home, #eden-portraits, #eden-settings, #st-shell-drawer, #send_form')) layout.observe(el);
+    for (const el of document.querySelectorAll('#eden-home, #eden-portraits, #eden-characters .eden-toolbar .eden-search, #eden-settings, #st-shell-drawer, #send_form')) layout.observe(el);
     const changes = new MutationObserver(schedule);
     changes.observe(shell, { attributes: true, attributeFilter: ['data-animating', 'data-layout', 'data-open', 'data-dashboard'] });
     changes.observe(shell.querySelector('#eden-home'), { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });

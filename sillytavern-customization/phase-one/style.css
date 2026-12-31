@@ -16,15 +16,15 @@
     --st-sidebar-accent: #104437;
     --st-chat-bg: #131313;
     --st-raised: #223e2e;
-    --st-text: #eef6e3;
-    --st-muted: #adc5b7;
+    --st-text: #fff6e5;
+    --st-muted: #c4beae;
     --st-line: rgb(207 233 240 / 12%);
     --st-control-line: #7ca692;
     --st-accent: #b7d98e;
     --st-jade: #7fbf9a;
     --st-quote: #d6b77d;
     --st-focus: #cfe9f0;
-    --st-accent-ink: #eef6e3;
+    --st-accent-ink: var(--st-text);
     --st-accent-surface: #131313;
     --st-accent-pressed: #232524;
     --st-accent-border: rgb(127 191 154 / 35%);
@@ -56,6 +56,65 @@
         radial-gradient(circle at 80.31% 84.47%, rgb(207 233 240 / 4.5%) 0%, rgb(207 233 240 / 3.8%) 17.27%, rgb(207 233 240 / 2.2%) 34.55%, rgb(207 233 240 / 0.7%) 51.82%, rgb(207 233 240 / 0%) 69.1%),
         radial-gradient(circle at 80.31% 84.47%, rgb(16 68 55 / 88%) 0%, rgb(16 68 55 / 74.3%) 17.27%, rgb(16 68 55 / 44%) 34.55%, rgb(16 68 55 / 13.7%) 51.82%, rgb(16 68 55 / 0%) 69.1%);
 }
+body[data-st-shell][data-eden-theme="standard"] {
+    --SmartThemeBodyColor: var(--st-text);
+    --st-portrait-text: var(--st-text);
+    --st-secondary: #e2daca;
+    --st-portrait-muted: var(--st-muted);
+}
+
+/* Settings drawers move between the shell and the native toolbar. Popups and
+   Select2 menus can mount separately. Keep these overrides outside #sheld. */
+body[data-st-shell][data-eden-theme="standard"] > :where(
+    #st-shell, #top-settings-holder, #movingDivs, [name=templatesAndPopupsWrapper],
+    #character_context_menu, .drawer-content, dialog, [popover], .list-group,
+    .select2-container, .ui-autocomplete, .ui-tooltip, #toast-container
+) {
+    --SmartThemeEmColor: var(--st-muted);
+    --SmartThemeQuoteColor: var(--st-quote);
+    color: var(--st-text);
+
+    & :is(input, textarea)::placeholder {
+        color: var(--st-muted);
+        opacity: 1;
+    }
+    & :is(.select2-selection__placeholder, .character_name_block_sub_line, .toggle-description) {
+        color: var(--st-muted);
+    }
+    & small:where(:not(.warning, .failure, .success, .neutral_warning)) {
+        color: var(--st-secondary);
+        opacity: 1;
+    }
+    & code:not(.hljs) { color: var(--st-secondary); }
+    & :is(.model-card, .asset-download-button-text, .jg-button, .mobile-only-menu-toggle) {
+        color: var(--st-text);
+    }
+    & select option {
+        background-color: var(--st-raised);
+        color: var(--st-text);
+    }
+    & select option:checked, & #eden-settings select option:checked {
+        background-color: var(--st-sidebar-bg);
+        color: var(--st-quote);
+    }
+    & select option:disabled, & #eden-settings select option:disabled { color: var(--st-muted); }
+    & .select2-results .select2-results__option--selectable {
+        color: var(--st-secondary);
+        opacity: 1;
+    }
+    & .select2-results .select2-results__option--highlighted {
+        color: var(--st-text);
+        background-color: var(--st-raised);
+    }
+    & :is(#world_popup, #character_popup) h5 { color: var(--st-muted); }
+    & :is(.completion_prompt_manager_header, .completion_prompt_manager_prompt_name .fa-solid) {
+        --white50a: var(--st-muted);
+    }
+    & .completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name {
+        --white30a: color-mix(in srgb, var(--st-muted) 55%, transparent);
+    }
+}
+body[data-st-shell][data-eden-theme="standard"] #toast-container > .toast { color: var(--st-text); }
 body[data-st-shell] {
     font-family: var(--st-font-body);
     --mainFontFamily: var(--st-font-body);
@@ -443,7 +502,7 @@ body.reduced-motion #eden-stars > span { animation: none; }
     transition: transform var(--st-motion) var(--st-ease), visibility 0s linear var(--st-motion);
     touch-action: pan-y;
 }
-body[data-eden-theme="standard"] :is(#st-shell-drawer, #eden-settings aside) {
+body[data-eden-theme="standard"] :is(#st-shell-drawer, #eden-settings aside, #eden-history-popup, #select_chat_popup, #eden-character-picker) {
     background-image: linear-gradient(rgb(0 0 0 / 9%), rgb(0 0 0 / 12%)), var(--st-bloom-mesh);
 }
 #st-shell[data-layout=desktop] #st-shell-drawer { width: min(var(--st-sidebar-standard-width), calc(100% - 28px)); }
@@ -2063,7 +2122,7 @@ body:has(#eden-home) .popup:has(.eden-character-details) .popup-controls .menu_b
     transition-duration: .65s;
 }
 #eden-home .eden-landscape strong { font-size: clamp(22px, 2.1cqw, 29px); }
-#eden-home .eden-world-preview { color: #d7e3cf; max-width: 62%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#eden-home .eden-world-preview { color: var(--st-secondary, #d7e3cf); max-width: 62%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #eden-home .eden-landscape .eden-explore { margin-top: auto; }
 #eden-home .eden-tile {
     background: radial-gradient(ellipse at 50% 30%, #345542, transparent 78%), #17251f;
@@ -2229,9 +2288,7 @@ body[data-st-shell] :is(#select_chat_popup, #eden-history-popup, #eden-character
     border: 1px solid var(--st-line);
     border-radius: 20px;
     background-color: var(--st-sidebar-bg);
-    background-image: var(--st-granite-grain), var(--st-bloom-mesh);
-    background-size: 96px 96px, auto;
-    background-blend-mode: soft-light, normal;
+    background-image: var(--st-bloom-mesh);
     box-shadow: 0 24px 80px rgb(0 0 0 / 32%);
     color: var(--st-text);
     font: 15px/1.5 var(--st-font-body);
@@ -2387,6 +2444,54 @@ body[data-st-shell] .eden-large-dialog[open] {
     & h2 { margin: 0; font-size: clamp(18px, 3vw, 26px); }
 }
 
+/* The close handler waits for opacity before removing the dialog from the top layer. */
+body:not(.reduced-motion) :is(#eden-history-popup, #eden-character-picker)[open] {
+    --eden-dialog-ease: cubic-bezier(.22, 1, .32, 1);
+    transition: opacity 420ms ease-out, transform 560ms var(--eden-dialog-ease);
+
+    @starting-style {
+        opacity: 0;
+        transform: translateY(14px) scale(.985);
+    }
+
+    &::backdrop { transition: opacity 420ms ease-out; }
+    &[data-dialog-fade-closing] {
+        transform: translateY(7px) scale(.992);
+        transition: opacity 280ms ease-in, transform 280ms ease-in;
+    }
+    &[data-dialog-fade-closing]::backdrop { transition: opacity 280ms ease-in; }
+    & :is(.eden-history-toolbar, .eden-history-results, .eden-picker-search, .eden-character-picker-results) {
+        transition: opacity 420ms ease-out, transform 540ms var(--eden-dialog-ease);
+        @starting-style {
+            opacity: 0;
+            transform: translateY(9px);
+        }
+    }
+    & :is(.eden-history-results, .eden-character-picker-results) { transition-delay: 80ms; }
+}
+
+body:not(.reduced-motion) #eden-history-popup[open] {
+    & summary { transition: background-color 320ms ease; }
+    & summary i { transition: transform 460ms var(--eden-dialog-ease); }
+
+    /* Keep native details visible until the grid has folded shut. */
+    & .eden-history-owner::details-content {
+        display: grid;
+        grid-template-rows: 0fr;
+        opacity: 0;
+        transition: grid-template-rows 380ms ease-in-out, opacity 240ms ease,
+            content-visibility 380ms allow-discrete;
+    }
+    & .eden-history-owner[open]::details-content {
+        grid-template-rows: 1fr;
+        opacity: 1;
+        transition: grid-template-rows 520ms var(--eden-dialog-ease), opacity 380ms ease-out 50ms,
+            content-visibility 520ms allow-discrete;
+    }
+    & .eden-history-branch { min-height: 0; overflow: clip; }
+    & .eden-history-owner:not([open]) .eden-history-branch { pointer-events: none; }
+}
+
 body[data-st-shell] #eden-history-popup[open] {
     & .eden-history-toolbar { display: flex; flex-wrap: wrap; flex: none; gap: 8px; padding: 0 var(--history-gutter) 12px; }
     & .eden-history-results {
@@ -2398,54 +2503,104 @@ body[data-st-shell] #eden-history-popup[open] {
     }
     & #st-shell-search:focus-within { outline: 2px solid var(--st-quote); outline-offset: -2px; }
     & #st-shell-search input:focus { outline: none; }
-    & .st-shell-chat-row:has(> .eden-history-row-actions) {
+    & .eden-history-owner {
+        padding-block: 4px;
+        border-bottom: 1px solid var(--st-line);
+    }
+    & summary {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 14px 10px 8px;
+        border-radius: 12px;
+        cursor: pointer;
+        list-style: none;
+    }
+    & summary::-webkit-details-marker { display: none; }
+    & summary:focus-visible { outline: 2px solid var(--st-focus); outline-offset: -2px; }
+    & summary:hover, & details[open] summary { background: var(--st-raised); }
+    & summary strong { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    & summary span { color: var(--st-muted); font-size: 13px; }
+    & summary i { color: var(--st-quote); font-size: 13px; }
+    & details[open] summary i { transform: rotate(90deg); }
+    & .st-shell-chat-row {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
-        align-items: start;
+        align-items: center;
+        margin-inline-start: 25px;
+        padding-inline-start: 20px;
+        padding-block: 3px;
     }
-    & .st-shell-chat-row:has(> .eden-history-row-actions) .st-shell-result { padding-inline-end: 8px; }
+    & .st-shell-chat-row::before {
+        content: '';
+        position: absolute;
+        inset: 0 auto 50% 0;
+        width: 15px;
+        border: solid var(--st-control-line);
+        border-width: 0 0 1px 1px;
+        border-bottom-left-radius: 9px;
+    }
+    & .st-shell-chat-row:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        inset: calc(50% - 9px) auto 0 0;
+        border-left: 1px solid var(--st-control-line);
+    }
     & .eden-history-row-actions {
         display: flex;
         align-items: center;
-        margin-block-start: 4px;
+        gap: 6px;
+        margin-inline-start: 8px;
     }
     & .eden-history-row-actions .st-shell-icon {
         width: 36px;
         height: 36px;
-        color: var(--st-muted);
     }
-    & .eden-history-row-actions button:hover { color: var(--st-text); }
-    & .eden-history-row-actions [data-history-action=delete]:hover { color: var(--warning); }
-    & .st-shell-result {
-        grid-template-columns: 34px minmax(0, 1fr) auto;
-        padding-block: 14px;
+    & .eden-history-row-actions svg { width: 18px; height: 18px; }
+    & #eden-history-close { width: 36px; height: 36px; }
+    & .eden-history-row-actions [data-history-action=delete]:hover svg { color: var(--warning); }
+    & .st-shell-chat-row .st-shell-result {
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding: 10px;
     }
-    & .st-shell-result > strong { grid-area: 1 / 2; }
-    & .st-shell-result > span:not(.eden-history-info) { grid-area: 2 / 2 / 3 / -1; }
-    & .st-shell-result > .eden-history-info { grid-area: 1 / 3; font-weight: 400; text-align: end; }
+    & .st-shell-result > strong { grid-area: 1 / 1; }
+    & .st-shell-result > span:not(.eden-history-info) { grid-area: 2 / 1 / 3 / -1; }
+    & .st-shell-result > .eden-history-info { grid-area: 1 / 2; font-weight: 400; text-align: end; }
 }
 
 body[data-st-shell] #eden-character-picker {
     width: min(520px, 100% - 24px);
     height: min(400px, calc(var(--st-shell-viewport, 100dvh) - 32px));
 
-    & #eden-character-picker-search {
+    & .eden-picker-search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
         flex: none;
-        align-self: stretch;
-        width: auto;
-        min-height: 44px;
         margin: 0 var(--history-gutter) 8px;
         padding-inline: 12px;
-        border: 1px solid var(--st-line);
-        border-radius: 9px;
+        border: 1px solid var(--st-control-line);
+        border-radius: 11px;
         background: var(--st-raised);
+        color: var(--st-muted);
+    }
+    & .eden-picker-search:focus-within { outline: 2px solid var(--st-quote); outline-offset: -2px; }
+    & #eden-character-picker-search {
+        flex: 1;
+        min-width: 0;
+        min-height: 44px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
         color: var(--st-text);
         font: inherit;
         font-size: 16px;
     }
 
     & #eden-character-picker-search::placeholder { color: var(--st-muted); opacity: 1; }
-    & #eden-character-picker-search:focus { outline: 2px solid var(--st-focus); outline-offset: -2px; }
+    & #eden-character-picker-search:focus { outline: none; }
 
     & .eden-character-picker-results {
         min-height: 0;
@@ -2455,16 +2610,21 @@ body[data-st-shell] #eden-character-picker {
     }
 
     & ul { list-style: none; margin: 0; padding: 0; }
-    & li + li { border-top: 1px solid var(--st-line); }
+    & li {
+        content-visibility: auto;
+        contain-intrinsic-block-size: auto 64px;
+        padding-block: 3px;
+    }
+    & li:not([hidden]) ~ li { border-top: 1px solid var(--st-line); }
     & li button {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 11px;
         width: 100%;
-        min-height: 52px;
-        padding: 7px 8px;
+        min-height: 58px;
+        padding: 6px 12px 6px 6px;
         border: 0;
-        border-radius: 9px;
+        border-radius: 12px;
         background: transparent;
         color: var(--st-text);
         font: inherit;
@@ -2473,16 +2633,44 @@ body[data-st-shell] #eden-character-picker {
         cursor: pointer;
     }
 
-    & li button:hover { background: var(--st-raised); }
+    & li button span { min-width: 0; font-weight: 500; }
+    & li button:is(:hover, :focus-visible) { background-color: var(--st-raised); }
     & li button:focus-visible { outline: 2px solid var(--st-focus); outline-offset: -2px; }
     & li img {
         flex: none;
-        width: 36px;
-        height: 36px;
+        box-sizing: content-box;
+        width: 40px;
+        height: 40px;
+        padding: 2px;
+        border: 1px solid color-mix(in srgb, var(--st-quote) 45%, transparent);
         border-radius: 50%;
         object-fit: cover;
-        object-position: center 22%;
+        object-position: center 12%;
     }
+    & li button:is(:hover, :focus-visible) img { border-color: var(--st-quote); }
+    & .eden-picker-arrow {
+        margin-inline-start: auto;
+        inline-size: 21px;
+        block-size: 21px;
+        color: var(--st-text);
+    }
+    & .eden-picker-arrow g { transform: scaleX(-1); transform-origin: center; }
+}
+
+body:not(.reduced-motion) #eden-character-picker[open] {
+    & li:nth-child(3n+2) { --arrow-phase: -220ms; }
+    & li:nth-child(3n) { --arrow-phase: -440ms; }
+    & .eden-picker-arrow {
+        animation: eden-picker-point 2.8s ease-in-out var(--arrow-phase, 0ms) infinite;
+        transition: translate 420ms var(--eden-dialog-ease);
+    }
+    & li img { transition: border-color 220ms ease; }
+    & li button:is(:hover, :focus-visible) .eden-picker-arrow { translate: 3px 0; }
+}
+
+@keyframes eden-picker-point {
+    0%, 100% { transform: translateX(-2px); }
+    50% { transform: translateX(2px); }
 }
 
 body[data-eden-theme="optimizely"] #select_chat_popup #selectChatPopupHeaderText { font-weight: 800; }
@@ -2501,17 +2689,21 @@ body[data-eden-theme="preset"] #select_chat_popup #selectChatPopupHeaderText { f
         & :is(#select_chat_cross, .renameChatButton, .select_chat_actions > div) { width: 42px; height: 42px; }
     }
     body[data-st-shell] #eden-history-popup[open] {
-        & .st-shell-chat-row:has(> .eden-history-row-actions) { grid-template-columns: minmax(0, 1fr); }
-        & .eden-history-row-actions { justify-content: flex-end; margin-block-start: 0; }
+        & .st-shell-chat-row { grid-template-columns: minmax(0, 1fr); padding-inline-start: 14px; }
+        & .st-shell-chat-row::before { bottom: calc(50% + 22px); width: 10px; }
+        & .st-shell-chat-row:not(:last-child)::after { top: calc(50% - 31px); }
+        & .eden-history-row-actions { justify-content: flex-end; margin-block: 4px 8px; }
+        & #eden-history-close { width: 44px; height: 44px; }
         & .eden-history-row-actions .st-shell-icon { width: 44px; height: 44px; }
-        & .st-shell-result { grid-template-columns: 34px minmax(0, 1fr); }
-        & .st-shell-result > .eden-history-info { grid-area: 3 / 2; text-align: start; white-space: normal; }
+        & .st-shell-chat-row .st-shell-result { grid-template-columns: minmax(0, 1fr); padding-bottom: 2px; }
+        & .st-shell-result > .eden-history-info { grid-area: 3 / 1; text-align: start; white-space: normal; }
     }
 }
 
 @media (max-width: 440px) {
-    body[data-st-shell] #select_chat_popup .menu_button {
-        & i:first-child { display: none; }
+    body[data-st-shell] #eden-history-popup #st-shell-search input::placeholder { font-size: 14px; }
+    body[data-st-shell] :is(#select_chat_popup, #eden-history-popup) .menu_button {
+        & :is(i, svg):first-child { display: none; }
         & span { font-size: 13px; }
     }
 }
@@ -2523,12 +2715,12 @@ body[data-eden-theme="preset"] #select_chat_popup #selectChatPopupHeaderText { f
 #st-shell [aria-current=page] svg { color: var(--st-quote); }
 #st-shell .eden-history-head { display: flex; align-items: center; margin-top: 17px; padding: 12px 0 6px 9px; border-top: 1px solid var(--st-line); }
 #st-shell .eden-history-head span { flex: 1; min-width: 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; font-size: 15px; }
-#st-shell .eden-history-head button { width: 34px; height: 36px; color: #fff; }
+#st-shell .eden-history-head button { width: 34px; height: 36px; color: var(--st-text); }
 #st-shell .eden-history-head button svg { width: 18px; height: 18px; }
 #st-shell .st-shell-list h3 { font: 500 12px/1.5 var(--st-font-body); margin-block: 15px 3px; color: var(--st-muted); }
 #st-shell .st-shell-scroller [data-view=conversations] { padding-block-start: 0; }
 #st-shell .st-shell-result { grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 2px 10px; padding: 9px 8px; border: 0; border-radius: 11px; }
-#st-shell .st-shell-result .eden-chat-avatar { grid-row: 1 / span 2; min-width: 0; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; object-fit: cover; object-position: center 22%; }
+#st-shell :is(.st-shell-result, .eden-history-owner) .eden-chat-avatar { grid-row: 1 / span 2; flex: none; min-width: 0; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; object-fit: cover; object-position: center 22%; }
 #st-shell .st-shell-result span { font-size: 12px; }
 #st-shell .st-shell-footer { padding-block: 10px; }
 #st-shell[data-layout=mobile] .eden-history-head button { width: 44px; height: 44px; }

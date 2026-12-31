@@ -37,7 +37,7 @@ export const THEMES = [
             surface: '#1b3024',
             accent: '#b7d98e',
             highlight: '#d6b77d',
-            text: '#eef6e3',
+            text: '#fff6e5',
             border: 'rgb(207 233 240 / 24%)',
         },
         fonts: {

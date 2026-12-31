@@ -6,14 +6,15 @@ colors:
   emerald-depth: "#024537"
   chat-bg: "#131313"
   forest-raised: "#1b3626"
-  primary-text: "#eef6e3"
-  muted-text: "#adc5b7"
+  primary-text: "#fff6e5"
+  secondary-text: "#e2daca"
+  muted-text: "#c4beae"
   quiet-line: "rgb(207 233 240 / 12%)"
   control-line: "#7ca692"
   matcha-accent: "#b7d98e"
   jade-accent: "#7fbf9a"
   sky-focus: "#cfe9f0"
-  accent-ink: "#eef6e3"
+  accent-ink: "#fff6e5"
   accent-surface: "#131313"
   accent-pressed: "#232524"
 typography:
@@ -108,8 +109,11 @@ Anchored on `#152a1c` (main forest) transitioning into `#024537` (emerald depth)
 - **Forest (`#152a1c`):** main drawer and header base.
 - **Emerald Depth (`#024537`):** secondary Bloom Field mesh gradient stop.
 - **Raised Forest (`#1b3626`):** search field and hovered navigation rows.
-- **Primary Text (`#EEF6E3`):** labels and conversation destinations.
-- **Muted Text (`#adc5b7`):** secondary labels and metadata.
+- **Primary text** (`#FFF6E5`) for headings, labels, controls and navigation.
+- **Secondary text** (`#E2DACA`) for helper text, portrait subtitles and dropdown choices.
+- **Muted text** (`#C4BEAE`) for placeholders and metadata.
+
+The Standard theme uses these shades in Eden pages, native panels and detached menus. Keep settings overrides outside the conversation and composer so their emphasis, quote and input colors stay independent.
 - **Quiet Line (`rgb(207 233 240 / 12%)`):** translucent separators and subtle borders.
 - **Control Line (`#7ca692`):** visible search-field boundary (`5.60:1` outer / `4.82:1` inner).
 

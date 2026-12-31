@@ -1,8 +1,9 @@
 import {
     doNavbarIconClick, getCurrentChatDetails, getCurrentChatId, selectCharacterById, newAssistantChat,
     openCharacterChat, setActiveCharacter, setActiveGroup, saveSettingsDebounced, isChatSaving, closeCurrentChat,
-    deleteCharacterChatByName, isChatLoading, importCharacterChat, saveChatConditional, default_avatar, doNewChat,
+    deleteCharacterChatByName, isChatLoading, importCharacterChat, saveChatConditional, default_avatar, doNewChat, renameGroupOrCharacterChat,
 } from '/script.js';
+import { renderTemplateAsync } from '/scripts/templates.js';
 import { createNewGroupChat, deleteGroupChatByName, getGroupAvatar, importGroupChat, openGroupById, openGroupChat } from '/scripts/group-chats.js';
 import { BackupsBrowser } from '/scripts/chat-backups.js';
 import { Popup, POPUP_RESULT, POPUP_TYPE } from '/scripts/popup.js';
@@ -12,7 +13,7 @@ import { download, getFileExtension, timestampToMoment } from '/scripts/utils.js
 import { getPermanentAssistantAvatar } from '/scripts/welcome-screen.js';
 import { mountSettings } from './settings.js';
 import { mountHome } from './home.js';
-import { paletteIcon } from './dashboard-icons.js';
+import { paletteIcon, plusIcon, uploadIcon } from './dashboard-icons.js';
 import { mountPixelStars } from './pixel-stars.js';
 import { BACKGROUND_MODES, THEMES, applyEdenTheme, getSavedBackgroundMode, getSavedThemeId, saveBackgroundMode, saveThemeId } from './themes.js';
 import { applyLocale, t, translate } from '/scripts/i18n.js';
@@ -211,8 +212,8 @@ function init() {
                 ${iconButton('eden-history-close', 'close', 'Close')}
             </header>
             <div class="eden-history-toolbar">
-                <button type="button" class="menu_button menu_button_icon" id="eden-history-new"><i class="fa-solid fa-plus" aria-hidden="true"></i><span data-i18n="New Chat">New Chat</span></button>
-                <button type="button" class="menu_button menu_button_icon" id="eden-history-import"><i class="fa-solid fa-file-import" aria-hidden="true"></i><span data-i18n="Import Chat">Import Chat</span></button>
+                <button type="button" class="menu_button menu_button_icon" id="eden-history-new">${plusIcon}<span data-i18n="New Chat">New Chat</span></button>
+                <button type="button" class="menu_button menu_button_icon" id="eden-history-import">${uploadIcon}<span data-i18n="Import Chat">Import Chat</span></button>
                 <input type="file" id="eden-history-files" accept=".json,.jsonl" multiple hidden>
             </div>
             <div class="eden-history-results"></div>
@@ -222,8 +223,11 @@ function init() {
                 <h2 id="eden-character-picker-title" data-i18n="New Chat">New Chat</h2>
                 ${iconButton('eden-character-picker-close', 'close', 'Close')}
             </header>
-            <input id="eden-character-picker-search" class="text_pole" type="search" autocomplete="off" autofocus
-                placeholder="Search characters" aria-label="Search characters" data-i18n="[placeholder]Search characters;[aria-label]Search characters">
+            <label class="eden-picker-search">
+                ${svg('search')}
+                <input id="eden-character-picker-search" class="text_pole" type="search" autocomplete="off" autofocus
+                    placeholder="Search characters" aria-label="Search characters" data-i18n="[placeholder]Search characters;[aria-label]Search characters">
+            </label>
             <div class="eden-character-picker-results">
                 <ul></ul>
                 <p class="st-shell-status" role="status" data-i18n="No characters found." hidden>No characters found.</p>
@@ -308,18 +312,21 @@ function init() {
     const historyActionTemplate = document.createElement('template');
     historyActionTemplate.innerHTML = applyLocale(`
         <div class="eden-history-row-actions">
+            <button type="button" class="st-shell-icon" data-history-action="rename" title="Rename chat file"
+                aria-label="Rename chat file" data-i18n="[title]Rename chat file;[aria-label]Rename chat file"><i class="fa-solid fa-pencil" aria-hidden="true"></i></button>
             <button type="button" class="st-shell-icon" data-history-action="jsonl" title="Export JSONL chat file"
                 aria-label="Export JSONL chat file" data-i18n="[title]Export JSONL chat file;[aria-label]Export JSONL chat file"><i class="fa-solid fa-file-export" aria-hidden="true"></i></button>
             <button type="button" class="st-shell-icon" data-history-action="txt" title="Download chat as plain text document"
                 aria-label="Download chat as plain text document" data-i18n="[title]Download chat as plain text document;[aria-label]Download chat as plain text document"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></button>
             <button type="button" class="st-shell-icon" data-history-action="delete" title="Delete chat file"
-                aria-label="Delete chat file" data-i18n="[title]Delete chat file;[aria-label]Delete chat file"><i class="fa-solid fa-skull" aria-hidden="true"></i></button>
+                aria-label="Delete chat file" data-i18n="[title]Delete chat file;[aria-label]Delete chat file">${svg('trash')}</button>
         </div>`);
     const drawerHead = $('.st-shell-drawer-head', root);
     const drawerContent = [drawerHead, $('.eden-destinations', root), scroller, $('.st-shell-footer', root)];
     const historyTrigger = $('#eden-search', root);
     historyTrigger.dataset.route = 'manage';
     historyTrigger.setAttribute('aria-haspopup', 'dialog');
+    historyTrigger.setAttribute('aria-controls', 'eden-history-popup');
     const compose = $('#eden-new', root);
     const mobileCompose = $('#st-shell-mobile-new', root);
     compose.dataset.route = 'new';
@@ -331,6 +338,13 @@ function init() {
     const characterPicker = $('#eden-character-picker', root);
     const characterSearch = $('#eden-character-picker-search', characterPicker);
     const characterList = $('ul', characterPicker);
+    // The picker fits four full rows and part of a fifth.
+    const eagerPortraitCount = 5;
+    // Mirror the sidebar chevrons before its animation applies transforms to each path.
+    const menuIcon = $('#st-shell-desktop-menu svg', root);
+    const pickerArrow = menuIcon.cloneNode(false);
+    pickerArrow.classList.add('eden-picker-arrow');
+    pickerArrow.append($('.st-nav-chevrons', menuIcon).cloneNode(true));
     const noCharacters = $('[role=status]', characterPicker);
     const closeCharacterPicker = bindFadingDialog(characterPicker, $('#eden-character-picker-close', characterPicker));
 
@@ -377,6 +391,7 @@ function init() {
     });
     let historyScrollTop = 0;
     let historyPageSize = 30;
+    const expandedHistory = new Map();
     const closeGlobalHistory = bindFadingDialog(globalHistory, $('#eden-history-close', globalHistory));
     globalHistory.addEventListener('close', () => {
         if (globalHistory.open) return;
@@ -960,8 +975,9 @@ function init() {
         };
         addOptions(characters, t`Characters`);
         addOptions(groups, t`Groups`);
-        const assistant = characters.findIndex(character => character.avatar === getPermanentAssistantAvatar());
-        if (assistant >= 0) select.value = String(assistant);
+        const active = ctx.groupId ? groups.find(group => group.id === ctx.groupId) : ctx.characters[ctx.characterId];
+        const target = active || characters.find(character => character.avatar === getPermanentAssistantAvatar());
+        if (target) select.value = String(destinations.indexOf(target));
         label.append(select);
         const result = await new Popup(label, POPUP_TYPE.CONFIRM, '', {
             okButton: t`Import Chat`,
@@ -1015,10 +1031,76 @@ function init() {
         }
     }
 
+    function conversationAvatar(entry, entity, getThumbnailUrl) {
+        const avatar = entry.group && entity ? getGroupAvatar(entity)[0] : document.createElement('img');
+        if (avatar instanceof HTMLImageElement) {
+            avatar.src = entity?.avatar ? getThumbnailUrl('avatar', entity.avatar) : 'img/logo.svg';
+            avatar.alt = '';
+            avatar.loading = 'lazy';
+        }
+        avatar.classList.add('eden-chat-avatar');
+        return avatar;
+    }
+
+    function renderHistorySections(ownerOf, makeRow, searching) {
+        const rows = document.createDocumentFragment();
+        const sections = new Map();
+        const { getThumbnailUrl } = context();
+        const focusedOwner = document.activeElement?.closest('.eden-history-owner')?.dataset.owner;
+        const current = currentConversation();
+        const active = current && ownerOf(current);
+        for (const [index, entry] of entries.entries()) {
+            const entity = ownerOf(entry);
+            const key = entry.group ? `group:${entry.group}` : `character:${entry.avatar}`;
+            if (!sections.has(key)) sections.set(key, { key, entity, chats: [] });
+            sections.get(key).chats.push({ index, entry });
+        }
+        const ordered = [...sections.values()];
+        const first = ordered.find(section => active && section.entity === active) || ordered[0];
+        for (const { key, entity, chats } of ordered) {
+            const details = document.createElement('details');
+            details.className = 'eden-history-owner';
+            details.dataset.owner = key;
+            const summary = document.createElement('summary');
+            const name = document.createElement('strong');
+            name.textContent = entity?.name || t`Conversation`;
+            const count = document.createElement('span');
+            count.textContent = chats.length === 1 ? t`1 chat` : t`${chats.length} chats`;
+            const arrow = document.createElement('i');
+            arrow.className = 'fa-solid fa-chevron-right';
+            arrow.setAttribute('aria-hidden', 'true');
+            summary.append(conversationAvatar(chats[0].entry, entity, getThumbnailUrl), name, count, arrow);
+            const branch = document.createElement('div');
+            branch.className = 'eden-history-branch';
+            details.append(summary, branch);
+            // A collapsed character can own hundreds of chats. Build those rows only on first expansion.
+            const populate = () => {
+                if (branch.childElementCount) return;
+                for (const { index, entry } of chats) branch.append(makeRow(index, entry, entity));
+            };
+            details.open = searching || (expandedHistory.get(key) ?? key === first.key);
+            if (details.open) populate();
+            details.addEventListener('toggle', () => {
+                if (!details.isConnected) return;
+                if (!searching) expandedHistory.set(key, details.open);
+                if (details.open) populate();
+            });
+            if (key === first.key) rows.prepend(details);
+            else rows.append(details);
+        }
+        list.replaceChildren(rows);
+        if (focusedOwner) {
+            const section = [...list.children].find(owner => owner.dataset.owner === focusedOwner);
+            (section?.firstElementChild || input).focus({ preventScroll: true });
+        }
+    }
+
     async function loadConversations(keepRows = false) {
         cancelSearch();
         const key = requestKey;
-        const searchActive = globalHistory.open || view === 'history';
+        const grouped = globalHistory.open;
+        if (grouped) clearTimeout(historyTimer);
+        const searchActive = grouped || view === 'history';
         const query = searchActive ? input.value.trim() : '';
         if (!keepRows) clearConversationResults();
         more.hidden = true;
@@ -1026,64 +1108,52 @@ function init() {
         list.setAttribute('aria-busy', 'true');
         request = new AbortController();
         try {
-            const r = await fetch(query ? '/api/chats/search' : '/api/chats/recent', {
+            // A page of recent files can split one character's history across several pages.
+            const search = grouped || Boolean(query);
+            const params = search ? { all: true, query } : { pinned: [...chatPins.values()] };
+            if (!grouped) params.max = pageSize + 1;
+            const r = await fetch(search ? '/api/chats/search' : '/api/chats/recent', {
                 method: 'POST', headers: context().getRequestHeaders(),
-                body: JSON.stringify({ ...(query ? { all: true, query } : { pinned: [...chatPins.values()] }), max: pageSize + 1 }),
+                body: JSON.stringify(params),
                 signal: request.signal,
             });
             if (!r.ok) throw new Error(`HTTP ${r.status}`);
             let data = await r.json();
             if (key !== requestKey) return false;
-            if (query) data = data.map(entry => ({ ...entry, file_name: `${entry.file_name}.jsonl` }));
+            if (search) data = data.map(entry => ({ ...entry, file_name: `${entry.file_name}.jsonl` }));
             if (list.contains(chatMenuAnchor)) closeChatMenu(true);
             const focusedAction = list.contains(document.activeElement) && document.activeElement.dataset.chatActionIndex;
             const focusedEntry = entries[focusedAction];
             const pinned = item => chatPins.has(chatKey(item));
-            const unpinned = data.filter(item => !pinned(item));
-            entries = (query ? data.slice(0, pageSize) : [...data.filter(pinned), ...unpinned.slice(0, pageSize)]).sort((a, b) =>
+            const unpinned = search ? data : data.filter(item => !pinned(item));
+            entries = grouped ? data : [...(search ? [] : data.filter(pinned)), ...unpinned.slice(0, pageSize)];
+            entries.sort((a, b) =>
                 Number(pinned(b)) - Number(pinned(a)) || (timestampToMoment(b.last_mes).valueOf() || 0) - (timestampToMoment(a.last_mes).valueOf() || 0));
             const ctx = context();
             const characters = new Map(ctx.characters.map(c => [c.avatar, c]));
             const groups = new Map(ctx.groups.map(g => [String(g.id), g]));
-            const today = timestampToMoment(new Date().setHours(0, 0, 0, 0));
-            const rows = document.createDocumentFragment();
-            let lastDay;
-            for (const [i, entry] of entries.entries()) {
-                const entity = entry.group ? groups.get(String(entry.group)) : characters.get(entry.avatar);
-                const date = timestampToMoment(entry.last_mes);
-                const days = today.diff(date.clone().startOf('day'), 'days');
-                const day = pinned(entry) ? t`Pinned` : !date.isValid() ? t`Undated` : days === 0 ? t`Today` : days === 1 ? t`Yesterday` : date.format(today.year() === date.year() ? 'MMM D' : 'LL');
-                if (day !== lastDay) {
-                    const heading = document.createElement('h3');
-                    heading.textContent = day;
-                    rows.append(heading);
-                    lastDay = day;
-                }
+            const ownerOf = entry => entry.group ? groups.get(String(entry.group)) : characters.get(entry.avatar);
+            function makeRow(i, entry, entity) {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.dataset.chatIndex = String(i);
                 button.className = 'st-shell-result';
-                const avatar = entry.group && entity ? getGroupAvatar(entity)[0] : document.createElement('img');
-                if (avatar instanceof HTMLImageElement) {
-                    avatar.src = entity?.avatar ? ctx.getThumbnailUrl('avatar', entity.avatar) : 'img/logo.svg';
-                    avatar.alt = '';
-                    avatar.loading = 'lazy';
-                }
-                avatar.classList.add('eden-chat-avatar');
+                if (!grouped) button.append(conversationAvatar(entry, entity, ctx.getThumbnailUrl));
                 const filename = chatFilename(entry);
                 button.title = filename;
                 if (entity && filename === getCurrentChatId() && (entry.group ? String(entry.group) === String(ctx.groupId) : entity === ctx.characters[ctx.characterId])) {
                     button.setAttribute('aria-current', 'page');
                 }
                 const title = document.createElement('strong');
-                title.textContent = (globalHistory.open ? filename : entity?.name) || filename || t`Conversation`;
+                title.textContent = (!grouped && entity?.name) || filename || t`Conversation`;
                 const sub = document.createElement('span');
                 const preview = entry.match_message || entry.preview_message || entry.mes;
                 const showPreview = query || entry.group || filename.startsWith(entity?.name + ' - ');
-                sub.textContent = ((showPreview || globalHistory.open) && !entry.is_empty && preview)
-                    || (globalHistory.open ? entity?.name : filename) || t`No messages yet`;
-                button.append(avatar, title, sub);
-                if (globalHistory.open) {
+                sub.textContent = ((showPreview || grouped) && !entry.is_empty && preview)
+                    || (!grouped && filename) || t`No messages yet`;
+                button.append(title, sub);
+                if (grouped) {
+                    const date = timestampToMoment(entry.last_mes);
                     const info = document.createElement('span');
                     info.className = 'eden-history-info';
                     const count = entry.message_count ?? entry.chat_items;
@@ -1093,7 +1163,7 @@ function init() {
                 const row = document.createElement('div');
                 row.className = 'st-shell-chat-row';
                 row.append(button);
-                if (!globalHistory.open) {
+                if (!grouped) {
                     const actions = chatActionTemplate.content.firstElementChild.cloneNode(true);
                     actions.dataset.chatActionIndex = String(i);
                     row.append(actions);
@@ -1102,9 +1172,28 @@ function init() {
                     historyActions.dataset.historyIndex = String(i);
                     row.append(historyActions);
                 }
-                rows.append(row);
+                return row;
             }
-            list.replaceChildren(rows);
+            if (grouped) {
+                renderHistorySections(ownerOf, makeRow, Boolean(query));
+            } else {
+                const rows = document.createDocumentFragment();
+                const today = timestampToMoment(new Date().setHours(0, 0, 0, 0));
+                let lastDay;
+                for (const [i, entry] of entries.entries()) {
+                    const date = timestampToMoment(entry.last_mes);
+                    const days = today.diff(date.clone().startOf('day'), 'days');
+                    const day = pinned(entry) ? t`Pinned` : !date.isValid() ? t`Undated` : days === 0 ? t`Today` : days === 1 ? t`Yesterday` : date.format(today.year() === date.year() ? 'MMM D' : 'LL');
+                    if (day !== lastDay) {
+                        const heading = document.createElement('h3');
+                        heading.textContent = day;
+                        rows.append(heading);
+                        lastDay = day;
+                    }
+                    rows.append(makeRow(i, entry, ownerOf(entry)));
+                }
+                list.replaceChildren(rows);
+            }
             if (focusedEntry) {
                 const index = entries.findIndex(entry => chatKey(entry) === chatKey(focusedEntry));
                 ($(`[data-chat-action-index="${index}"]`, list) || (searchActive ? input : viewBack.hidden ? brandHome : viewBack)).focus({ preventScroll: true });
@@ -1112,7 +1201,7 @@ function init() {
             status.textContent = entries.length ? '' : query ? t`No matching conversations.` : t`No saved conversations yet.`;
             more.textContent = t`Show more conversations`;
             more.dataset.action = 'more';
-            more.hidden = (query ? data : unpinned).length <= pageSize;
+            more.hidden = grouped || unpinned.length <= pageSize;
             return true;
         } catch (error) {
             if (key !== requestKey || error.name === 'AbortError') return false;
@@ -1347,19 +1436,20 @@ function init() {
         const { characters, getThumbnailUrl } = context();
         const sorted = characters.filter(character => character.avatar && character.name)
             .sort((a, b) => a.name.localeCompare(b.name));
-        const rows = sorted.map(character => {
+        const rows = sorted.map((character, index) => {
             const item = document.createElement('li');
             const button = document.createElement('button');
             button.type = 'button';
             button.dataset.avatar = character.avatar;
             const portrait = document.createElement('img');
             portrait.alt = '';
-            portrait.loading = 'lazy';
+            portrait.loading = index < eagerPortraitCount ? 'eager' : 'lazy';
+            portrait.decoding = 'async';
             portrait.addEventListener('error', () => { portrait.src = default_avatar; }, { once: true });
             portrait.src = character.avatar === 'none' ? default_avatar : getThumbnailUrl('avatar', character.avatar);
             const name = document.createElement('span');
             name.textContent = character.name;
-            button.append(portrait, name);
+            button.append(portrait, name, pickerArrow.cloneNode(true));
             item.append(button);
             return item;
         });
@@ -1378,14 +1468,13 @@ function init() {
             return;
         }
         if (route === 'manage') {
-            if (hasHistoryTarget()) {
-                $('#option_select_chat')?.click();
-            } else if (!globalHistory.open) {
+            if (!globalHistory.open) {
                 if (conversationSection.parentElement === scroller) {
                     historyScrollTop = scroller.scrollTop;
                     historyPageSize = pageSize;
                 }
-                pageSize = 30;
+                expandedHistory.clear();
+                historyResults.scrollTop = 0;
                 input.value = '';
                 form.hidden = false;
                 historyResults.append(conversationSection);
@@ -1600,7 +1689,7 @@ function init() {
         if (!button) return;
         if (button.dataset.route) void activate(button.dataset.route, button);
         if ('chatIndex' in button.dataset) void openConversation(entries[Number(button.dataset.chatIndex)]);
-        if (button.dataset.action === 'manage') void activate('manage');
+        if (button.dataset.action === 'manage') $('#option_select_chat')?.click();
         if (button.dataset.action === 'more') {
             const previousCount = entries.length;
             pageSize += 30;
@@ -1622,6 +1711,20 @@ function init() {
         if (!entry) return;
         if (action === 'delete') {
             if (await deleteConversation(entry) && globalHistory.open) void loadConversations(true);
+        } else if (action === 'rename') {
+            const oldFileName = chatFilename(entry);
+            const popup = new Popup(await renderTemplateAsync('chatRename'), POPUP_TYPE.INPUT, oldFileName);
+            const value = await popup.show();
+            if (typeof value !== 'string' || !value.trim() || value.trim() === oldFileName) return;
+            const ctx = context();
+            if (ctx.isGenerating() || isChatLoading || isChatSaving || openingChat || deletingChat) {
+                toastr.warning(t`Wait for the current response or save to finish.`);
+                return;
+            }
+            const characterId = entry.group ? undefined : ctx.characters.findIndex(c => c.avatar === entry.avatar);
+            if (characterId === -1) return;
+            await renameGroupOrCharacterChat({ characterId, groupId: entry.group, oldFileName, newFileName: value.trim() });
+            if (globalHistory.open) void loadConversations(true);
         } else {
             await exportConversation(entry, action);
         }
@@ -1630,7 +1733,8 @@ function init() {
         if (openingChat || context().isGenerating() || isChatSaving) return;
         await closeGlobalHistory();
         if (!root.hasAttribute('data-docked')) setOpen(false, false);
-        await newAssistantChat();
+        if (hasHistoryTarget()) $('#option_start_new_chat')?.click();
+        else await newAssistantChat();
     });
     $('#eden-history-import', globalHistory).addEventListener('click', () => historyFiles.click());
     historyFiles.addEventListener('change', () => {

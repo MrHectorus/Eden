@@ -1,4 +1,10 @@
 #eden-settings {
+    --eden-section-bg: color-mix(in srgb, var(--st-raised) 35%, var(--st-home-canvas-bg));
+    --eden-panel-gap: clamp(18px, 2.2cqi, 24px);
+    --eden-panel-padding: clamp(18px, 2.6cqi, 28px);
+    --eden-tool-gap: 8px;
+    --eden-control-height: 40px;
+    --eden-control-font: 400 14px/1.4 var(--st-font-body);
     position: fixed;
     z-index: 3008;
     inset: var(--st-shell-offset) 0 auto;
@@ -58,7 +64,7 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     padding: 0 10px;
     border: 1px solid var(--st-line);
     border-radius: 9px;
-    background: color-mix(in srgb, var(--st-home-canvas-bg) 62%, transparent);
+    background: var(--eden-field);
     color: var(--st-muted);
 }
 #eden-settings .eden-pref-search:focus-within { outline: 2px solid var(--st-quote); outline-offset: -2px; }
@@ -100,9 +106,11 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
 }
 #eden-settings #eden-settings-nav svg, #eden-settings .eden-pref-search svg { width: 17px; height: 17px; }
 #eden-settings .eden-pref-scroll {
-    padding: calc(clamp(32px, 6vh, 68px) + var(--st-inset-top)) max(5%, var(--st-inset-right)) calc(64px + var(--st-inset-bottom));
+    --eden-top: calc(clamp(24px, 4vh, 48px) + var(--st-inset-top));
+    padding: var(--eden-top) max(4%, var(--st-inset-right)) calc(48px + var(--st-inset-bottom));
+    container-type: inline-size;
 }
-#eden-settings .eden-pref-scroll > * { max-width: 760px; margin-inline: auto; }
+#eden-settings .eden-pref-scroll > * { max-width: 1120px; margin-inline: auto; }
 #eden-settings .eden-pref-results {
     margin-top: 24px;
     padding: 6px;
@@ -112,58 +120,59 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
 #eden-settings .eden-pref-results .st-shell-row:hover { background: var(--st-line); }
 #eden-settings #eden-settings-title {
     margin-block: 0;
-    font-size: clamp(24px, 2.2vw, 32px);
-    line-height: 1.25;
+    font: 650 clamp(24px, 2.2vw, 32px)/1.25 var(--st-font-body);
     letter-spacing: -.025em;
     outline: none;
 }
 #eden-settings .eden-preferences h2 {
-    margin: 32px 0 12px;
+    margin: 28px 0 14px;
     font: 600 16px/1.4 var(--st-font-body);
 }
 #eden-settings .eden-pref-group, #eden-settings .eden-theme-choices label {
-    background: color-mix(in srgb, var(--st-raised) 35%, var(--st-home-canvas-bg));
+    background: var(--eden-section-bg);
     border: 1px solid var(--st-line);
     border-radius: 14px;
 }
-#eden-settings .eden-pref-group { padding: 0 20px; }
+#eden-settings .eden-pref-group { padding: 4px var(--eden-panel-padding); }
 #eden-settings .eden-pref-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 14px;
-    min-height: 64px;
-    padding: 14px 0;
+    min-height: 76px;
+    padding: 17px 0;
     cursor: pointer;
     font-weight: 500;
 }
 #eden-settings .eden-pref-row:not([hidden]) ~ .eden-pref-row { border-top: 1px solid var(--st-line); }
+#eden-settings .eden-pref-row:has(> input[type=checkbox]) { justify-content: flex-start; }
+#eden-settings .eden-pref-row > input[type=checkbox] { order: -1; }
+#eden-settings [data-control=send_on_enter] select { min-width: 150px; }
 #eden-settings .eden-pref-row small {
     display: block;
-    margin-top: 3px;
+    margin-top: 5px;
     font: 400 13px/1.45 var(--st-font-body);
     color: var(--st-muted);
     opacity: 1;
 }
-#eden-settings .eden-pref-row select {
+#eden-settings :is(.eden-pref-row, .eden-section-links) select {
     appearance: auto;
     margin: 0;
-    min-height: 34px;
-    width: auto;
-    max-width: 55%;
-    padding: 5px 9px;
-    border: 1px solid var(--st-line);
-    border-radius: 8px;
-    background: var(--st-raised);
+    min-height: var(--eden-control-height);
+    width: min(45%, 208px);
+    padding: 7px 10px;
+    border: 1px solid var(--eden-edge);
+    border-radius: 9px;
+    background: var(--eden-field);
     color: var(--st-text);
-    font-size: 14px;
+    font: var(--eden-control-font);
     cursor: pointer;
 }
-#eden-settings select option { background: var(--st-raised); color: var(--st-text); }
-#eden-settings .eden-pref-row input[type=checkbox],
-#eden-settings #user-settings-block .checkbox_label > input[type=checkbox] {
+#eden-settings select option { background: var(--eden-field); color: var(--st-text); }
+#eden-settings :is(.eden-pref-row, .checkbox_label, #qr--settings label, .memory_contents_controls label) > input[type=checkbox] {
     appearance: none;
-    display: block;
+    transform: none;
+    place-content: stretch;
     flex: none;
     margin: 0;
     width: 36px;
@@ -176,8 +185,7 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     filter: none;
     cursor: pointer;
 }
-#eden-settings .eden-pref-row input[type=checkbox]::before,
-#eden-settings #user-settings-block .checkbox_label > input[type=checkbox]::before {
+#eden-settings :is(.eden-pref-row, .checkbox_label, #qr--settings label, .memory_contents_controls label) > input[type=checkbox]::before {
     content: "";
     transform: none;
     clip-path: none;
@@ -188,23 +196,28 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     border-radius: 50%;
     background: var(--st-text);
 }
-#eden-settings :is(.eden-pref-row, #user-settings-block .checkbox_label) > input[type=checkbox]:checked { background: var(--st-quote); }
-#eden-settings :is(.eden-pref-row, #user-settings-block .checkbox_label) > input[type=checkbox]:checked::before { margin-inline-start: auto; background: var(--st-home-canvas-bg); }
+#eden-settings :is(.eden-pref-row, .checkbox_label, #qr--settings label, .memory_contents_controls label) > input[type=checkbox]:checked { background: var(--st-quote); }
+#eden-settings :is(.eden-pref-row, .checkbox_label, #qr--settings label, .memory_contents_controls label) > input[type=checkbox]:checked::before { margin-inline-start: auto; background: var(--st-home-canvas-bg); }
 #eden-settings .eden-scale { display: flex; align-items: center; gap: 8px; width: min(45%, 208px); }
-#eden-settings .eden-scale input {
+#eden-settings .eden-pref-scroll input[type=range] {
     min-width: 0;
     width: 100%;
-    height: 28px;
+    height: 24px !important;
     margin: 0;
-    background: linear-gradient(var(--st-control-line), var(--st-control-line)) center / 100% 3px no-repeat;
-    box-shadow: none;
+    background: linear-gradient(var(--st-control-line), var(--st-control-line)) center / 100% 3px no-repeat !important;
+    box-shadow: none !important;
     filter: none;
     cursor: pointer;
 }
-#eden-settings .eden-scale input::-webkit-slider-thumb { background: var(--st-quote); border-color: var(--st-home-canvas-bg); width: 18px; height: 18px; }
-#eden-settings .eden-scale input::-moz-range-thumb { background: var(--st-quote); border-color: var(--st-home-canvas-bg); }
+#eden-settings input[type=range]::-webkit-slider-thumb { background: var(--st-quote); border-color: var(--st-home-canvas-bg); width: 18px; height: 18px; }
+#eden-settings input[type=range]::-moz-range-thumb { background: var(--st-quote); border-color: var(--st-home-canvas-bg); }
 #eden-settings output { flex: 0 0 44px; text-align: end; font: 500 14px var(--st-font-body); font-variant-numeric: tabular-nums; }
-#eden-settings .eden-theme-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+#eden-settings .eden-theme-choices {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(7px, 1.4cqi, 16px);
+    container-type: inline-size;
+}
 #eden-settings [aria-labelledby="eden-background-title"] {
     container-type: inline-size;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -219,9 +232,10 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
 #eden-settings .eden-theme-choices label {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: clamp(42px, 14.5cqi, 80px) minmax(20px, auto);
     align-items: center;
-    gap: 12px;
-    padding: 6px 6px 13px;
+    gap: 14px 4px;
+    padding: 8px 8px 15px;
     cursor: pointer;
 }
 #eden-settings .eden-theme-choices label:hover { border-color: var(--st-control-line); }
@@ -243,25 +257,22 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     outline: none;
 }
 #eden-settings .eden-theme-choices input:checked { border: 5px solid var(--st-quote); }
-#eden-settings .eden-background-swatch {
+#eden-settings :is(.eden-mini, .eden-background-swatch) {
     grid-column: 1 / -1;
-    height: clamp(42px, 7vw, 72px);
+    align-self: stretch;
     border-radius: 9px;
 }
 #eden-settings .eden-background-swatch::after { inset-inline: 35%; }
 
 /* Miniature Eden conversations use each theme's own palette. */
 #eden-settings .eden-mini {
-    grid-column: 1 / -1;
     display: grid;
     grid-template-columns: 26% 1fr;
     grid-template-rows: 1fr 1fr 1fr;
     gap: 9% 7%;
-    aspect-ratio: 1.95;
     padding-block: 8%;
     padding-inline-end: 7%;
     overflow: hidden;
-    border-radius: 9px;
     background: var(--preview-bg);
     color: var(--preview-text);
 }
@@ -305,56 +316,66 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     #eden-settings #eden-settings-nav { display: none; }
     #eden-settings[data-menu] #eden-settings-nav { display: block; padding-bottom: 0; }
     #eden-settings[data-menu] .eden-pref-scroll { display: none; }
-    #eden-settings .eden-pref-scroll { flex: 1; min-height: 0; padding: 22px max(14px, var(--st-inset-right)) calc(32px + var(--st-inset-bottom)) max(14px, var(--st-inset-left)); }
+    #eden-settings .eden-pref-scroll { --eden-top: 22px; flex: 1; min-height: 0; padding: var(--eden-top) max(14px, var(--st-inset-right)) calc(32px + var(--st-inset-bottom)) max(14px, var(--st-inset-left)); }
     #eden-settings #eden-settings-nav .st-shell-row { min-height: 44px; }
     #eden-settings .eden-preferences h2 { margin: 24px 0 10px; }
-    #eden-settings .eden-theme-choices { gap: 7px; }
+    #eden-settings .eden-pref-row select { width: auto; max-width: 50%; padding-inline: 7px; font-size: 16px; }
+}
+@container (max-width: 442px) {
     #eden-settings .eden-theme-choices label { padding: 4px 4px 10px; gap: 7px 0; border-radius: 10px; }
-    #eden-settings .eden-theme-name { padding-inline-start: 3px; font-size: clamp(11px, 3.2vw, 14px); }
+    #eden-settings .eden-theme-name { padding-inline-start: 3px; font-size: clamp(11px, 3.4cqi, 14px); }
     #eden-settings .eden-theme-choices input { margin-inline-end: 3px; width: 12px; height: 12px; }
     #eden-settings .eden-theme-choices input:checked { border-width: 4px; }
-    #eden-settings .eden-pref-group { padding: 0 14px; }
-    #eden-settings .eden-pref-row select { max-width: 49%; padding-inline: 5px; font-size: 16px; }
 }
 
 /* Each page hosts the live SillyTavern controls while it is selected. */
 #eden-settings .eden-section-links {
     display: flex;
     position: sticky;
-    top: calc(-1 * (clamp(32px, 6vh, 68px) + var(--st-inset-top)));
+    top: calc(-1 * var(--eden-top));
     z-index: 3;
     background: var(--st-home-canvas-bg);
     gap: 6px;
-    overflow-x: auto;
-    padding-block: 12px;
+    flex-wrap: wrap;
+    padding-block: 14px;
     margin-top: 8px;
     border-bottom: 1px solid var(--st-line);
-    scrollbar-width: thin;
+}
+#eden-settings .eden-section-links select { display: none; }
+@container (max-width: 829px) {
+    #eden-settings .eden-section-links button { display: none; }
+    #eden-settings .eden-section-links select { display: block; width: min(100%, 360px); }
+    #eden-settings .eden-section-links { padding-block: 10px; border-bottom: 0; }
+    #eden-settings .eden-section-links:not([hidden]) ~ .eden-settings-content { margin-top: 8px; }
 }
 #eden-settings .eden-section-links button {
-    border: 0;
+    border: 1px solid transparent;
     background: transparent;
     padding: 7px 10px;
     color: var(--st-muted);
     border-radius: 7px;
     white-space: nowrap;
-    font-size: 14px;
+    font: var(--eden-control-font);
+    min-height: var(--eden-control-height);
+}
+#eden-settings .eden-section-links button[aria-pressed=true] {
+    background: color-mix(in srgb, var(--st-quote) 13%, transparent);
+    color: var(--st-quote);
+    border-color: color-mix(in srgb, var(--st-quote) 35%, transparent);
 }
 #eden-settings .eden-section-links button:is(:hover, :focus-visible) { background: var(--st-raised); color: var(--st-quote); }
-#eden-settings .eden-settings-content [tabindex="-1"] { outline: none; }
+#eden-settings .eden-section-hidden { display: none !important; }
 #eden-settings .eden-pref-scroll:has(> .eden-section-links:not([hidden])) {
     scroll-padding-top: 78px;
 }
-@media (max-width: 760px) {
-    #eden-settings .eden-section-links { top: -22px; }
-}
 #eden-settings .eden-settings-content {
+    --eden-columns: minmax(0, 1fr);
     --SmartThemeBodyColor: var(--st-text);
     --SmartThemeBorderColor: var(--st-line);
     --SmartThemeBlurTintColor: var(--st-home-canvas-bg);
     --SmartThemeQuoteColor: var(--st-quote);
-    --eden-section-bg: color-mix(in srgb, var(--st-raised) 35%, var(--st-home-canvas-bg));
-    margin-top: 26px;
+    --SmartThemeEmColor: var(--st-muted);
+    margin-top: var(--eden-panel-gap);
     container-type: inline-size;
     overflow-wrap: anywhere;
 }
@@ -362,7 +383,7 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
 #eden-settings .eden-settings-content > .drawer > .drawer-toggle,
 #eden-settings :is(#left-nav-panelheader, #lm_button_panel_pin_div, #title_api),
 #eden-settings .extensions_block > div:first-child > h3,
-#eden-settings #AdvancedFormatting > div:first-child h3 > span,
+#eden-settings #AdvancedFormatting > div:first-child > h3,
 #eden-settings [name=userSettingsRowOne] h3 > span { display: none; }
 #eden-settings .eden-settings-content > .drawer > .drawer-content {
     position: relative !important;
@@ -388,7 +409,7 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     animation: none;
     z-index: auto;
 }
-#eden-settings .eden-settings-content :is(h3, h4, .standoutHeader, .inline-drawer-header) {
+#eden-settings .eden-settings-content :is(h3, h4, .standoutHeader, .inline-drawer-header, .eden-api-label) {
     font: 600 16px/1.4 var(--st-font-body);
     color: var(--st-text);
     text-shadow: none;
@@ -399,125 +420,641 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
     margin-block: 0 10px;
 }
 #eden-settings .eden-settings-content .flex-container { min-width: 0; }
-#eden-settings .eden-settings-content :is(.text_pole, select, textarea, .select2-selection) {
+#eden-settings .eden-settings-content :is(.text_pole, select, textarea:not(.select2-search__field), .select2-selection, input[type=number]) {
     min-width: 0;
     max-width: 100%;
-    border: 1px solid var(--st-line);
-    border-radius: 8px;
-    background-color: var(--st-raised);
+    border: 1px solid var(--eden-edge);
+    border-radius: 9px;
+    background-color: var(--eden-field);
     color: var(--st-text);
     box-shadow: none;
-    font: 400 14px/1.45 var(--st-font-body);
-    padding: 7px 10px;
+    font: var(--eden-control-font);
+    padding: 9px 12px;
 }
-#eden-settings .eden-settings-content select:not([multiple]) {
+#eden-settings .eden-settings-content :is(input.text_pole, input[type=number], select:not([multiple], .select2-hidden-accessible)) {
+    min-height: var(--eden-control-height);
+    margin-block: 0;
+}
+#eden-settings .eden-settings-content select:not([multiple], .select2-hidden-accessible) {
     appearance: auto;
     background-image: none;
-    min-height: 36px;
+    text-overflow: ellipsis;
     cursor: pointer;
 }
-#eden-settings .eden-settings-content :is(.menu_button, .menu_button_icon) {
-    background-color: var(--st-raised);
+#eden-settings .eden-settings-content .select2-container { max-width: 100%; }
+#eden-settings .select2-container .select2-selection {
+    height: auto;
+    min-height: var(--eden-control-height);
+    border-color: var(--eden-edge) !important;
+}
+#eden-settings .select2-selection--single .select2-selection__rendered { padding: 0 30px 0 0; line-height: 20px; }
+#eden-settings .select2-selection--single .select2-selection__arrow { height: 100%; top: 0; }
+#eden-settings .eden-settings-content .select2-container .select2-selection--multiple { padding: 2px 8px 8px 6px; }
+#eden-settings .eden-settings-content .select2-container .select2-selection--clearable { padding-right: 26px; }
+#eden-settings .select2-search--inline textarea.select2-search__field {
+    font: var(--eden-control-font);
+    border: 0;
+    background: transparent;
     color: var(--st-text);
-    border: 1px solid var(--st-line);
-    border-radius: 8px;
-    box-shadow: none;
-    min-height: 32px;
-    min-width: 32px;
-    padding: 6px;
+    padding: 0;
+    height: 22px;
+    min-height: 0;
+    margin-top: 6px;
+    opacity: 1;
 }
-#eden-settings .eden-settings-content :is(.menu_button, .menu_button_icon):hover {
-    color: var(--st-quote);
-    border-color: var(--st-control-line);
+#eden-settings #rm_api_block .select2-search--inline textarea.select2-search__field:placeholder-shown {
+    white-space: normal;
+    field-sizing: content;
+    height: auto;
+    min-height: 22px;
 }
-#eden-settings .eden-settings-content :is(.notes-link, .note-link-span, .inline-drawer-icon) { color: var(--st-quote); }
-#eden-settings .eden-settings-content .checkbox_label { min-height: 32px; }
+#eden-settings .select2-container .select2-selection__choice {
+    background: var(--eden-section-bg);
+    font: var(--eden-control-font);
+}
+#eden-settings .select2-container .select2-selection__choice__remove { background: var(--eden-field); }
+/* Select2 places its open list directly under body, outside the live drawer. */
+body:has(#eden-settings[open] .select2-container--open) > .select2-container--open {
+    --SmartThemeBodyColor: var(--st-text);
+    --SmartThemeBlurTintColor: var(--st-home-canvas-bg);
+    --SmartThemeBorderColor: var(--st-control-line);
+    font: 400 14px/1.4 var(--st-font-body);
+
+    & .select2-dropdown { background: var(--st-home-canvas-bg); text-shadow: none; }
+    & .select2-results__option--selectable { color: var(--st-text); opacity: 1; }
+    & .select2-results__option--highlighted { background: var(--st-raised); color: var(--st-quote); }
+}
+#eden-settings .eden-settings-content .menu_button {
+    width: fit-content;
+    max-width: 100%;
+    min-height: var(--eden-control-height);
+    min-width: var(--eden-control-height);
+    padding: 7px;
+    margin: 0;
+    text-shadow: none;
+    white-space: normal;
+    overflow-wrap: normal;
+}
+#eden-settings .eden-settings-content .menu_button:not([class*="fa-"]):has(span, small),
+#eden-settings #rm_api_block .menu_button_icon {
+    padding-inline: 14px;
+}
+#st-shell #eden-settings .eden-settings-content .menu_button:not(.redWarningBG, .togglable, .api_button, #third_party_extension_button) {
+    --face: color-mix(in srgb, var(--eden-field) 45%, var(--st-raised));
+    --rim: var(--eden-edge);
+    --icon: var(--eden-etched);
+    color: var(--st-text);
+}
+#eden-settings .eden-settings-content .menu_button:not([class*="fa-"]) {
+    text-transform: none;
+    letter-spacing: normal;
+}
+#st-shell #eden-settings .eden-settings-content .menu_button:not(.redWarningBG, .togglable) { border-radius: 9px; }
+#eden-settings .eden-settings-content .menu_button small { font: inherit; color: inherit; }
+#eden-settings .eden-settings-content .menu_button:focus-visible { outline: 2px solid var(--st-focus); }
+#eden-settings .eden-settings-content :is(.notes-link, .note-link-span, .inline-drawer-icon) { color: var(--st-muted); }
+#eden-settings .eden-settings-content :is(.checkbox_label, :where(#qr--settings, .memory_contents_controls) label) {
+    align-items: center;
+    min-height: 40px;
+    gap: 10px !important;
+    margin: 0;
+    text-align: start;
+}
 #eden-settings .eden-settings-content .inline-drawer-header {
-    min-height: 38px;
+    min-height: 46px;
     margin: 0;
     font-size: 15px;
 }
 #eden-settings .eden-settings-content .inline-drawer-header:hover { color: var(--st-quote); }
-#eden-settings .eden-settings-content :is(#user-settings-block-content, #AdvancedFormatting > .spaceEvenly, #rm_api_block > .flexFlowColumn, #ai_response_configuration, .extensions_block) {
+#eden-settings :is(#user-settings-block-content, #AdvancedFormatting > .spaceEvenly, #ai_response_configuration, .extensions_block) {
     display: flex;
     flex-flow: column nowrap;
-    gap: 18px !important;
+    gap: var(--eden-panel-gap) !important;
 }
-#eden-settings :is(
+#eden-settings .eden-settings-content :where(
     #user-settings-block > .flexFlowColumn,
     #user-settings-block-content > div,
     #AdvancedFormatting > .spaceEvenly > div,
+    #rm_api_block > div:has(#connection_profiles),
     #rm_api_block > .flexFlowColumn > div,
-    #ai_response_configuration > div,
+    #ai_response_configuration > div:not(#respective-ranges-and-temps),
+    #respective-ranges-and-temps > div,
     .extensions_block > div:first-child,
     #extensions_settings,
     #extensions_settings2
 ) {
     flex: none;
     width: 100%;
-    padding: 18px 20px;
+    min-width: 0;
+    padding: var(--eden-panel-padding);
     border: 1px solid var(--st-line);
     border-radius: 14px;
     background: var(--eden-section-bg);
 }
-#eden-settings #user-settings-block > .flexFlowColumn { gap: 14px; margin-bottom: 18px; }
-#eden-settings #user-settings-block [name=userSettingsRowOne] { gap: 12px; }
-#eden-settings #UI-language-block { flex: 1; }
-#eden-settings #version_display { color: var(--st-muted); }
-#eden-settings #settingsSearch { min-height: 38px; }
-#eden-settings #user-settings-block-content > div { gap: 16px; }
-#eden-settings #user-settings-block .checkbox_label {
-    flex-direction: row-reverse;
-    justify-content: space-between;
+@container (min-width: 720px) {
+    #eden-settings .eden-settings-content { --eden-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Preserve the native preset controls, including each provider's file input. */
+#eden-settings .eden-settings-content .title_restorable {
+    justify-content: flex-start !important;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+}
+#eden-settings :is(#UI-presets-block, #respective-presets-block, #AdvancedFormatting) .flex-container:has(> :is(#themes, select[data-preset-manager-for])) {
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap !important;
+    gap: var(--eden-tool-gap) !important;
+
+    & > select { flex: 1 1 208px; max-width: 510px; margin: 0; }
+    & > .flex-container { margin: 0 !important; gap: var(--eden-tool-gap) !important; }
+    @container (max-width: 610px) {
+        & > select { flex-basis: 100%; max-width: 100%; }
+    }
+}
+#eden-settings #respective-presets-block .standoutHeader { margin-bottom: 10px !important; }
+
+/* Application settings */
+#eden-settings #user-settings-block > .flexFlowColumn {
+    flex-flow: row wrap;
+    gap: 16px var(--eden-panel-gap);
+    margin-bottom: var(--eden-panel-gap);
+}
+#eden-settings #user-settings-block :is([name=userSettingsRowOne], [name=UserSettingsRowTwo], #account_controls, #UI-language-block) {
+    justify-content: flex-start;
+    align-items: center !important;
+    flex-wrap: wrap;
     gap: 12px;
-    min-height: 46px;
-    padding-block: 6px;
+}
+#eden-settings [name=userSettingsRowOne] { flex: 1 1 510px; }
+#eden-settings [name=UserSettingsRowTwo] { flex: 1 1 370px; }
+#eden-settings #UI-language-block { flex: 1 1 214px; max-width: 360px; }
+#eden-settings #ui_language_select { min-width: 108px; }
+#eden-settings #version_display { color: var(--st-muted); }
+#eden-settings #settingsSearch { flex: 1 1 140px; max-width: 440px; min-height: var(--eden-control-height); margin: 0; }
+#eden-settings #user-settings-block-content > div,
+#eden-settings #user-settings-block [name=themeElements] { gap: var(--eden-panel-gap) !important; }
+#eden-settings #UI-presets-block { gap: 0; }
+#eden-settings #user-settings-block .checkbox_label { min-height: 48px; padding-block: 8px; }
+#eden-settings #user-settings-block .checkbox_label small,
+#eden-settings #user-settings-block .flexBasis48p > small { font-size: 14px; opacity: 1; }
+#eden-settings #user-settings-block :is(
+    [name=AvatarAndChatDisplay], [name=themeToggles],
+    [name=CharacterHandlingToggles], [name=MiscellaneousToggles], [name=ChatMessageHandlingToggles],
+    [name=STscriptToggles] > div, .flex-container:has(> .flexBasis48p)
+) {
+    display: grid;
+    grid-template-columns: var(--eden-columns);
+    align-items: center;
+    gap: 0 var(--eden-panel-padding);
+}
+#eden-settings #user-settings-block :is([name=AvatarAndChatDisplay], .flex-container:has(> .flexBasis48p)) { row-gap: 18px; }
+#eden-settings #user-settings-block :is(
+    h4, .inline-drawer, #CustomCSS-block, [name=STscriptToggles] label:not(.checkbox_label),
+    .flex-container:has(> .flexBasis48p, > #reload_chat, > #send_on_enter)
+) { grid-column: 1 / -1; }
+#eden-settings #user-settings-block :is([name=themeElements] > hr, #CustomCSS-block h4) { margin: 0; }
+#eden-settings #user-settings-block [name=AvatarAndChatDisplay] > div {
+    display: grid;
+    grid-template-columns: minmax(106px, 30%) minmax(0, 1fr);
+    align-items: center !important;
+    gap: 12px;
+}
+#eden-settings :is(#user-settings-block, #left-nav-panel) .flexFlowColumn:has(> input[type=range]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 92px;
+    align-items: center;
+    gap: 6px 16px !important;
+
+    & > :is(small, label, div:has(.checkbox_label)) { grid-column: 1 / -1; text-align: start; justify-content: flex-start; }
+}
+#eden-settings #user-settings-block :is([name=CharacterHandlingToggles] > .flex-container, #examples-behavior-block, div:has(> #image_overswipe), div:has(> #send_on_enter)) {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+#eden-settings #user-settings-block div:has(> #send_on_enter) { max-width: 360px; }
+#eden-settings #user-settings-block .flexBasis48p { align-self: start; }
+#eden-settings #user-settings-block .flex-container:has(> #reload_chat) { gap: var(--eden-tool-gap); margin-block: 4px 16px; }
+#eden-settings #user-settings-block div:has(> #movingUIModeCheckBlock) { grid-column: 1; gap: 14px; }
+#eden-settings #MovingUI-presets-block { margin-block: 12px; }
+#eden-settings #MovingUI-presets-block > div { gap: var(--eden-tool-gap); }
+#eden-settings #movingUIPresets { width: min(52vw, 260px) !important; margin-top: 8px; }
+#eden-settings #CustomCSS-block { display: flex; margin-top: 12px; }
+#eden-settings #user-settings-block .checkbox-container:has(#swipes-checkbox) { display: contents; }
+#eden-settings #power-user-option-checkboxes { width: 100%; }
+#eden-settings #user-settings-block #color-picker-block {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px var(--eden-panel-gap) !important;
+}
+#eden-settings #user-settings-block .userSettingsInnerExpandable { padding-inline: 0 !important; }
+#eden-settings #user-settings-block .inline-drawer-content { padding-block: 12px; }
+#eden-settings #user-settings-block .inline-drawer-content > .flex-container { gap: 12px; }
+#eden-settings #user-settings-block .inline-drawer-content :is(select, input.text_pole, .auto_swipe) {
+    display: block;
+    margin-block: 8px 14px;
+    max-width: 440px;
+}
+#eden-settings #user-settings-block .inline-drawer-content input.text_pole { max-width: 154px; }
+#eden-settings #user-settings-block [name=AutoCompleteToggle] .inline-drawer-content { max-width: 550px; }
+#eden-settings [name=AutoCompleteToggle] div:has(> #stscript_autocomplete_font_scale) { margin-bottom: 16px; }
+#eden-settings #stscript_matching, #eden-settings #stscript_autocomplete_style { width: 100%; }
+#eden-settings [name=ChatMessageHandlingToggles] > .flex-container:has(.flexBasis48p) { margin: 8px 0 22px; }
+#eden-settings [name=AutoCompleteToggle]:not(.eden-section-hidden) + [name=STscriptToggles] { margin-top: var(--eden-panel-gap); }
+@container (min-width: 840px) {
+    #eden-settings #UI-Theme-Block {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+        align-items: end;
+    }
+    #eden-settings #UI-Theme-Block > .checkbox_label { min-height: var(--eden-control-height); }
+    #eden-settings #UI-Theme-Block > [name=themeElements] { grid-column: 1 / -1; }
+}
+
+/* API connections */
+#eden-settings .eden-settings-content #rm_api_block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--eden-panel-gap);
+}
+#eden-settings #rm_api_block > .flexFlowColumn { display: contents; }
+#eden-settings #rm_api_block > .flexFlowColumn > div:not(#main-API-selector-block) { grid-column: 1 / -1; }
+#eden-settings .eden-api-label { display: block; }
+#eden-settings #rm_api_block .flex-container { gap: var(--eden-tool-gap); }
+#eden-settings #rm_api_block > .flex-container:last-child {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    gap: 8px var(--eden-panel-padding);
+    padding-inline: var(--eden-panel-padding);
+}
+#eden-settings #rm_api_block :is(.flex-container:has(> .manage-api-keys), select, .text_pole, .select2-container):not(#connection_profiles) {
+    max-width: min(100%, 540px);
+}
+#eden-settings #rm_api_block .flex-container:has(> .manage-api-keys) { align-items: center; margin-top: 8px; }
+#eden-settings #rm_api_block :is(#openai_api > [data-source]:has(> h4), #custom_form, .flex-container:has(> .api_button)) {
+    margin-top: var(--eden-panel-gap);
+    padding-top: var(--eden-panel-gap);
+    border-top: 1px solid var(--st-line);
+}
+#eden-settings #rm_api_block .online_status { margin-block: 16px 0; }
+#eden-settings #rm_api_block :is(#model_sorting_form, #openai_api > .inline-drawer) { margin-top: 12px; }
+#eden-settings #rm_api_block #openai_api > h4 { margin-bottom: 10px !important; }
+#eden-settings #rm_api_block :where(
+    #prompt_post_processing_form,
+    :is(form, [data-source], [data-tg-type]) > div:not(:first-child):has(> h4),
+    :is(form, [data-source], [data-tg-type]) :is(select, input, div) + h4
+) {
+    margin-top: var(--eden-panel-gap);
+}
+#eden-settings #rm_api_block :is([data-tg-type] > .flex1, #kobold_api_block) > small { display: block; margin-bottom: 8px; }
+#eden-settings #rm_api_block [data-tg-type].flexFlowColumn { gap: 0; }
+#eden-settings #rm_api_block h4 + .flex-container:has(.manage-api-keys) { margin-top: 0; }
+#eden-settings #rm_api_block .select2-selection__placeholder { display: block; overflow: hidden; text-overflow: ellipsis; }
+#eden-settings #custom_provider_error:empty { display: none; }
+#eden-settings #custom_endpoint_block > .flex-container + div { margin-top: 8px; }
+#eden-settings #rm_api_block div:has(> .openrouter_view_credits) { font-size: 13px; line-height: 1.6; }
+#eden-settings #rm_api_block div:has(> .openrouter_view_credits) small { font-size: inherit; }
+#eden-settings :is(#rm_api_block, #user-settings-block, #left-nav-panel) .inline-drawer-header {
+    justify-content: flex-start;
+    gap: 12px;
+    padding-inline: 0;
+}
+#eden-settings #rm_api_block .inline-drawer-header { max-width: 540px; }
+#eden-settings #rm_api_block .inline-drawer-content { max-width: 650px; }
+
+/* Response settings. A connector without a range panel gets the whole row. */
+#eden-settings #left-nav-panel .scrollableInner { overflow: visible; height: auto; max-height: none; padding: 0; margin-top: 16px; }
+#eden-settings #left-nav-panel #ai_response_configuration { flex-flow: row wrap; align-items: start; }
+#eden-settings #respective-ranges-and-temps { display: contents; }
+#eden-settings #ai_response_configuration :is(#respective-ranges-and-temps > div, #advanced-ai-config-block) { flex: 1 1 370px; }
+#eden-settings #left-nav-panel .range-block {
+    justify-content: flex-start;
+    gap: 6px 14px;
+    margin-bottom: 18px;
+}
+#eden-settings #left-nav-panel .range-block:last-child { margin-bottom: 0; }
+#eden-settings #left-nav-panel .range-block-title { text-align: start; }
+#eden-settings #left-nav-panel .range-block .range-block-range-and-counter { gap: 16px; align-items: center; min-width: 0; }
+#eden-settings #left-nav-panel .range-block-counter { margin: 0; flex: 0 0 92px; }
+#eden-settings #left-nav-panel .range-block-range { min-width: 0; }
+#eden-settings #left-nav-panel :is(#openai_max_tokens, #seed_openai) { max-width: 160px; }
+#eden-settings #left-nav-panel :is(#openrouter_middleout, .oneline-dropdown select) { width: min(100%, 240px); }
+#eden-settings #left-nav-panel .oneline-dropdown { gap: 10px 16px; align-items: center; }
+#eden-settings #left-nav-panel .oneline-dropdown label { margin: 0; flex: 0 1 180px; }
+#eden-settings :is(#left-nav-panel, #rm_api_block) .toggle-description {
+    flex-basis: 100%;
+    width: 100%;
     margin: 0;
     text-align: start;
+    line-height: 1.5;
 }
-#eden-settings #user-settings-block .checkbox_label small { font-size: 14px; opacity: 1; }
-#eden-settings #user-settings-block .checkbox_label + .checkbox_label { border-top: 1px solid var(--st-line); }
-#eden-settings #user-settings-block :is([name=AvatarAndChatDisplay], [name=themeElements]) { gap: 12px; }
-#eden-settings #user-settings-block :is([name=AvatarAndChatDisplay], [name=CharacterHandlingToggles]) > .flex-container:not(.inline-drawer) {
-    justify-content: space-between;
-    align-items: center;
+#eden-settings #left-nav-panel .checkbox_label + .toggle-description { padding-inline-start: 46px; }
+#eden-settings #left-nav-panel .inline-drawer { margin-bottom: 12px; }
+#eden-settings #left-nav-panel .inline-drawer-header { min-height: 52px; }
+#eden-settings #left-nav-panel :is(.openai_logit_bias_preset_form, .completion_prompt_manager_footer) {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: var(--eden-tool-gap);
+}
+#eden-settings #left-nav-panel .openai_logit_bias_preset_form select { flex: 1 1 172px; }
+#eden-settings #left-nav-panel #prompt_cost_block { flex-basis: 100%; }
+#eden-settings #pro-settings-block .flex-container > div:has(.checkbox_label) { justify-self: start; }
+#eden-settings #left-nav-panel #ai_module_block_novel { margin-top: 16px; max-width: 510px; }
+#eden-settings #left-nav-panel #common-gen-settings-block > hr:last-child { display: none; }
+#eden-settings #textgenerationwebui_api-settings > .flex-container:first-child { justify-content: flex-start; gap: 16px; margin-bottom: var(--eden-panel-gap); }
+#eden-settings #textgenerationwebui_api-settings [name=checkboxes] { justify-content: flex-start; }
+#eden-settings #left-nav-panel .flex-container:has(> .flexFlowColumn > input[type=range]) {
+    flex-wrap: wrap;
+    gap: 18px var(--eden-panel-gap) !important;
+    & > .flexFlowColumn:has(> input[type=range]) { flex: 1 1 280px; max-width: 100%; }
+}
+#eden-settings #completion_prompt_manager { width: 100%; min-width: 0; }
+#eden-settings #completion_prompt_manager .completion_prompt_manager_header { flex-wrap: wrap; }
+#eden-settings #completion_prompt_manager #completion_prompt_manager_list li { grid-template-columns: minmax(0, 1fr) 82px 62px; }
+#eden-settings #left-nav-panel .topRightInset { position: static; margin-inline-start: 4px; }
+#eden-settings #clickSlidersTips { display: inline; position: static; width: auto; margin: 0; color: var(--st-muted); }
+
+/* Response formatting */
+#eden-settings #AdvancedFormatting > .flex-container:first-child {
+    align-items: center !important;
+    flex-wrap: nowrap;
     gap: 12px;
+    margin-bottom: var(--eden-panel-gap);
+
+    & > div { gap: var(--eden-tool-gap); }
 }
-#eden-settings #user-settings-block :is([name=AvatarAndChatDisplay], [name=CharacterHandlingToggles]) select {
-    flex: 0 1 50%;
-    max-width: 55%;
+#eden-settings #advanced-formatting-cc-notice { margin-bottom: var(--eden-panel-gap); }
+#eden-settings #AdvancedFormatting .title_restorable > .flex-container { gap: var(--eden-tool-gap); }
+#eden-settings #AdvancedFormatting textarea:not(.select2-search__field) { min-height: 82px; margin-block: 8px 0; }
+#eden-settings #AdvancedFormatting :is(#context_story_string_position, #instruct_activation_regex, #instruct_names_behavior, #markdown_escape_strings) {
+    max-width: 510px;
+    margin-top: 8px;
+    display: block;
 }
-#eden-settings #power-user-option-checkboxes { width: 100%; }
-#eden-settings #user-settings-block :is([name=MiscellaneousToggles], [name=STscriptToggles], #CustomCSS-block) { margin-top: 18px; }
-#eden-settings #rm_api_block > .flexFlowColumn > div { min-width: 0; }
-#eden-settings #rm_api_block > .flex-container:last-child { margin-top: 18px; gap: 14px; }
-#eden-settings #rm_api_block .online_status { margin-top: 10px; }
-#eden-settings #left-nav-panel .scrollableInner { overflow: visible; height: auto; max-height: none; padding: 0; }
-#eden-settings #left-nav-panel .topRightInset { top: 0; right: 0; }
-#eden-settings #clickSlidersTips { position: static; width: auto; margin: 0 0 16px; padding-inline-end: 24px; text-align: start; color: var(--st-muted); }
-#eden-settings #AdvancedFormatting > .flex-container:first-child { margin-bottom: 12px; }
-#eden-settings #advanced-formatting-cc-notice { margin-bottom: 18px; }
-#eden-settings #AdvancedFormatting textarea { min-height: 76px; }
-#eden-settings .extensions_block > div:first-child { gap: 12px; }
-#eden-settings .extensions_block > div:first-child > label { margin-inline-end: auto; }
-#eden-settings .extensions_block :is(#extensions_settings, #extensions_settings2) {
-    flex: none;
-    width: 100%;
-    gap: 0;
-    padding: 0 18px;
+#eden-settings #AdvancedFormatting :is(#ContextSettings > div > div:last-child, #SystemPromptBlock > div, #InstructSequencesColumn, [name=startReplyWithBlock], #instructSettingsBlock > label, #instructSettingsBlock > div:last-child, [name=bindModelPresetBlock] + div) {
+    margin-top: var(--eden-panel-gap);
 }
-#eden-settings .extensions_block :is(#extensions_settings, #extensions_settings2) .inline-drawer:has(> .inline-drawer-header) {
-    padding: 8px 0;
-    border-bottom: 1px solid var(--st-line);
+#eden-settings #AdvancedFormatting #instructSettingsBlock > label { display: block; margin-bottom: 0; }
+#eden-settings #AdvancedFormatting #SystemPromptBlock { margin-bottom: 0 !important; }
+#eden-settings #AdvancedFormatting #SystemPromptBlock > div:first-child { margin-top: 0; }
+#eden-settings #AdvancedFormatting :is(#ContextSettings > div > div:last-child > div + div, #SystemPromptColumn > div:not(.eden-section-hidden) ~ div) { margin-top: var(--eden-panel-gap); }
+#eden-settings #AdvancedFormatting :is(div:has(> label[for=single_line]), #instructSettingsBlock > div:last-child) {
+    display: grid;
+    grid-template-columns: var(--eden-columns);
+    gap: 4px var(--eden-panel-gap);
+
+    & > h4 { grid-column: 1 / -1; }
+    & > div { margin-top: 12px; }
 }
-#eden-settings .extensions_block .inline-drawer-content { padding-block: 12px; }
-@container (max-width: 540px) {
-    #eden-settings .eden-settings-content .drawer-content :is(#user-settings-block-content > div, #AdvancedFormatting > .spaceEvenly > div, #rm_api_block > .flexFlowColumn > div, #ai_response_configuration > div, .extensions_block > div:first-child) {
-        padding: 12px;
+#eden-settings #AdvancedFormatting :is(details > .flex-container, .flex-container:has(> .flex1 #context_chat_start)):not(:has(select)) {
+    gap: 16px var(--eden-panel-gap);
+    align-items: flex-start;
+
+    & > div { flex: 1 1 240px; min-width: 0; }
+}
+#eden-settings #AdvancedFormatting details { border-top: 1px solid var(--st-line); margin-top: 12px; }
+#eden-settings #AdvancedFormatting summary { padding-block: 12px; }
+#eden-settings #AdvancedFormatting details > .flex-container + .flex-container { margin-top: 14px; }
+#eden-settings #AdvancedFormatting [name=tokenizerSettingsBlock] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--eden-panel-gap);
+}
+#eden-settings [name=tokenizerSelectorBlock] { flex: 1 1 305px; max-width: 510px; }
+#eden-settings [name=tokenPaddingBlock] { gap: 12px; margin: 0; }
+#eden-settings [name=tokenPaddingBlock] .range-block-title { width: auto; }
+#eden-settings #token_padding { flex: 0 0 104px; }
+#eden-settings #AdvancedFormatting .flex-container:has(> label[for=reasoning_auto_parse], > label[for=reasoning_add_to_prompts]) {
+    gap: 6px var(--eden-panel-gap);
+    align-items: center !important;
+    margin-bottom: 8px;
+    & > .flex1 { flex: none; }
+}
+@container (max-width: 430px) {
+    #eden-settings #AdvancedFormatting > .flex-container:first-child > div {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        & > .menu_button { padding-inline: 8px; width: 100%; }
     }
-    #eden-settings .eden-settings-content .flex-container > * { min-width: 0; max-width: 100%; }
-    #eden-settings .eden-settings-content [name=UserSettingsRowTwo] { flex-wrap: wrap; }
-    #eden-settings #settingsSearch { flex-basis: 100%; }
-    #eden-settings #completion_prompt_manager #completion_prompt_manager_list li { grid-template-columns: minmax(0, 1fr) 52px 44px; }
+}
+/* Extensions keep their own expandable sections and custom controls. */
+#eden-settings .extensions_block > div:first-child { gap: 12px var(--eden-tool-gap); }
+#eden-settings .extensions_block > div:first-child > label { margin-inline-end: 16px; }
+#eden-settings .extensions_block :is(#extensions_settings, #extensions_settings2) {
+    gap: 0;
+    padding-block: 12px;
+}
+#eden-settings .extensions_block .extension_container .inline-drawer-header { min-height: 62px; gap: 12px; }
+#eden-settings .extensions_block .extension_container:has(.inline-drawer) ~ .extension_container .inline-drawer-header,
+#eden-settings .extensions_block .inline-drawer + .inline-drawer > .inline-drawer-header {
+    border-top: 1px solid var(--st-line);
+    border-radius: 0;
+}
+#eden-settings .extensions_block .inline-drawer-content { padding-block: 10px 20px; }
+#eden-settings .extensions_block .inline-drawer-content :is(.text_pole, select:not(.select2-hidden-accessible)) { margin-block: 8px 14px; }
+#eden-settings .extensions_block .inline-drawer-content :is(.tts_block, .flex-container:has(> .menu_button), .qr--actions) {
+    align-items: center;
+    gap: var(--eden-tool-gap);
+    & > :is(select, input.text_pole) { margin: 0; }
+}
+#eden-settings .extensions_block .inline-drawer-content :is(.tts_block, .flex-container:has(> select, > .text_pole):has(> .menu_button)) { margin-block: 8px 14px !important; }
+#eden-settings .extensions_block .inline-drawer-content hr { margin-block: 16px; }
+#eden-settings .extensions_block .checkbox_label { padding-block: 6px; }
+#eden-settings .extensions_block label[for=translation_auto_mode] { display: block; min-height: 0; padding: 0; }
+#eden-settings .extensions_block label[for=sd_free_extend] { display: grid; grid-template-columns: auto 1fr; row-gap: 3px !important; }
+#eden-settings .extensions_block label[for=sd_free_extend] small { grid-column: 2; }
+#eden-settings .memory_contents_controls label { display: flex; }
+#eden-settings #qr--settings :is(.qr--head, .qr--actions, .qr--item, .qr--content) {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--eden-tool-gap);
+    margin-block: 8px;
+    padding: 0;
+}
+#eden-settings #qr--settings label:has(> input[type=checkbox]) { flex-wrap: nowrap; }
+#eden-settings #qr--settings .qr--item .qr--set { flex: 1 1 148px; margin: 0; }
+#eden-settings #qr--settings .qr--item > .drag-handle { padding: 8px; }
+#eden-settings #qr--settings .qr--actions:has(> select) { flex: 1 1 100%; }
+#eden-settings #qr--settings #qr--set { flex: 1 1 100%; margin: 0; }
+#eden-settings #regex_container .flex-container:has(> #open_regex_editor) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+    & > .menu_button { width: 100%; padding-inline: 8px; }
+}
+#eden-settings #regex_presets_block #regex_presets { flex: 1 1 185px; }
+#eden-settings :is(#extensions_settings, #extensions_settings2, #advanced-ai-config-block) { container-type: inline-size; }
+@container (max-width: 380px) {
+    #eden-settings #regex_presets_block #regex_presets,
+    #eden-settings #left-nav-panel .openai_logit_bias_preset_form select { flex-basis: 100%; }
+    #eden-settings #qr--settings .qr--item .qr--set { flex-basis: calc(100% - 48px); }
+}
+@container (max-width: 310px) {
+    #eden-settings #translation_container .flex-container:has(#translation_provider option[value=deepl]:checked) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        & > #translation_provider { grid-column: 1 / -1; }
+    }
+}
+#eden-settings .extensions_block > hr ~ .flex-container {
+    justify-content: flex-start !important;
+    align-items: center;
+    gap: 12px var(--eden-panel-gap);
+    padding-inline: var(--eden-panel-padding);
+}
+#eden-settings .extensions_block > hr ~ .flex-container > .flex-container { align-items: center; gap: 16px; }
+#eden-settings .extensions_block > .flex-container:has(#extensions_url) {
+    margin-top: -6px;
+    gap: 12px;
+    & > input { flex: 1 1 230px; min-width: 0 !important; max-width: 410px !important; }
+}
+#eden-settings .extensions_url_block { flex: none; }
+#eden-settings #extensions_connect { padding-inline: 14px; }
+@container (max-width: 700px) {
+    #eden-settings .extensions_block > div:first-child {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        & > label { grid-column: 1 / -1; margin: 0; }
+        & > .menu_button { width: 100%; padding-inline: 8px; align-self: stretch; }
+    }
+}
+@container (min-width: 700px) {
+    #eden-settings .eden-preferences {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: var(--eden-panel-gap);
+    }
+    #eden-settings .eden-preferences > section:has(> .eden-pref-group) {
+        display: grid;
+        grid-template-rows: auto 1fr;
+    }
+    #eden-settings .eden-pref-group { display: grid; }
+    #eden-settings .eden-pref-results { grid-column: 1 / -1; }
+}
+@container (min-width: 840px) {
+    #eden-settings #rm_extensions_block .extensions_block {
+        display: grid;
+        grid-template-columns: var(--eden-columns);
+        align-items: stretch;
+    }
+    #eden-settings .extensions_block > :not(#extensions_settings, #extensions_settings2) { grid-column: 1 / -1; }
+    #eden-settings .eden-settings-content #rm_api_block:has(#connection_profiles) {
+        grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    }
+}
+@container (min-width: 700px) {
+    /* Core sets display: block inline on the active connector. */
+    #eden-settings #rm_api_block:has(#main_api option[value=openai]:checked) #openai_api {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: var(--eden-panel-padding);
+        align-items: start;
+
+        & > * { grid-column: 1 / -1; min-width: 0; }
+        & > :is(h4, #chat_completion_source) { grid-column: 1; }
+        & > #prompt_post_processing_form { grid-area: 1 / 2 / 3; margin-top: 0; }
+    }
+    #eden-settings #rm_api_block #custom_form {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--eden-panel-gap) var(--eden-panel-padding);
+
+        & > :is(#custom_provider_card, #custom_provider_error, #custom_provider_advanced, .neutral_warning) { grid-column: 1 / -1; }
+        & > div:has(> h4) { margin-top: 0; }
+    }
+    /* Key and model pairs share a layout across providers. */
+    #eden-settings #rm_api_block :is([data-source], [data-tg-type]):has(> h4:first-child):has(> .neutral_warning + div:last-child > select) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(4, max-content) 1fr;
+        column-gap: var(--eden-panel-padding);
+        align-items: start;
+
+        & > * { grid-column: 1; }
+        & > .flex-container:has(.manage-api-keys) { grid-row: 2; margin-top: 0; }
+        & > h4 + :is(div, span):not(.flex-container) { margin-top: 8px; }
+        & > div:last-child { grid-area: 1 / 2 / -1; margin-top: 0; }
+    }
+    #eden-settings #rm_api_block :is(
+        #azure_openai_settings, [data-source]:has(> .neutral_warning + h4 + select),
+        [data-tg-type]:has(> .neutral_warning + .flex1), [data-tg-type=ollama]
+    ) {
+        display: grid;
+        grid-template-columns: fit-content(32%) minmax(0, 1fr);
+        align-items: center;
+        gap: 16px var(--eden-panel-gap);
+
+        & > div:first-child { grid-column: 1 / -1; }
+        & > div:has(> h4) {
+            display: grid;
+            grid-column: 1 / -1;
+            grid-template-columns: subgrid;
+            align-items: center;
+            row-gap: 8px;
+            margin: 0;
+            & > small { grid-row: 2; margin: 0; }
+        }
+        & h4 { grid-column: 1; margin: 0; }
+        & > :not(h4), & > div:has(> h4) > :not(h4) { grid-column: 2; }
+    }
+    #eden-settings #rm_api_block #openrouter_form,
+    #eden-settings #rm_api_block #textgenerationwebui_api [data-tg-type=openrouter]:has(.openrouter_providers) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: var(--eden-panel-padding);
+        align-items: start;
+
+        & > :is(h4, .flex-container, .neutral_warning) { grid-column: 1; }
+        & > .flex-container:has(> .manage-api-keys) { margin-top: 0; }
+        & > div:has(.openrouter_view_credits) { grid-area: 3 / 1; padding-top: 8px; }
+        & > div:has(:is(#model_openrouter_select, #openrouter_model)) { grid-area: 1 / 2 / 3; margin-top: 0; }
+        & > label { grid-area: 3 / 2; }
+        & > div:has(.openrouter_providers) { grid-column: 1; }
+        & > div:has(.openrouter_quantizations) { grid-column: 2; }
+        & > small { grid-column: 1 / -1; grid-row: 6; }
+    }
+    #eden-settings #textgenerationwebui_api [data-tg-type=openrouter]:has(.openrouter_providers) {
+        padding-top: var(--eden-panel-gap);
+        border-top: 1px solid var(--st-line);
+        row-gap: 0;
+    }
+}
+@container (max-width: 540px) {
+    #eden-settings #respective-presets-block { --eden-tool-gap: 5px; }
+    #eden-settings #respective-presets-block .menu_button { min-width: 36px; }
+    #eden-settings #connection_profiles { flex-basis: 100%; }
+    #eden-settings .eden-settings-content .flex-container > :not(.menu_button) { min-width: 0; max-width: 100%; }
+    #eden-settings #version_display { flex-basis: 100%; }
+    #eden-settings #user-settings-block .flex-container:has(> #reload_chat) {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        & > .menu_button { width: 100%; padding-inline: 6px; }
+    }
+    #eden-settings #rm_api_block .flex-container:has(> #api_button_openai) {
+        display: grid;
+        grid-template-columns: minmax(0, .92fr) minmax(0, 1.24fr) minmax(0, 1fr);
+
+        & > .menu_button { width: 100%; padding-inline: 5px; }
+    }
+    #eden-settings #openai_api:has(#chat_completion_source option[value=openrouter]:checked) .flex-container:has(> #api_button_openai) {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        grid-auto-rows: 1fr;
+    }
+    #eden-settings #completion_prompt_manager .completion_prompt_manager_footer { padding: 0; gap: 4px; }
+    #eden-settings #completion_prompt_manager #completion_prompt_manager_list li { grid-template-columns: minmax(0, 1fr) 52px 54px; }
+    #eden-settings #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_name { white-space: normal; }
+}
+@container (max-width: 400px) {
+    #eden-settings .extensions_block > div:first-child > .menu_button { flex-direction: column; padding: 10px 6px; }
+}
+@container (max-width: 360px) {
+    #eden-settings .eden-settings-content { --eden-panel-padding: 14px; --eden-tool-gap: 6px; }
+    #eden-settings #rm_api_block .flex-container:has(> #connection_profiles) { gap: 8px 4px; }
+    #eden-settings #respective-presets-block { --eden-tool-gap: 3px; }
+    #eden-settings #respective-presets-block .menu_button { min-width: 34px; padding-inline: 5px; }
+    #eden-settings .eden-pref-row:has(select) { flex-wrap: wrap; gap: 6px; }
+    #eden-settings .eden-pref-row select { width: 100%; max-width: none; }
 }

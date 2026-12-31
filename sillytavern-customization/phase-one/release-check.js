@@ -125,15 +125,37 @@
             const trigger = document.querySelector('#eden-search');
             assert(trigger.title === 'Conversation history', 'Conversation history tooltip is missing');
             const { characterId, groupId, chatId } = SillyTavern.getContext();
-            const hasActiveChat = characterId !== undefined || Boolean(groupId);
             trigger.click();
-            const backdrop = document.querySelector(hasActiveChat ? '#shadow_select_chat_popup' : '#eden-history-popup');
-            const search = document.querySelector(hasActiveChat ? '#select_chat_search' : '#st-shell-search input');
+            const backdrop = document.querySelector('#eden-history-popup');
+            const search = backdrop.querySelector('#st-shell-search input');
             for (let i = 0; i < 50 && document.activeElement !== search; i++) await wait(100);
             assert(backdrop.offsetWidth && document.activeElement === search, 'Chat History did not open with search focused');
             const current = SillyTavern.getContext();
             assert(current.characterId === characterId && current.groupId === groupId && current.chatId === chatId, 'Opening Chat History switched chats');
             assert(root().hasAttribute('data-open'), 'Opening Chat History closed the sidebar');
+            const sidebar = getComputedStyle(document.querySelector('#st-shell-drawer'));
+            const popup = getComputedStyle(backdrop);
+            assert(popup.backgroundImage === sidebar.backgroundImage && popup.backgroundColor === sidebar.backgroundColor, 'History background differs from the sidebar');
+            const home = getComputedStyle(document.querySelector('#eden-characters [data-do=create]'));
+            for (const button of backdrop.querySelectorAll('.eden-history-toolbar button')) {
+                const style = getComputedStyle(button);
+                assert(style.backgroundColor === home.backgroundColor && style.borderColor === home.borderColor && style.color === home.color, 'History button differs from Home');
+            }
+            for (let i = 0; i < 50 && backdrop.querySelector('[aria-busy=true]'); i++) await wait(100);
+            if (backdrop.querySelector('.st-shell-result')) {
+                const owner = backdrop.querySelector('.eden-history-owner[open]');
+                assert(owner, 'History did not group chats under an expanded character or group');
+                const summary = owner.querySelector('summary');
+                const chat = owner.querySelector('.st-shell-result');
+                assert(chat?.offsetWidth, 'Expanded history has no visible chats');
+                const expandedHeight = owner.offsetHeight;
+                summary.click();
+                for (let i = 0; i < 50 && owner.offsetHeight >= summary.offsetHeight + chat.offsetHeight; i++) await wait(25);
+                assert(!owner.open && owner.offsetHeight < expandedHeight, 'Collapsing a character left its chats visible');
+                summary.click();
+                for (let i = 0; i < 50 && owner.offsetHeight !== expandedHeight; i++) await wait(25);
+                assert(owner.open && owner.offsetHeight === expandedHeight, 'Expanding a character did not restore its chats');
+            }
             search.click();
             await wait(400);
             assert(backdrop.offsetWidth, 'Clicking inside dismissed Chat History');

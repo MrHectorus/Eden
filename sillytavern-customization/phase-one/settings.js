@@ -32,17 +32,18 @@ const pageRoutes = new Set(['preferences', 'settings', 'extensions', 'connection
 const sectionLinks = {
     settings: [
         ['#UI-Theme-Block', 'Interface'],
-        ['#UI-Customization', 'Character Handling'],
+        ['[name=CharacterHandlingToggles]', 'Character Handling'],
         ['[name=MiscellaneousToggles]', 'Miscellaneous'],
-        ['#power-user-options-block', 'Chat'],
+        ['[name=ChatMessageHandlingToggles], [name=AutoCompleteToggle]', 'Chat'],
         ['[name=STscriptToggles]', 'STscript Settings'],
     ],
     format: [
         ['#ContextSettings', 'Context Template'],
         ['#InstructSettingsColumn', 'Instruct Template'],
-        ['#SystemPromptColumn', 'System Prompt'],
-        ['[data-i18n="Tokenizer"]', 'Tokenizer'],
-        ['[data-i18n="Reasoning"]', 'Reasoning'],
+        ['#SystemPromptColumn > :is(h4, #SystemPromptBlock, div:has(#custom_stopping_strings))', 'System Prompt'],
+        ['[name=tokenizerSettingsBlock]', 'Tokenizer'],
+        ['#SystemPromptColumn > div:has(#reasoning_auto_parse)', 'Reasoning'],
+        ['#SystemPromptColumn > div:has([name=bindModelPresetBlock])', 'Miscellaneous'],
     ],
 };
 
@@ -182,6 +183,7 @@ export function mountSettings(root, { row, svg, activate, selectTheme, selectBac
     const preferences = scroll.querySelector('.eden-preferences');
     const content = scroll.querySelector('.eden-settings-content');
     const origin = document.createComment('Eden settings panel');
+    const controlOrigins = new Map();
     let activeRoute = 'preferences';
     const results = page.querySelector('.eden-pref-results');
     const syncControls = Array.from(page.querySelectorAll('[data-control]'), bindSetting).filter(Boolean);
@@ -226,35 +228,99 @@ export function mountSettings(root, { row, svg, activate, selectTheme, selectBac
     }
 
     function setMenu(expanded) {
+        if (expanded) closePicker();
         menu.setAttribute('aria-expanded', String(expanded));
         page.toggleAttribute('data-menu', expanded);
     }
 
+    // The shell stops outside clicks, so Select2 cannot dismiss its detached list on navigation.
+    function closePicker() {
+        const select = content.querySelector('select.select2-hidden-accessible:has(+ .select2-container--open)');
+        if (select) window.jQuery(select).select2('close');
+    }
+
     function restorePanel() {
+        closePicker();
+        for (const [control, marker] of controlOrigins) marker.replaceWith(control);
+        controlOrigins.clear();
+        content.querySelectorAll('.eden-section-hidden').forEach(node => node.classList.remove('eden-section-hidden'));
+        content.querySelector('.eden-api-label')?.remove();
         if (origin.isConnected) origin.replaceWith(content.firstElementChild);
         linksBar.replaceChildren();
         linksBar.hidden = true;
     }
 
+    // Keep native controls and their tab order together, only inside Settings.
+    function placeAfter(control, sibling) {
+        if (!control || !sibling) return;
+        const marker = document.createComment('Settings control');
+        control.before(marker);
+        controlOrigins.set(control, marker);
+        sibling.after(control);
+    }
+
+    function groupControls() {
+        placeAfter(content.querySelector('label[for=reduced_motion]'), content.querySelector('#UI-presets-block'));
+        placeAfter(content.querySelector('#prompt_post_processing_form'), content.querySelector('#chat_completion_source'));
+        for (const title of content.querySelectorAll(':is(#UI-presets-block, #respective-presets-block) .title_restorable')) {
+            const controls = title.nextElementSibling;
+            if (controls?.querySelector('select')) placeAfter(title.querySelector(':scope > .flex-container'), controls.lastElementChild);
+        }
+    }
+
     function addSectionLinks(route) {
-        for (const [selector, label] of sectionLinks[route] ?? []) {
-            const section = content.querySelector(selector);
-            if (!section) continue;
+        if (route === 'connections') {
+            const label = document.createElement('label');
+            label.className = 'eden-api-label';
+            label.htmlFor = 'main_api';
+            label.textContent = translate('API');
+            content.querySelector('#main-API-selector-block')?.prepend(label);
+        }
+        if (!sectionLinks[route]) return;
+
+        // Filter the live sections without disturbing provider visibility or saved drawer state.
+        const sections = sectionLinks[route].map(([selector, label]) => ({
+            nodes: Array.from(content.querySelectorAll(selector)),
+            label,
+        })).filter(section => section.nodes.length);
+        const blocks = new Set([
+            ...content.querySelectorAll('#user-settings-block-content > div, #AdvancedFormatting > .spaceEvenly > div'),
+            ...sections.flatMap(section => section.nodes),
+        ]);
+        const picker = document.createElement('select');
+        picker.setAttribute('aria-labelledby', heading.id);
+        picker.addEventListener('change', () => selectSection(sections[picker.selectedIndex]));
+        linksBar.append(picker);
+        function selectSection(selected) {
+            closePicker();
+            for (const block of blocks) {
+                block.classList.toggle('eden-section-hidden', selected.nodes.length > 0 && !selected.nodes.some(node => block.contains(node)));
+            }
+            for (const section of sections) section.button.setAttribute('aria-pressed', String(section === selected));
+            picker.selectedIndex = sections.indexOf(selected);
+            scroll.scrollTop = 0;
+        }
+        const all = { nodes: [], label: 'All' };
+        sections.push(all);
+        for (const section of sections) {
             const link = document.createElement('button');
             link.type = 'button';
-            link.textContent = translate(label);
-            link.addEventListener('click', () => {
-                section.scrollIntoView({ block: 'start' });
-                const temporaryFocus = !section.hasAttribute('tabindex');
-                if (temporaryFocus) section.setAttribute('tabindex', '-1');
-                section.focus({ preventScroll: true });
-                if (temporaryFocus) section.removeAttribute('tabindex');
-            });
+            link.textContent = translate(section.label);
+            picker.add(new Option(link.textContent));
+            link.addEventListener('click', () => selectSection(section));
+            section.button = link;
             linksBar.append(link);
         }
-        linksBar.hidden = !linksBar.childElementCount;
+        selectSection(content.querySelector('#settingsSearch')?.value.trim() ? all : sections[0]);
+        linksBar.hidden = false;
         linksBar.scrollLeft = 0;
     }
+
+    content.addEventListener('input', event => {
+        if (event.target.id === 'settingsSearch' && event.target.value.trim()) {
+            linksBar.querySelector('button:last-child[aria-pressed=false]')?.click();
+        }
+    });
 
     function showPage(route) {
         const current = nav.querySelector(`[data-route="${route}"]`);
@@ -275,6 +341,7 @@ export function mountSettings(root, { row, svg, activate, selectTheme, selectBac
             const drawer = targets[route].panel.parentElement;
             drawer.before(origin);
             content.append(drawer);
+            groupControls();
             addSectionLinks(route);
         }
         page.scrollTop = scroll.scrollTop = 0;

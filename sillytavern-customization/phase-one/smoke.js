@@ -17,12 +17,12 @@
         assert(canvas.width && canvas.height, 'Star canvas has no drawing area');
         assert(getComputedStyle(canvas.parentElement).maskImage.includes('eden-star-mask'), 'Star mask is missing');
         const holes = [...background.querySelectorAll('#eden-star-mask g rect')];
-        for (const slot of shell.querySelectorAll('.eden-add-character')) {
-            const rect = slot.getBoundingClientRect();
-            const gallery = slot.closest('.eden-portraits').getBoundingClientRect();
-            if (!rect.width || rect.left < gallery.left || rect.right > gallery.right || rect.top < 0 || rect.bottom > innerHeight) continue;
-            assert(holes.some(hole => Math.abs(hole.x.baseVal.value - rect.x) < 1 && Math.abs(hole.y.baseVal.value - rect.y) < 1
-                && Math.abs(hole.width.baseVal.value - rect.width) < 1 && Math.abs(hole.height.baseVal.value - rect.height) < 1), 'Star mask misses an empty card');
+        for (const element of shell.querySelectorAll('.eden-add-character, #eden-characters .eden-toolbar :is(.eden-search, [data-do=favorites], .eden-select-trigger)')) {
+            const rect = element.getBoundingClientRect();
+            if (!rect.width || rect.right <= 0 || rect.left >= innerWidth || rect.bottom <= 0 || rect.top >= innerHeight) continue;
+            const masked = holes.some(hole => Math.abs(hole.x.baseVal.value - rect.x) < 1 && Math.abs(hole.y.baseVal.value - rect.y) < 1
+                && Math.abs(hole.width.baseVal.value - rect.width) < 1 && Math.abs(hole.height.baseVal.value - rect.height) < 1);
+            assert(masked === !element.classList.contains('eden-add-character'), `Unexpected star mask on ${element.className}`);
         }
     }
     assert((getComputedStyle(background).backgroundImage === 'none') === (mode === 'flat'), 'Incorrect background fill');
@@ -48,9 +48,13 @@
     }
     drawer.querySelector('[data-route=tools]').click();
     const settings = shell.querySelector('#eden-settings');
+    const scroll = settings.querySelector('.eden-pref-scroll');
+    const themeActions = document.getElementById('ui_preset_import_button').parentElement;
+    const originalTitle = themeActions.parentElement;
     assert(settings.open && settings.offsetWidth === innerWidth && settings.offsetHeight === innerHeight, 'Settings did not fill the viewport');
     assert(settings.querySelector('input[name=eden-theme]:checked')?.value === document.body.dataset.edenTheme, 'Wrong theme selected in Preferences');
     assert(settings.querySelector('input[name=eden-background]:checked')?.value === mode, 'Wrong background selected in Preferences');
+    assert(scroll.scrollWidth <= scroll.clientWidth, 'Preferences overflows horizontally');
     const panels = {
         settings: 'user-settings-block',
         extensions: 'rm_extensions_block',
@@ -64,9 +68,25 @@
         link.click();
         assert(settings.open && link.getAttribute('aria-current') === 'page', `Did not stay in Settings on ${route}`);
         assert(settings.querySelector(`.eden-settings-content #${id}`)?.offsetWidth, `Missing controls for ${route}`);
+        assert(scroll.scrollWidth <= scroll.clientWidth, `Horizontal overflow in ${route}`);
+        if (route === 'settings') {
+            const toolbar = settings.querySelector('#themes').parentElement;
+            assert(toolbar.contains(themeActions), 'UI Theme actions are separate from the selector');
+            const actions = [...toolbar.querySelectorAll('.menu_button')];
+            assert(actions.length >= 5 && actions.every(action => action.offsetWidth), 'Missing UI Theme action');
+            assert(new Set(actions.map(action => Math.round(action.getBoundingClientRect().top))).size === 1, 'UI Theme toolbar split across rows');
+        }
+        if (route === 'settings' || route === 'format') {
+            const sections = settings.querySelector('.eden-section-links');
+            const picker = sections.querySelector('select');
+            const buttons = sections.querySelectorAll('button');
+            assert(Boolean(picker.offsetWidth) !== Boolean(buttons[0].offsetWidth), 'Expected one section selector');
+            assert(buttons[picker.selectedIndex].getAttribute('aria-pressed') === 'true', 'Section selectors disagree');
+        }
     }
     settings.querySelector('.eden-return').click();
     assert(!settings.open, 'Could not leave Settings');
+    assert(themeActions.parentElement === originalTitle, 'Did not restore UI Theme actions');
     for (const id of Object.values(panels)) {
         assert(document.querySelector(`#top-settings-holder #${id}`), `Did not restore ${id}`);
     }

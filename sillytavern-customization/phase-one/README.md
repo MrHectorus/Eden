@@ -11,7 +11,7 @@ Eden Navigation adds Home and the Conversation First shell to the local Eden che
 - Select the plus in any empty slot to create or import a character. These slots appear on the last page when no search or filter is active.
 - **Worlds** lists World Info files. Select a world to edit it or its character count to see the linked portraits. Lorebooks opens the editor directly.
 - **Personas** opens from the sidebar or the Home card. Search saved personas by name. **Manage personas** and **Settings → Personas** open the native editor.
-- **Settings** at the bottom of the sidebar opens full-screen Preferences. Use the same sidebar to switch between Preferences, Application settings, Extensions, API connections, Response settings and Response formatting. Application settings and Response formatting have shortcuts to each section. Media and backgrounds and Library still open their existing tools. Select **Back to Eden** to return to the previous screen.
+- **Settings** at the bottom of the sidebar opens full-screen Preferences. Use the same sidebar to switch between Preferences, Application settings, Extensions, API connections, Response settings and Response formatting. In Application settings and Response formatting, select a section to see its controls or **All** to see every section. Searching in Application settings shows matches across all sections. Media and backgrounds and Library still open their existing tools. Select **Back to Eden** to return to the previous screen.
 
 ## Layout and appearance
 
@@ -22,7 +22,7 @@ Eden Navigation adds Home and the Conversation First shell to the local Eden che
 - **Background** in Preferences or the palette menu offers **Animated** (default), **Pixel stars**, **Gradient** and **Flat colour**. The choice follows your profile across Home, Worlds, Settings and chats. Animated and Pixel stars show the chat wallpaper and keep gold stars clear of transparent buttons. Reduce motion pauses both effects.
 - **Animation is on by default**, even when the device requests reduced motion. Enable **Settings → Preferences → Reduce motion** to stop the light trails and disable sidebar and panel transitions.
 - **Sidebar width:** Drag the sidebar's right edge to resize it. It fades as it narrows and collapses at 60% of its default width. Pull the left edge handle to reopen it. The desktop sidebar starts at 244 px and expands up to 15% wider. Releasing up to 20% below the default snaps back to 244 px. The focused handle supports arrow keys, Home, End, and Enter.
-- **Conversation history** beside Conversations opens a popup over the current screen. It shows the chat manager for an active character or group and searches all saved chats from Home or Worlds. Use **New Chat**, **Import Chat**, and **Backups** in either view. From Home or Worlds, New Chat starts an Assistant chat, and importing or restoring asks for a destination. Click outside the popup or press Escape to close it. Use **Settings → Conversation history** to search across all chats at any time.
+- **Conversation history** beside Conversations groups saved chats by character or group. Expand a row to open, rename, export or delete a chat. Search expands matching rows. **New Chat** starts a chat with the active character or group, or with the Assistant when none is selected. **Import Chat** and **Backups** let you choose a destination. Click outside the popup or press Escape to close it. **Settings → Conversation history** keeps the date-based search and the original **Manage chat files** shortcut.
 
 ## Maintenance
 

@@ -17,6 +17,7 @@
 | Persona library | Back to Home · Manage personas · Search personas · No personas yet. · No matching personas. |
 | Navigation | Home · Worlds · Personas · Conversations · New conversation · Search conversations · Settings |
 | History | Saved conversations · Search saved conversations · Today · Yesterday · Undated · Conversation · No messages yet · Show more conversations · Manage chat files |
+| History popup | 1 chat · {count} chats · Rename chat file · Export JSONL chat file · Download chat as plain text document · Delete chat file |
 | History status | Loading conversations… · No matching conversations. · No saved conversations yet. · Could not load conversations. · Try again |
 | Settings | Application settings · Model configuration · Extensions · Media and backgrounds · Character manager · Personas · Lorebooks · Conversation history · Original start page · Temporary Chat |
 | Device | Layout on this device · Automatic · Mobile · Desktop |

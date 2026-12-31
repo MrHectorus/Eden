@@ -108,8 +108,8 @@ body:has(#st-shell[data-dashboard]) #top-settings-holder {
     }
 }
 
-/* Home actions use the same bronze finish as the palette. The cooler toolbar is solid. */
-#eden-characters {
+/* Home, conversation history and Settings share the same bronze finish. */
+:is(#eden-characters, #eden-history-popup, #eden-settings) {
     --eden-metal: #302a20;
     --eden-gilt: #e3c18a;
     --eden-cut: #705d3e;
@@ -119,7 +119,7 @@ body:has(#st-shell[data-dashboard]) #top-settings-holder {
     --eden-etched: #a4c6b3;
     --eden-round: 14px;
 }
-body[data-eden-theme=optimizely] #eden-characters {
+body[data-eden-theme=optimizely] :is(#eden-characters, #eden-history-popup, #eden-settings) {
     --eden-metal: #d3efaa;
     --eden-gilt: #133921;
     --eden-cut: #829e65;
@@ -128,7 +128,7 @@ body[data-eden-theme=optimizely] #eden-characters {
     --eden-edge: #b6c8ae;
     --eden-etched: #226144;
 }
-body[data-eden-theme=preset] #eden-characters {
+body[data-eden-theme=preset] :is(#eden-characters, #eden-history-popup, #eden-settings) {
     --eden-metal: #392b27;
     --eden-gilt: #ffc098;
     --eden-cut: #855e4b;
@@ -148,31 +148,36 @@ body[data-eden-theme=preset] #eden-characters {
     border-radius: 50%;
     background-color: #d6b77d;
 }
+body[data-eden-theme=optimizely] #eden-characters-heading::after {
+    box-shadow: inset 0 0 0 1px #b58c50;
+}
 
 .st-shell-desktop-actions #st-shell-theme-trigger .eden-face { display: contents; }
 
+#st-shell #eden-settings .menu_button:not(.redWarningBG, .togglable),
+#st-shell #eden-history-popup :is(.menu_button, .st-shell-icon),
 #eden-home #eden-characters .eden-actions button.eden-action,
 #eden-home #eden-characters .eden-morph button[data-do=chat] {
     --face: var(--eden-metal);
-    --rim: var(--eden-home-rim);
+    --rim: var(--eden-cut);
     --icon: var(--eden-gilt);
-    padding: 0;
     border: 1px solid var(--rim);
     border-radius: 11px;
     color: var(--eden-gilt);
     background: var(--face) var(--st-granite-grain);
     background-blend-mode: soft-light;
     box-shadow: inset 0 1px 0 rgb(255 246 217 / 6%);
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 140ms ease;
+    &:where(:not(#eden-settings [class*="fa-"])) { font: 550 14px/1.26 var(--st-font-body); }
+}
+#eden-home #eden-characters .eden-actions button.eden-action,
+#eden-home #eden-characters .eden-morph button[data-do=chat] {
+    --rim: var(--eden-home-rim);
+    padding: 0;
     font: var(--st-nav-font);
     text-transform: none;
     letter-spacing: normal;
-    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 140ms ease;
 }
-#eden-home #eden-characters .eden-actions button[data-do=import] {
-    --face: color-mix(in srgb, var(--eden-field) 42%, var(--st-raised));
-    color: var(--st-text);
-}
-#eden-characters .eden-action[data-do=import] svg { color: var(--eden-etched); }
 #eden-characters .eden-action .eden-face {
     display: flex;
     align-items: center;
@@ -187,15 +192,20 @@ body[data-eden-theme=preset] #eden-characters {
     transition: color 160ms ease;
 }
 @media (hover: hover) {
+    #st-shell #eden-settings .menu_button:not(.redWarningBG, .togglable, .disabled, [disabled]):hover,
+    #st-shell #eden-history-popup :is(.menu_button, .st-shell-icon):hover,
     #eden-home #eden-characters .eden-actions button.eden-action:hover,
     #eden-home #eden-characters .eden-morph button[data-do=chat]:hover {
         border-color: color-mix(in srgb, var(--rim) 52%, var(--icon));
         box-shadow: inset 0 1px 0 rgb(255 246 217 / 12%);
     }
+    #st-shell #eden-history-popup .menu_button:hover svg,
     #eden-characters .eden-action:hover svg {
         color: color-mix(in srgb, var(--icon) 50%, var(--st-text));
     }
 }
+#st-shell #eden-settings .menu_button:not(.redWarningBG, .togglable, .disabled, [disabled]):active,
+#st-shell #eden-history-popup :is(.menu_button, .st-shell-icon):is(:active, [aria-expanded=true]),
 #eden-home #eden-characters .eden-actions button.eden-action:is(:active, [aria-expanded=true]),
 #eden-home #eden-characters .eden-morph button[data-do=chat]:active {
     background-color: color-mix(in srgb, var(--face) 92%, var(--icon));
@@ -209,9 +219,9 @@ body[data-eden-theme=preset] #eden-characters {
     gap: 9px;
     border: 1px solid var(--eden-home-rim);
     border-radius: var(--eden-round);
-    background: var(--eden-field);
+    background: transparent;
     color: var(--st-text);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
+    box-shadow: none;
     font: var(--st-nav-font);
     text-transform: none;
     letter-spacing: normal;
@@ -220,11 +230,10 @@ body[data-eden-theme=preset] #eden-characters {
     gap: 11px;
     padding-inline: 15px;
     cursor: text;
-    transition: border-color 160ms ease, background-color 140ms ease;
+    transition: border-color 160ms ease;
 }
 #eden-home #eden-characters .eden-toolbar .eden-search:focus-within {
     border-color: var(--eden-home-rim-hover);
-    background-color: color-mix(in srgb, var(--eden-field) 94%, var(--eden-jade));
 }
 #eden-home #eden-characters .eden-search input { font: 400 15px/1.35 var(--st-font-body); }
 #eden-home #eden-characters .eden-search input::placeholder { color: var(--st-muted); opacity: 1; }
@@ -240,14 +249,12 @@ body[data-eden-theme=preset] #eden-characters {
     stroke-width: 2;
 }
 #eden-home #eden-characters .eden-toolbar :is([aria-pressed=true], button.eden-select-trigger[aria-expanded=true]) {
-    background-color: color-mix(in srgb, var(--eden-field) 89%, var(--st-quote));
     border-color: var(--st-quote);
     color: var(--st-quote);
 }
 #eden-home #eden-characters .eden-toolbar [aria-pressed=true] svg { color: inherit; }
 @media (hover: hover) {
     #eden-home #eden-characters .eden-toolbar :is(.eden-select-trigger, [data-do=favorites]):hover {
-        background-color: color-mix(in srgb, var(--eden-field) 92%, var(--eden-jade));
         border-color: var(--eden-home-rim-hover);
     }
 }
@@ -257,6 +264,12 @@ body[data-eden-theme=preset] #eden-characters {
     outline-offset: 3px;
 }
 
+@media (max-width: 760px) {
+    #st-shell #eden-history-popup :is(.menu_button, .st-shell-icon) { font-size: 13px; }
+}
+@media (max-width: 345px) {
+    #st-shell #eden-history-popup :is(.menu_button, .st-shell-icon) { font-size: 12.5px; }
+}
 @container eden-home (max-width: 760px) {
     #eden-home #eden-characters .eden-toolbar {
         display: grid;
