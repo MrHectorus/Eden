@@ -2683,7 +2683,7 @@ body[data-st-shell][data-eden-theme="optimizely"] #eden-home .eden-card {
     box-shadow: none;
     border: 1px solid rgb(8 37 26 / 12%);
 }
-body[data-st-shell][data-eden-theme="optimizely"] #eden-home .eden-card :is([data-do=star], [data-do=menu]) {
+body[data-st-shell][data-eden-theme="optimizely"] #eden-home .eden-card :is([data-do=star], [data-do=menu], [data-do=preview], .eden-scenes > button) {
     background: rgb(8 37 26 / 72%);
     border-color: rgb(239 246 233 / 26%);
     color: #eff6e9;
@@ -3534,7 +3534,7 @@ body[data-st-shell] #eden-home .eden-scenes button i { color: inherit; }
     display: flex;
     direction: ltr;
 }
-body[data-st-shell] #eden-home .eden-dots button {
+#eden-home #eden-characters .eden-dots button {
     min-height: 24px;
     width: clamp(18px, 9cqw, 24px);
     border: none;
@@ -3549,7 +3549,9 @@ body[data-st-shell] #eden-home .eden-dots button {
     border-radius: 50%;
     box-shadow: 0 1px 4px #0006;
 }
+#eden-home .eden-dots button:is(:hover, :focus-visible)::before { background: #fffc; }
 #eden-home .eden-dots button[aria-current=true]::before { background: var(--eden-gilt); }
+body[data-eden-theme=optimizely] #eden-home .eden-dots button[aria-current=true]::before { background: #abff44; }
 @container (height < 219px) {
     #eden-home .eden-morph > * { --body: 106px; }
     #eden-home .eden-morph .eden-excerpt { display: none; }
