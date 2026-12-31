@@ -177,6 +177,7 @@ function init() {
             <nav data-view="main" class="eden-destinations">
                 ${row(['home', 'Home', 'home'])}
                 ${row(['worlds', 'Worlds', 'worlds'])}
+                ${row(['personas', 'Personas', 'persona'])}
                 <div class="eden-history-head">
                     <span data-i18n="Conversations">Conversations</span>
                     ${iconButton('eden-search', 'history', 'Conversation history')}
@@ -1332,7 +1333,7 @@ function init() {
 
     async function activate(route, trigger) {
         pulse();
-        if (['home', 'worlds', 'classic'].includes(route)) return goHome(route);
+        if (route === 'classic' || trigger?.matches('.eden-destinations > [data-route]')) return goHome(route);
         if (route === 'new') {
             showCharacterPicker(trigger);
             return;

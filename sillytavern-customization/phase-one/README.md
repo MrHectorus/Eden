@@ -7,6 +7,7 @@ Eden Navigation adds Home and the Conversation First shell to the local Eden che
 - **New conversation** opens a searchable character picker. Select a portrait to start a fresh chat. To resume an existing chat, select the portrait on Home instead.
 - **Characters** opens a conversation from a portrait. Scroll the row to browse, or use the arrows when more cards are available. The final **Add Character** slot opens **Create Character** and **Import Character**. Search by name, tag or linked world. Use the star to change favourites and the three-dot menu to edit, duplicate, export or delete a card.
 - **Worlds** lists World Info files. Select a world to edit it or its character count to see the linked portraits. Lorebooks opens the editor directly.
+- **Personas** opens from the sidebar or the Home card. Search saved personas by name. **Manage personas** and **Settings → Personas** open the native editor.
 - **Settings** at the bottom of the sidebar opens full-screen Preferences. Use the same sidebar to switch between Preferences, Application settings, Extensions, API connections, Response settings and Response formatting. Application settings and Response formatting have shortcuts to each section. Media and backgrounds and Library still open their existing tools. Select **Back to Eden** to return to the previous screen.
 
 ## Layout and appearance

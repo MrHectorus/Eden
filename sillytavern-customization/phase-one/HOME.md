@@ -12,7 +12,8 @@
 | Character menu | Character actions · Character actions for {name} · Edit · Duplicate · Export · PNG · JSON · Delete · Delete the character? |
 | Shortcuts | Worlds · Explore worlds · Personas · Lorebooks |
 | World library | Back to Home · Create world · Search worlds · Characters ({count}) · Show more worlds · No worlds yet. · No matching worlds. |
-| Navigation | Home · Worlds · Conversations · New conversation · Search conversations · Settings |
+| Persona library | Back to Home · Manage personas · Search personas · No personas yet. · No matching personas. |
+| Navigation | Home · Worlds · Personas · Conversations · New conversation · Search conversations · Settings |
 | History | Saved conversations · Search saved conversations · Today · Yesterday · Undated · Conversation · No messages yet · Show more conversations · Manage chat files |
 | History status | Loading conversations… · No matching conversations. · No saved conversations yet. · Could not load conversations. · Try again |
 | Settings | Application settings · Model configuration · Extensions · Media and backgrounds · Character manager · Personas · Lorebooks · Conversation history · Original start page · Temporary Chat |

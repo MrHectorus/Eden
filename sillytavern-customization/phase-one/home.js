@@ -59,7 +59,7 @@ function markup() {
                 </button>
                 <button type="button" class="eden-glass eden-tile" data-do="personas">
                     <span class="eden-fan" aria-hidden="true"><i></i><i></i><i></i></span>
-                    <strong data-i18n="Personas">Personas</strong>${icon('arrow-up-right-from-square')}
+                    <strong data-i18n="Personas">Personas</strong>${icon('arrow-right')}
                 </button>
                 <button type="button" class="eden-glass eden-tile" data-do="lore">
                     <span class="eden-book" aria-hidden="true"></span>
@@ -77,6 +77,17 @@ function markup() {
                 </label>
                 <div class="eden-world-list"></div>
                 ${button('more-worlds', 'plus', 'Show more worlds')}
+            </section>
+            <section id="eden-personas" hidden>
+                <div class="eden-heading">
+                    ${button('home', 'arrow-left', 'Back to Home', true)}
+                    <h1 data-i18n="Personas">Personas</h1>
+                    ${button('manage-personas', 'sliders', 'Manage personas')}
+                </div>
+                <label class="eden-search">${icon('magnifying-glass')}
+                    <input type="search" autocomplete="off" placeholder="Search personas" aria-label="Search personas" data-i18n="[placeholder]Search personas;[aria-label]Search personas">
+                </label>
+                <div class="eden-persona-list"></div>
             </section>
         </div>
         <div id="eden-context" popover="auto" class="eden-glass">
@@ -289,13 +300,18 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
     next.setAttribute('aria-controls', portraits.id);
     const menu = find('#eden-context');
     const worldSearch = find('#eden-worlds input');
+    const personaSearch = find('#eden-personas input');
     const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
     const batch = 24;
-    let worlds = false, worldLimit = batch;
+    let worldLimit = batch;
     let matches = [], records = [];
     let menuOwner;
     const active = () => !document.body.hasAttribute('data-eden-classic') && !!document.querySelector('#chat > .welcomePanel');
-    const title = () => worlds ? t`Worlds` : t`Home`;
+    function title() {
+        if (element.dataset.edenView === 'personas') return t`Personas`;
+        if (element.dataset.edenView === 'worlds') return t`Worlds`;
+        return t`Home`;
+    }
     favorites.setAttribute('aria-pressed', 'false');
 
     function card({ c, labels }, solo) {
@@ -390,10 +406,11 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
 
     function refresh() {
         if (!active()) return;
+        if (element.dataset.edenView === 'personas') return renderPersonas();
+        if (element.dataset.edenView === 'worlds') return renderWorlds();
         const ctx = context();
         const names = ctx.getWorldInfoNames();
         find('.eden-world-preview').textContent = names.slice(0, 3).join('  ·  ');
-        if (worlds) return renderWorlds();
         closeChoices();
         const tagNames = new Map(ctx.tags.map(tag => [tag.id, tag.name]));
         const worldsFor = linkedWorlds();
@@ -470,22 +487,52 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         action('more-worlds').hidden = filtered.length <= worldLimit;
     }
 
+    function renderPersonas() {
+        const ctx = context();
+        const { personas, persona_descriptions } = ctx.powerUserSettings;
+        const list = find('.eden-persona-list');
+        const term = personaSearch.value.trim().toLocaleLowerCase();
+        const entries = Object.entries(personas).sort((a, b) => collator.compare(a[1], b[1]));
+        list.replaceChildren();
+        for (const [avatar, name] of entries) {
+            const label = name || avatar;
+            const subtitle = persona_descriptions[avatar]?.title;
+            if (!label.toLocaleLowerCase().includes(term)) continue;
+            const tile = document.createElement('article');
+            tile.className = 'eden-glass';
+            const image = new Image();
+            image.alt = '';
+            image.loading = 'lazy';
+            image.src = ctx.getThumbnailUrl('persona', avatar);
+            const caption = document.createElement('strong');
+            caption.textContent = label;
+            tile.append(image, caption);
+            if (subtitle) {
+                const detail = document.createElement('small');
+                detail.textContent = subtitle;
+                tile.append(detail);
+            }
+            list.append(tile);
+        }
+        if (!list.childElementCount) list.textContent = entries.length ? t`No matching personas.` : t`No personas yet.`;
+    }
+
     function show(destination) {
         menu.hidePopover();
         closeChoices();
         element.dataset.edenView = destination;
         document.body.toggleAttribute('data-eden-classic', destination === 'classic');
-        worlds = destination === 'worlds';
-        find('#eden-characters').hidden = worlds;
-        find('.eden-shelves').hidden = worlds;
-        find('#eden-worlds').hidden = !worlds;
+        find('#eden-characters').hidden = destination !== 'home';
+        find('.eden-shelves').hidden = destination !== 'home';
+        find('#eden-worlds').hidden = destination !== 'worlds';
+        find('#eden-personas').hidden = destination !== 'personas';
         for (const item of root.querySelectorAll('.eden-destinations [data-route]')) {
             if (active() && item.dataset.route === destination) item.setAttribute('aria-current', 'page');
             else item.removeAttribute('aria-current');
         }
         element.scrollTop = 0;
         if (!active()) return;
-        search.value = worldSearch.value = tags.value = '';
+        search.value = worldSearch.value = personaSearch.value = tags.value = '';
         favorites.setAttribute('aria-pressed', 'false');
         portraits.scrollLeft = 0;
         worldLimit = batch;
@@ -524,8 +571,9 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         const key = target.dataset.do;
         switch (key) {
             case 'home':
-            case 'worlds': return goHome(key);
-            case 'personas':
+            case 'worlds':
+            case 'personas': return goHome(key);
+            case 'manage-personas': return activate('personas');
             case 'lore': return activate(key);
             case 'create':
                 menu.hidePopover();
@@ -595,12 +643,18 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
     search.addEventListener('input', () => filter());
     tags.addEventListener('change', () => filter());
     sort.addEventListener('change', () => filter());
+    personaSearch.addEventListener('input', renderPersonas);
     worldSearch.addEventListener('input', () => {
         worldLimit = batch;
         renderWorlds();
     });
     new ResizeObserver(syncGalleryControls).observe(portraits);
     const { eventSource, eventTypes } = context();
+    for (const name of ['PERSONA_CREATED', 'PERSONA_UPDATED', 'PERSONA_RENAMED', 'PERSONA_DELETED']) {
+        eventSource.on(eventTypes[name], () => {
+            if (active() && element.dataset.edenView === 'personas') renderPersonas();
+        });
+    }
     for (const name of ['CHARACTER_PAGE_LOADED', 'CHARACTER_EDITED', 'WORLDINFO_SETTINGS_UPDATED', 'WORLDINFO_UPDATED']) {
         eventSource.on(eventTypes[name], () => { if (active()) refresh(); });
     }

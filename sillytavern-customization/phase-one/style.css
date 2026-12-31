@@ -124,7 +124,8 @@ body[data-st-shell] #chat {
         radial-gradient(ellipse 50% 70% at 88% 94%, color-mix(in srgb, var(--st-quote) 8%, transparent), transparent 75%),
         color-mix(in srgb, var(--st-chat-bg) 66%, transparent);
 }
-body:has(#chat > .welcomePanel, #eden-settings[open]) #eden-background,
+/* Keep the wallpaper covered between splash dismissal and the first view. */
+body:has(#eden-home:not([data-eden-view]), #chat > .welcomePanel, #eden-settings[open]) #eden-background,
 body[data-eden-background="gradient"] #eden-background,
 body[data-eden-background="flat"] #eden-background {
     background-color: var(--st-home-canvas-bg);
@@ -2054,9 +2055,21 @@ body[data-st-shell]:not([data-eden-classic]):has(#chat > .welcomePanel) #eden-ho
     transform: translate(-50%, -50%) rotate(9deg);
     filter: drop-shadow(0 10px 10px #0e100f77);
 }
-#eden-home #eden-worlds .eden-heading { justify-content: start; }
-#eden-home [data-do=world-create] { margin-left: auto; }
-#eden-home .eden-world-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: var(--eden-gap); margin-block: 22px; }
+#eden-home :is(#eden-worlds, #eden-personas) .eden-heading { justify-content: start; }
+#eden-home :is([data-do=world-create], [data-do=manage-personas]) { margin-inline-start: auto; }
+#eden-home :is(.eden-world-list, .eden-persona-list) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: var(--eden-gap); margin-block: 22px; }
+#eden-home .eden-persona-list article {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    gap: 4px 16px;
+    padding: var(--eden-pad);
+    overflow-wrap: anywhere;
+}
+#eden-home .eden-persona-list img { grid-row: 1 / 3; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+#eden-home .eden-persona-list strong { align-self: end; font-size: 18px; }
+#eden-home .eden-persona-list strong:last-child { grid-row: 1 / 3; align-self: center; }
+#eden-home .eden-persona-list small { color: var(--st-muted); }
 #eden-home .eden-world-list article { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; min-height: 180px; }
 #eden-home .eden-world-list [data-do=world] {
     flex: 1;
@@ -2084,7 +2097,7 @@ body[data-st-shell]:not([data-eden-classic]):has(#chat > .welcomePanel) #eden-ho
     #eden-home button:hover .eden-fan i:last-child { transform: translateY(-7%); }
 }
 @keyframes eden-arrive { from { opacity: 0; transform: translateY(13px); } }
-body:not(.reduced-motion) #eden-home :is(#eden-characters, .eden-shelves, #eden-worlds, .eden-card) {
+body:not(.reduced-motion) #eden-home :is(#eden-characters, .eden-shelves, #eden-worlds, #eden-personas, .eden-card) {
     animation: eden-arrive .52s cubic-bezier(.22, 1, .36, 1) backwards;
 }
 body:not(.reduced-motion) #eden-home .eden-shelves { animation-delay: .14s; }
