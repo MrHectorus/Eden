@@ -1,5 +1,4 @@
 @import url('./settings.css');
-@import url('./fonts.css');
 @import url('./dashboard.css');
 
 /* Eden shell tokens — #152a1c / #024537 + Bloom Field mesh + Raycast precision. */
@@ -514,53 +513,6 @@ body[data-eden-theme="standard"] :is(#st-shell-drawer, #eden-settings aside, #ed
     background-image: linear-gradient(rgb(0 0 0 / 9%), rgb(0 0 0 / 12%)), var(--st-bloom-mesh);
 }
 #st-shell[data-layout=desktop] #st-shell-drawer { width: min(var(--st-sidebar-standard-width), calc(100% - 28px)); }
-#st-shell[data-docked] #st-shell-drawer {
-    z-index: 3000;
-    width: var(--st-drawer-width, var(--st-sidebar-standard-width));
-    padding-inline: min(14px, calc(var(--st-drawer-width, var(--st-sidebar-standard-width)) / 8));
-    transform: translate3d(var(--st-drawer-x, -100%), 0, 0);
-    transition: none;
-    will-change: transform;
-}
-#st-shell[data-docked]:is([data-open], [data-resizing], [data-animating]) #st-shell-drawer {
-    visibility: visible;
-}
-#st-shell[data-docked]:not([data-open], [data-resizing], [data-animating]) #st-shell-drawer {
-    visibility: hidden;
-    border-inline-end-color: transparent;
-}
-#st-shell-resize { display: none; }
-#st-shell[data-docked] #st-shell-resize,
-#st-shell[data-dashboard][data-layout=desktop]:not([data-open]) #st-shell-resize {
-    display: grid;
-    place-items: center;
-    position: fixed;
-    z-index: 3001;
-    --grip-width: 20px;
-    inset: var(--topBarBlockSize) auto 8px max(0px, calc(var(--st-main-offset, 0px) - var(--grip-width) / 2));
-    width: var(--grip-width);
-    cursor: ew-resize;
-    touch-action: none;
-}
-#st-shell-resize::before {
-    content: "";
-    width: var(--st-scroll-thumb-width);
-    height: 32px;
-    border-radius: 9999px;
-    background: var(--st-scroll-thumb);
-    opacity: 0;
-    pointer-events: none;
-}
-#st-shell:not([data-open], [data-resizing], [data-animating]) #st-shell-resize::before { opacity: 1; }
-#st-shell #st-shell-resize:is(:hover, :focus-visible)::before,
-#st-shell[data-resizing] #st-shell-resize::before {
-    height: 48px;
-    background: var(--st-jade);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--st-jade) 15%, transparent);
-    opacity: 1;
-}
-#st-shell[data-resizing] #st-shell-resize::before { background: var(--st-quote); }
-#st-shell-resize:focus-visible { outline: none; }
 #st-shell[data-docked] #st-shell-close { width: 30px; }
 #st-shell[data-docked] .st-shell-scroller nav > section:first-child { display: flex; flex-direction: column; }
 #st-shell[data-docked] .st-shell-row {

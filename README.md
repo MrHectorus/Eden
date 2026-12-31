@@ -47,40 +47,13 @@ Open [127.0.0.1:8000](http://127.0.0.1:8000). On first launch, Eden creates the 
 
 ### 2. Enable Eden Navigation
 
-The Home gallery and sidebar ship as a bundled extension. Open a second terminal in the `Eden` folder and run the commands for your platform. These examples use the default profile.
-
-<details>
-<summary><strong>Windows · PowerShell</strong></summary>
-
-```powershell
-$source = 'sillytavern-customization/phase-one'
-$destination = 'data/default-user/extensions/phase-one-navigation'
-New-Item -ItemType Directory -Force -Path $destination | Out-Null
-$files = 'index.js', 'home.js', 'chat.js', 'settings.js', 'settings.css', 'themes.js', 'pixel-stars.js',
-         'dashboard-icons.js', 'dashboard.css', 'lucide-LICENSE.txt', 'fonts.css', 'fonts',
-         'style.css', 'worlds-banner.webp', 'worlds.svg', 'persona.svg', 'book.svg', 'lib'
-foreach ($file in $files) {
-    Copy-Item -LiteralPath "$source/$file" -Destination $destination -Recurse -Force -ErrorAction Stop
-}
-Copy-Item -LiteralPath "$source/manifest.json" -Destination $destination -Force
-```
-
-</details>
-
-<details>
-<summary><strong>Linux and macOS · Bash or Zsh</strong></summary>
+The bundled extension includes **Classic** with sidebar navigation and **Gallery** with a top bar and portrait browser. Run this command from the Eden folder on Windows, Linux or macOS to install or update both interfaces for the default profile.
 
 ```sh
-source_dir=sillytavern-customization/phase-one
-destination=data/default-user/extensions/phase-one-navigation
-mkdir -p "$destination" &&
-cp -R "$source_dir"/{index.js,home.js,chat.js,settings.js,settings.css,themes.js,pixel-stars.js} \
-      "$source_dir"/{dashboard-icons.js,dashboard.css,lucide-LICENSE.txt,fonts.css,fonts} \
-      "$source_dir"/{style.css,worlds-banner.webp,worlds.svg,persona.svg,book.svg,lib} "$destination/" &&
-cp "$source_dir/manifest.json" "$destination/"
+node sillytavern-customization/install.mjs
 ```
 
-</details>
+Choose an interface on startup. To set a default or switch later, open **Settings → Preferences → Interface**. Both interfaces open the same library. See [Develop Classic and Gallery separately](sillytavern-customization/sandbox/README.md) to work on each with its own Git branch and sample profile.
 
 Reload the page to open Eden. To try the optional **Eden Bloom v3** theme, import [the theme file](sillytavern-customization/Eden-Bloom-v3.json) under **UI Theme**.
 

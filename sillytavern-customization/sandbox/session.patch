@@ -1,0 +1,10 @@
+diff --git a/src/server-main.js b/src/server-main.js
+--- a/src/server-main.js
++++ b/src/server-main.js
+@@ -158,5 +158,5 @@ if (cliArgs.listen) {
+
+ app.use(cookieSession({
+-    name: getCookieSessionName(),
++    name: `${getCookieSessionName()}-eden-sandbox-${cliArgs.port}`,
+     sameSite: 'lax',
+     httpOnly: true,

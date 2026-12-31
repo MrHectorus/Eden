@@ -162,6 +162,21 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
 #eden-settings .eden-pref-row:not([hidden]) ~ .eden-pref-row { border-top: 1px solid var(--st-line); }
 #eden-settings .eden-pref-row:has(> input[type=checkbox]) { justify-content: flex-start; }
 #eden-settings .eden-pref-row > input[type=checkbox] { order: -1; }
+#eden-settings .eden-interface-row { cursor: auto; }
+#eden-settings #eden-switch-interface {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--st-line);
+    background: var(--eden-field);
+    color: var(--st-text);
+    font: inherit;
+    border-radius: 10px;
+}
+#eden-switch-interface span:last-child { color: var(--st-quote); font-size: 13px; }
+#eden-settings #eden-switch-interface:is(:hover, :focus-visible) { border-color: var(--st-quote); }
 #eden-settings [data-control=send_on_enter] select { min-width: 150px; }
 #eden-settings .eden-pref-row small {
     display: block;

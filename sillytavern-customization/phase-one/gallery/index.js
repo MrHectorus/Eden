@@ -1,11 +1,13 @@
 import { applyLocale, t } from '/scripts/i18n.js';
 
+export { mountGallery as mountPresentation } from './gallery.js';
+
 /**
  * Keep Eden's chat and design controls live as the user moves between pages.
  * @param {HTMLElement} root Eden shell.
- * @param {object} actions Navigation and controls from the sandbox copy of the shell.
+ * @param {object} actions Navigation and controls from the shared shell.
  */
-export function mountTopBar(root, { activate, goHome, setOpen, settings, closeNativePanel, svg, themeWrap, drawer, chatButton, historyTrigger, sidebarShortcut }) {
+export function mountNavigation(root, { activate, goHome, setOpen, settings, closeNativePanel, svg, themeWrap, drawer, chatButton, historyTrigger, sidebarShortcut }) {
     const bar = document.createElement('header');
     bar.id = 'eden-topbar';
     bar.innerHTML = applyLocale(`
@@ -93,7 +95,10 @@ export function mountTopBar(root, { activate, goHome, setOpen, settings, closeNa
     });
 
     return {
-        chats,
+        trigger: () => chats,
+        canDock: () => false,
+        popover: true,
+        historyTitle: t`Recent chats`,
         setOpen(open) {
             chats.setAttribute('aria-expanded', String(open));
             if (open) place();

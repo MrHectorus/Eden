@@ -1,7 +1,7 @@
 import { applyLocale, t } from '/scripts/i18n.js';
 import { accountStorage } from '/scripts/util/AccountStorage.js';
 
-const modeKey = 'eden-sandbox.presentation';
+const modeKey = 'eden-gallery.presentation';
 
 /**
  * Present the same filtered records as either an image strip or Eden's original grid.

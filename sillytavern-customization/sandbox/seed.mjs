@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 
 const [, , profile, sheet] = process.argv;
-if (!existsSync('.eden-sandbox') || ![join('test-results', 'preview'), join('test-results', 'qa')].includes(profile)) {
+const profiles = ['preview', 'qa', 'classic', 'gallery'].map(name => join('test-results', name));
+if (!existsSync('.eden-sandbox') || !profiles.includes(profile)) {
     throw new Error('Use the sandbox launcher to create the sample profile.');
 }
 

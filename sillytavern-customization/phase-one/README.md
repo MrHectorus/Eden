@@ -2,6 +2,14 @@
 
 Eden Navigation adds Home and the Conversation First shell to the local Eden checkout. It uses the existing character cards, chats, groups and World Info files.
 
+## Choosing an interface
+
+**Classic** uses the sidebar and card grid described below. **Gallery** uses a top bar, a Chats menu and a large portrait with a thumbnail strip. Choose **Cards** inside Gallery for the grid with the top bar.
+
+By default, Eden asks at startup. **Remember my choice on this device** saves the choice for this account in this browser. In **Settings → Preferences → Interface**, use **Switch interface** to change now or **On startup** to set a default. Switching reloads the page. Finish your draft and let replies finish first. Open `#eden=choose` to bring back the chooser once.
+
+Both interfaces share chats, characters, provider settings and general preferences. Each keeps its own Eden theme, background, star gradient and device layout. Classic retains existing appearance settings. For isolated development, use the [worktree guide](../sandbox/README.md).
+
 ## Characters and chats
 
 - **New conversation** opens a searchable character picker. Select a portrait there to start a fresh chat.

@@ -1,4 +1,4 @@
-/* Loaded after the original styles in the isolated preview only. */
+/* Gallery navigation and character browser. */
 
 body[data-st-shell]:has(#eden-topbar) {
     --lab-height: calc(70px + var(--st-inset-top));

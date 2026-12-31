@@ -15,11 +15,49 @@ try {
         const press = target => mobile ? target.tap() : target.click();
         const click = selector => press(find(selector));
         await page.route('**/*', route => route.request().url().startsWith(url) ? route.continue() : route.abort());
+        await page.addInitScript(() => performance.setResourceTimingBufferSize(4000));
         await page.goto(url, { waitUntil: 'domcontentloaded' });
-        await find('#eden-topbar').waitFor();
+        await find('#eden-boot').waitFor();
         const isolated = (await page.context().cookies(url)).some(cookie => cookie.name.endsWith('-eden-sandbox-18933'));
         assert.ok(isolated, 'Expected the isolated QA session');
-        await find('#preloader, #loader[open]').first().waitFor({ state: 'hidden' });
+        await find('#preloader, #loader.splash-screen').first().waitFor({ state: 'hidden' });
+        const choose = name => click(`#eden-boot [data-interface="${name}"]`);
+        async function expectInterface(name) {
+            await find(`body[data-eden-interface="${name}"] #st-shell[data-layout]`).waitFor({ state: 'attached' });
+            await find('#eden-boot').waitFor({ state: 'detached' });
+            const modules = await page.evaluate(() => performance.getEntriesByType('resource')
+                .map(item => new URL(item.name).pathname)
+                .filter(path => /phase-one-navigation\/(classic|gallery)\/(index\.js|style\.css)$/.test(path)));
+            assert.ok(modules.length >= 2 && modules.every(path => path.includes('/' + name + '/')), modules.join(', '));
+            assert.equal(await find('#eden-topbar').count(), name === 'gallery' ? 1 : 0);
+        }
+        assert.equal(await find('#st-shell').count(), 0);
+        await click('#eden-boot input');
+        await choose('classic');
+        await expectInterface('classic');
+        await find('.eden-morph').first().waitFor();
+        if (!mobile) {
+            await page.reload({ waitUntil: 'domcontentloaded' });
+            await expectInterface('classic');
+            await find('#st-shell[data-docked][data-open]').waitFor({ state: 'attached' });
+            await click('#st-shell-desktop-menu');
+            await find('#st-shell:not([data-open]):not([data-animating])').waitFor({ state: 'attached' });
+            await click('#st-shell-resize');
+        } else {
+            await click('#st-shell-mobile-menu');
+        }
+        await click('#st-shell-drawer [data-route=tools]');
+        assert.equal(await find('#eden-startup-choice').inputValue(), 'classic');
+        await click('#eden-switch-interface');
+        await page.keyboard.press('Escape');
+        await find('#eden-boot').waitFor({ state: 'detached' });
+        await find('#eden-settings[open]').waitFor();
+        await find('#eden-startup-choice').selectOption('');
+        await click('#eden-switch-interface');
+        await choose('gallery');
+        await expectInterface('gallery');
+        assert.equal(new URL(page.url()).hash, '');
+        assert.equal(await find('#chat').count(), 1);
         await click('.lab-views [data-layout=gallery]');
         await find('.lab-gallery').waitFor();
         const selected = find('.lab-thumbs button[aria-pressed=true]');
@@ -68,6 +106,9 @@ try {
         await click('.lab-brand');
         await find('.lab-gallery').waitFor();
         assert.equal(await find('#st-shell-drawer').isVisible(), false);
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await find('#eden-boot').waitFor();
+        assert.equal(await find('#st-shell').count(), 0);
         await page.close();
         console.log(`${engine.name()} · ${width}px passed`);
     }

@@ -113,7 +113,7 @@ function bindSetting(row) {
  * @param {object} actions Navigation, icon and theme callbacks from the shell.
  * @returns {{ open: () => void, close: () => void, page: HTMLDialogElement }} Settings navigation.
  */
-export function mountSettings(root, { row, svg, activate, selectTheme, selectBackground, optionalMedia, targets, exitShortcut }) {
+export function mountSettings(root, { boot, row, svg, activate, selectTheme, selectBackground, optionalMedia, targets, exitShortcut }) {
     const page = document.createElement('dialog');
     page.id = 'eden-settings';
     page.setAttribute('aria-labelledby', 'eden-settings-title');
@@ -157,6 +157,21 @@ export function mountSettings(root, { row, svg, activate, selectTheme, selectBac
                 <section>
                     <h2 data-i18n="Interface">Interface</h2>
                     <div class="eden-pref-group">
+                        <div class="eden-pref-row eden-interface-row">
+                            <span data-i18n="Current interface">Current interface</span>
+                            <button type="button" id="eden-switch-interface" aria-haspopup="dialog">
+                                <span data-i18n="${boot.name === 'classic' ? 'Classic' : 'Gallery'}">${boot.name === 'classic' ? 'Classic' : 'Gallery'}</span>
+                                <span data-i18n="Switch interface">Switch interface</span>
+                            </button>
+                        </div>
+                        <label class="eden-pref-row">
+                            <span data-i18n="On startup">On startup</span>
+                            <select id="eden-startup-choice">
+                                <option value="" data-i18n="Ask every time">Ask every time</option>
+                                <option value="classic" data-i18n="Classic">Classic</option>
+                                <option value="gallery" data-i18n="Gallery">Gallery</option>
+                            </select>
+                        </label>
                         <label class="eden-pref-row">
                             <span data-i18n="Layout on this device">Layout on this device</span>
                             <select id="st-shell-layout"><option value="auto" data-i18n="Automatic">Automatic</option><option value="mobile" data-i18n="Mobile">Mobile</option><option value="desktop" data-i18n="Desktop">Desktop</option></select>
@@ -194,6 +209,16 @@ export function mountSettings(root, { row, svg, activate, selectTheme, selectBac
     let activeRoute = 'preferences';
     const results = page.querySelector('.eden-pref-results');
     const syncControls = Array.from(page.querySelectorAll('[data-control]'), bindSetting).filter(Boolean);
+    const startup = page.querySelector('#eden-startup-choice');
+    const syncStartup = () => { startup.value = boot.remembered(); };
+    syncControls.push(syncStartup);
+    startup.addEventListener('change', () => {
+        boot.remember(startup.value);
+        syncStartup();
+    });
+    page.querySelector('#eden-switch-interface').addEventListener('click', () => {
+        boot.choose().addEventListener('close', syncStartup, { once: true });
+    });
     const choices = page.querySelector('[aria-labelledby="eden-theme-title"]');
     for (const radio of preferences.querySelectorAll('input[name="eden-background"]')) {
         radio.addEventListener('change', () => selectBackground(radio.value));

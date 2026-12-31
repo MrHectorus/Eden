@@ -1,4 +1,25 @@
-# Eden navigation sandbox
+# Develop Classic and Gallery separately
+
+Run this once from the main checkout to create two independent Git working folders. It leaves existing branches and edits in place.
+
+```sh
+node sillytavern-customization/sandbox/setup.mjs
+```
+
+Open each folder as its own project. Run `node sillytavern-customization/sandbox/start.mjs --dev --open` from that folder in a separate terminal. On Windows you can also double-click **Open development.cmd** in its sandbox directory.
+
+| Working folder | Branch | Local app | Interface source inside `sillytavern-customization/phase-one/` |
+| --- | --- | --- | --- |
+| `.eden-worktrees/classic` | `eden/classic` | [Classic](http://127.0.0.1:18934/) | `classic/` |
+| `.eden-worktrees/gallery` | `eden/gallery` | [Gallery](http://127.0.0.1:18935/) | `gallery/` |
+
+Save changes under `phase-one/` and reload the matching tab. Each dev server watches only its own working folder. Each has a separate cookie, sample profile, configuration and extension installation. Stop a server with Ctrl+C. Changes to the server or SillyTavern core outside the extension need a fresh test checkout.
+
+Keep variant-specific scripts and styles in their interface directory. Both use the shared shell, library, chat and settings modules one level up. Work on shared files in either branch without changing the other checkout. Commit each change in its own folder. When ready, review and merge that branch into `main`, test both interfaces, then run `node sillytavern-customization/install.mjs` from the main folder. Shared changes reach the other development folder only when you merge them there. Avoid committing sample profiles.
+
+The main installation runs one interface at a time with the same chats and characters. For a one-time choice, use `#eden=classic`, `#eden=gallery` or `#eden=choose`. The app removes the parameter after reading it.
+
+## Shared preview
 
 [Open the preview](http://127.0.0.1:18932/) while its server is running. It uses a separate local copy of Eden and a sample library.
 
@@ -12,7 +33,7 @@ node sillytavern-customization/sandbox/start.mjs --open
 
 Omit `--open` to leave the browser closed. Stop the server with Ctrl+C. The first run creates a local Git clone in `test-results/eden-top-nav`, installs packages there and creates a preview profile. Later launches keep its conversations and preferences. Run with `--prepare` to refresh the extension in a running preview, then reload the page.
 
-The preview uses six original illustrated characters, three example conversations and the built-in starter content. It starts without an AI connection. All files it generates, including the preview settings, stay in the ignored clone. The launcher copies Eden's source files into the clone, applies [the sandbox changes](integration.patch) there, and installs the result in that clone's preview profile. The main installation, preview and QA server each use separate browser sessions, extensions and data.
+The preview uses six original illustrated characters, three example conversations and the built-in starter content. It starts without an AI connection. The launcher installs both interfaces in the ignored clone and applies a [session cookie patch](session.patch) there. The preview starts in Gallery by default. [Open the chooser](http://127.0.0.1:18932/#eden=choose) to try both.
 
 ## Try both layouts
 
@@ -31,6 +52,10 @@ The single portrait and thumbnail strip draw on [21st.dev's gallery](https://21s
 
 | Location | Wording |
 | --- | --- |
+| Startup | Choose your interface · Classic · Sidebar and character cards · Gallery · Top bar and portrait gallery · Remember my choice on this device · Cancel |
+| Preferences | Current interface · Switch interface · On startup · Ask every time |
+| Switching | Wait for the current response or save to finish. · Finish editing or clear the draft before switching interfaces. · Settings could not be saved. Try switching again. |
+| Recovery | Could not open this interface. Try the other one or reload Eden. · Could not save the startup preference on this device. |
 | Brand and navigation | Eden · Open home screen · Application navigation · Characters · Worlds · Personas · Chats |
 | Header actions | New Chat · New conversation · Settings · Back to conversation |
 | Chats menu | Conversations · Recent chats |

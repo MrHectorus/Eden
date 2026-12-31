@@ -21,12 +21,10 @@ import {
     saveBackgroundMode, saveStarGradient, saveThemeId,
 } from './themes.js';
 import { applyLocale, t, translate } from '/scripts/i18n.js';
-import { gsap } from './lib/gsap/index.js';
 
 const context = SillyTavern.getContext;
 const appName = 'Eden';
 // A fragment leaves upstream jQuery UI fragment-only tabs on the same origin and path.
-const layoutFragment = location.hash;
 const $ = (selector, root = document) => root.querySelector(selector);
 const icons = {
     home: '<path d="m3 10 9-7 9 7v10H15v-7H9v7H3Z"/>',
@@ -62,7 +60,6 @@ const native = {
 const row = ([key, label, icon]) => `<button type="button" class="st-shell-row" data-route="${key}">${svg(icon)}<span data-i18n="${label}">${label}</span>${key === 'tools' ? svg('next') : ''}</button>`;
 const iconButton = (id, icon, label) => `<button type="button" id="${id}" class="st-shell-icon" aria-label="${label}" title="${label}" data-i18n="[aria-label]${label};[title]${label}">${svg(icon)}</button>`;
 const chatMenuButton = (header = false) => `<button type="button" class="st-shell-chat-actions${header ? ' st-shell-header-action' : ''}" aria-haspopup="menu" aria-expanded="false" aria-controls="eden-chat-menu" title="Open conversation menu" aria-label="Open conversation menu" data-i18n="[title]Open conversation menu;[aria-label]Open conversation menu">${svg('more')}</button>`;
-const storageKey = 'st-phase-one-shell-layout';
 const chatPinsKey = 'edenNavigationChatPins';
 const chatFilename = (entry) => entry.file_name.replace(/\.jsonl$/i, '');
 const chatKey = (entry) => JSON.stringify([entry.group ? 'group' : 'character', entry.group ? String(entry.group) : entry.avatar, chatFilename(entry)]);
@@ -70,12 +67,6 @@ const sidebarShortcut = '§';
 const homeShortcut = 'h';
 const isMotionReduced = () => context().powerUserSettings.reduced_motion;
 const size = matchMedia('(max-width: 760px), (max-width: 1024px) and (pointer: coarse)');
-const desktopDock = matchMedia('(min-width: 1100px)');
-const dockMaxScale = 1.15;
-const dockSnapScale = .8;
-const dockCollapseScale = .6;
-const dockClosingOpacity = .15;
-const dockKeyboardStep = 12;
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 function bindFadingDialog(dialog, closeButton) {
@@ -126,8 +117,13 @@ function pairComposerAsterisk(event) {
     if (!inserted) textarea.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-function init() {
-    if (layoutFragment === '#st-shell-stock') return;
+/**
+ * Mount one interface for the lifetime of the page.
+ * @param {object} variant Navigation and optional presentation hooks for the selected interface.
+ * @param {object} boot Device preferences and interface switcher.
+ */
+export function mountShell(variant, boot) {
+    const storageKey = boot.layoutKey;
     const stock = $('#top-settings-holder');
     const chat = $('#sheld');
     const targets = Object.fromEntries(Object.entries(native).map(([key, [id, label]]) => [key, {
@@ -259,16 +255,9 @@ function init() {
     document.body.append(root);
     let stopStars;
     const drawer = $('#st-shell-drawer', root);
-    const resizeHandle = $('#st-shell-resize', root);
-    const rootStyle = getComputedStyle(document.documentElement);
-    const standardWidth = parseFloat(rootStyle.getPropertyValue('--st-sidebar-standard-width'));
-    const barInset = parseFloat(rootStyle.getPropertyValue('--st-desktop-bar-inset'));
-    const maxWidth = standardWidth * dockMaxScale;
-    const snapWidth = standardWidth * dockSnapScale;
-    const collapseWidth = standardWidth * dockCollapseScale;
-    resizeHandle.setAttribute('aria-valuemax', String(Math.round(maxWidth)));
     const conversation = $('#chat', chat);
     mountChat(conversation);
+    variant.enhanceChat?.(conversation);
     const composerArea = $('#form_sheld', chat);
     if (composerArea) {
         $('#send_but', composerArea)?.classList.replace('fa-paper-plane', 'fa-arrow-up');
@@ -292,14 +281,13 @@ function init() {
     const homeButton = $('[data-route=home]', drawer);
     homeButton.setAttribute('aria-keyshortcuts', homeShortcut);
     const viewTitle = $('#st-shell-view-title', root);
-    const settings = mountSettings(root, { row, svg, activate, selectTheme, selectBackground, optionalMedia, targets, exitShortcut: sidebarShortcut });
+    const settings = mountSettings(root, { boot, row, svg, activate, selectTheme, selectBackground, optionalMedia, targets, exitShortcut: sidebarShortcut });
     const layouts = $('#st-shell-layout', settings.page);
     const settingsButton = $('[data-route=tools]', drawer);
     settingsButton.setAttribute('aria-haspopup', 'dialog');
     settingsButton.setAttribute('aria-controls', settings.page.id);
     const scroller = $('.st-shell-scroller', root);
     const backdrop = $('.st-shell-backdrop', root);
-    const edge = $('.st-shell-edge', root);
     const form = $('#st-shell-search', root);
     const input = $('input', form);
     const list = $('.st-shell-list', root);
@@ -326,8 +314,6 @@ function init() {
             <button type="button" class="st-shell-icon" data-history-action="delete" title="Delete chat file"
                 aria-label="Delete chat file" data-i18n="[title]Delete chat file;[aria-label]Delete chat file">${svg('trash')}</button>
         </div>`);
-    const drawerHead = $('.st-shell-drawer-head', root);
-    const drawerContent = [drawerHead, $('.eden-destinations', root), scroller, $('.st-shell-footer', root)];
     const historyTrigger = $('#eden-search', root);
     historyTrigger.dataset.route = 'manage';
     historyTrigger.setAttribute('aria-haspopup', 'dialog');
@@ -410,22 +396,17 @@ function init() {
     });
 
     const desktopMenuBtn = triggers[1];
-    const desktopBackBtn = $('#st-shell-desktop-back', root);
-    const desktopActions = $('.st-shell-desktop-actions', root);
     const themeWrap = $('.st-shell-theme-wrap', root);
     const themeTrigger = $('#st-shell-theme-trigger', root);
     const themeMenu = $('#st-shell-theme-menu', root);
     const gradientOption = $('#eden-gradient-menu', themeMenu);
     const gradientSwitch = $('#eden-star-gradient', settings.page);
-    const desktopTitleSlot = $('.st-shell-desktop-title', root);
     const desktopTitle = $('#st-shell-desktop-title', root);
-    const titleInset = 8;
     const introNameSelector = ':scope > .mes[mesid="0"][is_user="false"][is_system="false"]:not([type="assistant_message"]) .name_text';
-    let mode, open = false, view = 'main', previousFocus, sidebarTl = null;
+    let mode, open = false, view = 'main', previousFocus;
     let activeThemeId = getSavedThemeId(context), themeMenuOpen = false;
-    const dockState = { width: 0, drawerWidth: standardWidth, padStart: 58, contentOpacity: 0 };
     let entries = [], pageSize = 30, searchTimer, request, requestKey = 0;
-    let drag, viewportFrame = 0, titleScrollFrame = 0, clickBlockedUntil = 0, nativeNavigation = 0;
+    let viewportFrame = 0, titleScrollFrame = 0, nativeNavigation = 0;
     let openingChat = false;
     let deletingChat = false, chatMenuAnchor, chatMenuEntry;
     const chatPins = new Map();
@@ -434,10 +415,13 @@ function init() {
     } catch (error) {
         console.warn('Could not read Eden conversation pins:', error);
     }
-    const library = mountHome(root, { activate, goHome, openCharacter });
-    const homeTitle = $('.eden-character-title', library.element);
-    const homeActions = $('.eden-actions', library.element);
-    let dockWidth = standardWidth, dockDrag;
+    const library = mountHome(root, { activate, goHome, openCharacter, mountPresentation: variant.mountPresentation });
+    const navigation = variant.mountNavigation(root, {
+        state: { get mode() { return mode; }, get open() { return open; } },
+        drawer, setOpen, updateDocking, scheduleTitleScroll, pulse, isMotionReduced, sidebarShortcut,
+        triggers, mobileBar, themeWrap, library, activate, goHome, settings, closeNativePanel, svg,
+        chatButton: headerChatButtons[1], historyTrigger,
+    });
     try { layouts.value = localStorage.getItem(storageKey) || 'auto'; } catch { layouts.value = 'auto'; }
     if (!layouts.value) layouts.value = 'auto';
     for (const button of triggers) {
@@ -448,174 +432,6 @@ function init() {
 
     function pulse(ms = 9) {
         if (!isMotionReduced() && mode === 'mobile' && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms);
-    }
-
-    function applyDockFrame(visibleW, contentOpacity, padStart, drawerW = dockState.drawerWidth || dockWidth || standardWidth) {
-        const clampedVisible = Math.max(0, visibleW);
-        const realDrawerW = Math.max(standardWidth * dockCollapseScale, drawerW);
-        const drawerX = Math.min(0, clampedVisible - realDrawerW);
-        dockState.width = clampedVisible;
-        dockState.drawerWidth = realDrawerW;
-        dockState.contentOpacity = contentOpacity;
-        dockState.padStart = padStart;
-        document.body.style.setProperty('--st-dock-width', `${clampedVisible}px`);
-        document.body.style.setProperty('--st-sidebar-width', `${clampedVisible}px`);
-        root.style.setProperty('--st-drawer-width', `${realDrawerW}px`);
-        root.style.setProperty('--st-drawer-x', `${drawerX}px`);
-        root.style.setProperty('--st-desktop-bar-pad-start', `${padStart}px`);
-        for (const el of drawerContent) el.style.opacity = String(contentOpacity);
-        resizeHandle.setAttribute('aria-valuenow', String(Math.round(clampedVisible)));
-    }
-
-    function computeNavToggleCoords(isOpen, widthOverride = null) {
-        const btnSize = desktopMenuBtn.offsetWidth || 38;
-        if (isOpen) {
-            const w = widthOverride !== null ? widthOverride : (root.hasAttribute('data-docked') ? (dockWidth || standardWidth) : (drawer.offsetWidth || standardWidth));
-            const rightPad = root.hasAttribute('data-docked') ? Math.min(14, w / 8) : 16;
-            const headH = drawerHead.offsetHeight || 65;
-            return {
-                x: Math.max(barInset, Math.round(w - rightPad - btnSize)),
-                y: Math.round((headH - btnSize) / 2),
-            };
-        }
-        const barEl = desktopBar.offsetHeight ? desktopBar : $('#top-bar');
-        const barRect = barEl ? barEl.getBoundingClientRect() : { top: 5, height: 66 };
-        const barTop = barRect.height ? barRect.top : 5;
-        const barH = barRect.height || 66;
-        return {
-            x: barInset,
-            y: Math.max(5, Math.round(barTop + (barH - btnSize) / 2)),
-        };
-    }
-
-    function computeTitleLayout(targetOpen, targetW, targetPadStart) {
-        const backVisible = desktopBackBtn.getClientRects().length > 0;
-        const backOffset = backVisible ? desktopBackBtn.offsetWidth + 8 : 0;
-        const actionsW = desktopActions.offsetWidth ? desktopActions.offsetWidth + 8 : 0;
-        const viewW = window.innerWidth;
-        const barW = Math.max(0, viewW - targetW);
-        const slotLeft = targetW + targetPadStart + backOffset + titleInset;
-        const slotRight = Math.max(slotLeft, viewW - barInset - actionsW - titleInset);
-        const slotW = Math.max(0, slotRight - slotLeft);
-        const titleW = Math.min(desktopTitle.scrollWidth, slotW);
-        let targetScreenX = slotLeft;
-        if (!targetOpen && titleW > 0 && slotW > 0) {
-            const desiredLeft = targetW + (barW - titleW) / 2;
-            targetScreenX = Math.max(slotLeft, Math.min(slotRight - titleW, desiredLeft));
-        }
-        return { slotLeft, targetScreenX, backOffset };
-    }
-
-    function syncDesktopTitlePosition() {
-        if (mode !== 'desktop' || !desktopTitle.textContent) {
-            desktopTitle.style.setProperty('--st-title-shift', '0px');
-            return;
-        }
-        const docked = root.hasAttribute('data-docked');
-        const w = docked ? dockState.width : 0;
-        const { slotLeft, targetScreenX } = computeTitleLayout(open, w, dockState.padStart);
-        desktopTitle.style.setProperty('--st-title-shift', `${Math.max(0, targetScreenX - slotLeft)}px`);
-    }
-
-    function syncDesktopSidebar({ animate = true, targetWidth = null } = {}) {
-        if (mode !== 'desktop') return;
-        const docked = root.hasAttribute('data-docked');
-        const toOpen = open;
-        const toW = docked ? (toOpen ? (targetWidth ?? dockWidth) : 0) : 0;
-        const toPad = toOpen ? 16 : 58;
-        const toOp = toOpen ? 1 : 0;
-        const { x: toBtnX, y: toBtnY } = computeNavToggleCoords(toOpen, docked ? toW : null);
-        const label = toOpen ? t`Close navigation (${sidebarShortcut})` : t`Open navigation (${sidebarShortcut})`;
-        desktopMenuBtn.setAttribute('aria-label', label);
-        desktopMenuBtn.title = label;
-
-        const hasTitle = Boolean(desktopTitle.textContent && desktopTitleSlot.clientWidth);
-        // Home's extra inset follows the drawer in CSS. Exclude it from the title animation.
-        const extraInset = hasTitle ? parseFloat(getComputedStyle(desktopTitleSlot).paddingInlineStart) - titleInset : 0;
-        const fromTitleScreenX = hasTitle ? desktopTitle.getBoundingClientRect().left - extraInset : 0;
-        const { slotLeft: toSlotLeft, targetScreenX: toTitleScreenX, backOffset } = computeTitleLayout(toOpen, toW, toPad);
-
-        sidebarTl?.kill();
-        sidebarTl = null;
-
-        const toDrawerW = toOpen ? (targetWidth ?? dockWidth) : (dockWidth || standardWidth);
-        if (!animate || isMotionReduced()) {
-            root.removeAttribute('data-animating');
-            applyDockFrame(toW, toOp, toPad, toDrawerW);
-            if (!docked) {
-                for (const el of drawerContent) el.style.opacity = '1';
-            }
-            gsap.set(desktopMenuBtn, { x: toBtnX, y: toBtnY });
-            desktopTitle.style.setProperty('--st-title-shift', `${hasTitle ? Math.max(0, toTitleScreenX - toSlotLeft) : 0}px`);
-            return;
-        }
-
-        root.setAttribute('data-animating', '');
-
-        const duration = 0.333;
-        const ease = 'power2.inOut';
-        const fromDrawerW = dockState.drawerWidth || toDrawerW;
-        const proxy = {
-            w: dockState.width,
-            drawerW: fromDrawerW,
-            pad: dockState.padStart,
-            tx: fromTitleScreenX,
-        };
-
-        const tl = gsap.timeline({
-            defaults: { overwrite: 'auto' },
-            onComplete: () => {
-                if (sidebarTl !== tl) return;
-                sidebarTl = null;
-                root.removeAttribute('data-animating');
-                applyDockFrame(toW, docked ? toOp : 1, toPad, toDrawerW);
-                syncDesktopTitlePosition();
-                scheduleTitleScroll();
-            },
-        });
-        sidebarTl = tl;
-
-        // 1. Coordinated sidebar translateX travel across its full width, chat/top-bar offset, and title glide.
-        tl.to(proxy, {
-            w: toW,
-            drawerW: toDrawerW,
-            pad: toPad,
-            tx: toTitleScreenX,
-            duration,
-            ease,
-            onUpdate: () => {
-                const visibleW = Math.max(0, proxy.w);
-                const drawerX = Math.min(0, visibleW - proxy.drawerW);
-                dockState.width = visibleW;
-                dockState.drawerWidth = proxy.drawerW;
-                dockState.padStart = proxy.pad;
-                document.body.style.setProperty('--st-dock-width', `${visibleW}px`);
-                document.body.style.setProperty('--st-sidebar-width', `${visibleW}px`);
-                root.style.setProperty('--st-drawer-width', `${proxy.drawerW}px`);
-                root.style.setProperty('--st-drawer-x', `${drawerX}px`);
-                root.style.setProperty('--st-desktop-bar-pad-start', `${proxy.pad}px`);
-                resizeHandle.setAttribute('aria-valuenow', String(Math.round(visibleW)));
-                if (hasTitle) {
-                    const liveSlotLeft = visibleW + proxy.pad + backOffset + titleInset;
-                    desktopTitle.style.setProperty('--st-title-shift', `${proxy.tx - liveSlotLeft}px`);
-                }
-            },
-        }, 0);
-
-        // 2. Keep the menu content visible during the slide.
-        if (docked) {
-            tl.to(drawerContent, {
-                opacity: toOpen ? 1 : dockClosingOpacity,
-                duration,
-                ease,
-                onUpdate: () => { dockState.contentOpacity = parseFloat(drawerHead.style.opacity) || 0; },
-            }, 0);
-        } else {
-            for (const el of drawerContent) el.style.opacity = '1';
-        }
-
-        // 3. Move the navigation control with the drawer.
-        tl.to(desktopMenuBtn, { x: toBtnX, y: toBtnY, duration, ease }, 0);
     }
 
     function syncIntroTitleVisibility() {
@@ -661,8 +477,7 @@ function init() {
             // Keep one live picker and navigation trigger across the dashboard, panels and chats.
             setThemeMenuOpen(false);
             root.toggleAttribute('data-dashboard', dashboard);
-            (dashboard ? homeActions : desktopActions).append(themeWrap);
-            (dashboard ? homeTitle : mobileBar).prepend(triggers[0]);
+            navigation.dashboard?.(dashboard);
             const label = dashboard ? 'Pick design' : 'Theme and background';
             themeTrigger.dataset.i18n = `[aria-label]${label};[title]${label}`;
             themeTrigger.title = translate(label);
@@ -676,10 +491,7 @@ function init() {
         if (headerChatButtons.includes(chatMenuAnchor) && (!activeChat || chatKey(activeChat) !== chatKey(chatMenuEntry))) closeChatMenu();
         triggers[0].setAttribute('aria-label', panel ? 'Open navigation from ' + panel.label : 'Open navigation');
         syncIntroTitleVisibility();
-        if (!sidebarTl) {
-            if (mode === 'desktop' && !open) gsap.set(desktopMenuBtn, computeNavToggleCoords(false));
-            syncDesktopTitlePosition();
-        }
+        navigation.update({ panel, details, activeChat });
         scheduleTitleScroll();
     }
 
@@ -763,7 +575,7 @@ function init() {
 
     function selectTheme(id, { persist = true } = {}) {
         const applied = applyEdenTheme(id, {
-            onFontsReady: () => { if (!sidebarTl) syncDesktopTitlePosition(); },
+            onFontsReady: () => navigation.fontsReady?.(),
         });
         activeThemeId = applied.id;
         if (persist) saveThemeId(context, saveSettingsDebounced, applied.id);
@@ -800,21 +612,15 @@ function init() {
         if (next === mode) return;
         closeChatMenu();
         setThemeMenuOpen(false);
-        finishDockResize();
-        if (open || drag) { finishDrag(true); setOpen(false, false); }
-        sidebarTl?.kill();
-        sidebarTl = null;
-        root.removeAttribute('data-animating');
+        navigation.reset?.();
+        if (open) setOpen(false, false, { animate: false });
         mode = next;
         document.body.dataset.stShell = mode;
         root.dataset.layout = mode;
         syncModal();
-        if (mode === 'mobile') {
-            for (const el of drawerContent) el.style.removeProperty('opacity');
-        }
         if (root.hasAttribute('data-docked')) setOpen(true, false, { animate: false });
         updateHeader();
-        if (mode === 'desktop') syncDesktopSidebar({ animate: false });
+        navigation.layout?.();
         scheduleViewport();
     }
 
@@ -833,18 +639,9 @@ function init() {
         });
     }
 
-    function canDock() {
-        return mode === 'desktop' && desktopDock.matches && !document.body.matches('.movingUI, .waifuMode');
-    }
-
-    function navigationTrigger() {
-        if (mode === 'mobile') return triggers[0];
-        return !open && root.hasAttribute('data-dashboard') ? resizeHandle : desktopMenuBtn;
-    }
-
     function syncModal() {
-        const docked = canDock();
-        const modal = open && (mode === 'mobile' || !docked);
+        const docked = navigation.canDock();
+        const modal = open && !navigation.popover && !docked;
         root.toggleAttribute('data-docked', docked);
         root.toggleAttribute('data-modal', modal);
         if (modal) {
@@ -863,47 +660,44 @@ function init() {
     function updateDocking() {
         if (mode !== 'desktop') return;
         const wasDocked = root.hasAttribute('data-docked');
-        const docked = canDock();
+        const docked = navigation.canDock();
         if (wasDocked && !docked) {
-            finishDockResize();
+            navigation.finishDockResize?.();
             if (open) setOpen(false, drawer.contains(document.activeElement), { animate: false });
         }
         syncModal();
-        if (!sidebarTl || wasDocked !== docked || isMotionReduced()) syncDesktopSidebar({ animate: false });
+        if (!navigation.animating || wasDocked !== docked || isMotionReduced()) navigation.sync?.({ animate: false });
     }
 
     function setOpen(value, focus = true, { animate = true, targetWidth = null } = {}) {
         const resizing = root.hasAttribute('data-resizing');
         if (value === open) {
-            const targetOp = value ? 1 : 0;
-            if (!resizing && mode === 'desktop' && targetWidth !== null && (Math.abs(targetWidth - dockState.width) > 0.5 || Math.abs(dockState.contentOpacity - targetOp) > 0.05)) {
-                syncDesktopSidebar({ animate, targetWidth });
-            }
+            if (!resizing) navigation.snap?.(animate, targetWidth);
             return;
         }
         open = value;
         closeChatMenu();
         root.toggleAttribute('data-open', open);
         drawer.inert = !open;
+        navigation.setOpen?.(open);
         for (const button of triggers) button.setAttribute('aria-expanded', String(open));
         if (open) {
             setThemeMenuOpen(false);
             previousFocus = document.activeElement;
-            showView('main');
+            showView(navigation.popover ? 'history' : 'main');
             syncModal();
-            if (focus) (mode === 'mobile' ? closeButton : homeButton).focus({ preventScroll: true });
+            const first = navigation.popover ? input : mode === 'mobile' ? closeButton : homeButton;
+            if (focus) first.focus({ preventScroll: true });
         } else {
             cancelSearch();
             syncModal();
             if (focus) {
                 const restoreHeader = !root.hasAttribute('data-dashboard') && previousFocus instanceof HTMLElement && previousFocus.closest('.st-shell-mobile, .st-shell-desktop');
-                const target = restoreHeader ? previousFocus : navigationTrigger();
+                const target = restoreHeader ? previousFocus : navigation.trigger();
                 setTimeout(() => target.focus({ preventScroll: true }), 0);
             } else if (document.activeElement?.closest('#st-shell-drawer')) document.activeElement.blur();
         }
-        if (!resizing && mode === 'desktop') {
-            syncDesktopSidebar({ animate, targetWidth });
-        }
+        if (!resizing) navigation.sync?.({ animate, targetWidth });
     }
 
     function cancelSearch() {
@@ -1000,7 +794,7 @@ function init() {
         viewBack.hidden = view === 'main';
         brandHome.hidden = view !== 'main';
         viewTitle.hidden = view === 'main';
-        viewTitle.textContent = view === 'history' ? t`Conversation history` : '';
+        viewTitle.textContent = view === 'history' ? (navigation.historyTitle || t`Conversation history`) : '';
         scroller.scrollTop = 0;
         if (conversations) {
             form.hidden = view !== 'history';
@@ -1208,7 +1002,7 @@ function init() {
     }
 
     function openChatMenu(button) {
-        if (deletingChat || performance.now() < clickBlockedUntil) return;
+        if (deletingChat || navigation.blockClick) return;
         const wasOpen = chatMenuAnchor === button && chatMenu.matches(':popover-open');
         closeChatMenu();
         if (wasOpen) return;
@@ -1468,12 +1262,13 @@ function init() {
             setThemeMenuOpen(false);
             if (!root.hasAttribute('data-docked')) {
                 setOpen(false, false);
-                navigationTrigger().focus({ preventScroll: true });
+                navigation.trigger().focus({ preventScroll: true });
             }
             settings.open();
             return;
         }
         if (route === 'history') {
+            if (navigation.popover) return setOpen(true);
             if (!open) setOpen(true, false);
             showView(route);
             viewBack.focus({ preventScroll: true });
@@ -1503,7 +1298,7 @@ function init() {
         if (route === 'characters') $('#rm_button_characters').click();
         updateHeader();
         if (!target.panel.classList.contains('openDrawer')) {
-            navigationTrigger().focus({ preventScroll: true });
+            navigation.trigger().focus({ preventScroll: true });
             return;
         }
         if (!isMotionReduced()) await wait(300);
@@ -1544,7 +1339,7 @@ function init() {
         });
     }
     function toggle(focus = true) {
-        finishDockResize();
+        navigation.finishDockResize?.();
         setOpen(!open, focus);
     }
     triggers.forEach(b => b.addEventListener('click', () => toggle(true)));
@@ -1654,7 +1449,7 @@ function init() {
         const active = Object.values(targets).findLast(x => x.panel.classList.contains('openDrawer'));
         if (active) await doNavbarIconClick.call(active.toggle);
         updateHeader();
-        navigationTrigger().focus({ preventScroll: true });
+        navigation.trigger().focus({ preventScroll: true });
     }
     for (const id of ['#st-shell-native-back', '#st-shell-desktop-back']) {
         $(id, root).addEventListener('click', closeNativePanel);
@@ -1665,7 +1460,7 @@ function init() {
         void activate('tools');
     });
     function handleHistoryClick(event) {
-        if (performance.now() < clickBlockedUntil) return;
+        if (navigation.blockClick) return;
         const button = event.target.closest('button');
         if (!button) return;
         if (button.dataset.route) void activate(button.dataset.route, button);
@@ -1733,15 +1528,11 @@ function init() {
     layouts.addEventListener('change', () => {
         try { localStorage.setItem(storageKey, layouts.value); } catch { /* Per-session fallback */ }
         applyLayout();
-        if (!open && !settings.page.open) navigationTrigger().focus({ preventScroll: true });
+        if (!open && !settings.page.open) navigation.trigger().focus({ preventScroll: true });
     });
     size.addEventListener('change', applyLayout);
-    desktopDock.addEventListener('change', updateDocking);
-    $('#reduced_motion')?.addEventListener('input', () => {
-        if (sidebarTl && isMotionReduced()) syncDesktopSidebar({ animate: false });
-    });
     document.addEventListener('keydown', event => {
-        if (characterPicker.open || globalHistory.open || historyBackdrop.getClientRects().length) return;
+        if (characterPicker.open || globalHistory.open || historyBackdrop.getClientRects().length || $('#eden-boot[open]')) return;
         const homeKey = event.key?.toLowerCase() === homeShortcut;
         if ((homeKey || event.key === sidebarShortcut) && !event.repeat && !event.isComposing && !event.defaultPrevented) {
             if (homeKey && (!open || homeButton.matches('[aria-current=page]') || settings.page.open || themeMenuOpen || chatMenuAnchor)) return;
@@ -1768,21 +1559,21 @@ function init() {
                 return;
             }
         }
-        if (settings.page.open) return;
+        if (settings.page.open && !themeMenuOpen) return;
         if (event.key === 'Escape' && themeMenuOpen) {
             event.preventDefault();
             event.stopPropagation();
             setThemeMenuOpen(false, { focus: true });
             return;
         }
-        if (event.key === 'Escape' && dockDrag) {
+        if (event.key === 'Escape' && navigation.resizing) {
             event.preventDefault();
             event.stopPropagation();
-            finishDockResize();
+            navigation.finishDockResize?.();
             return;
         }
         if (!open) return;
-        if (event.key === 'Escape' && (root.hasAttribute('data-modal') || drawer.contains(event.target))) {
+        if (event.key === 'Escape' && (navigation.popover || root.hasAttribute('data-modal') || drawer.contains(event.target))) {
             event.preventDefault();
             event.stopPropagation();
             setOpen(false);
@@ -1797,182 +1588,9 @@ function init() {
         if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }, true);
 
-    function commitDockWidth(width, { animate = true } = {}) {
-        if (width <= collapseWidth) width = 0;
-        if (width > 0) dockWidth = width;
-        const targetOp = width > 0 ? 1 : 0;
-        const needsSnap = Math.abs(width - dockState.width) > 1
-            || Math.abs(dockState.contentOpacity - targetOp) > 0.05
-            || (width > 0) !== open;
-        setOpen(width > 0, false, { animate: animate && needsSnap, targetWidth: width });
-        if (!sidebarTl) applyDockFrame(width, targetOp, width > 0 ? 16 : 58);
-    }
-
-    function widthAtPointer(event) {
-        return Math.max(0, Math.min(maxWidth, dockDrag.width + event.clientX - dockDrag.x));
-    }
-
-    function previewDockDrag(width) {
-        // Hold the close preview at the threshold and let opening follow the pointer.
-        const effectiveW = open ? Math.max(collapseWidth, width) : Math.min(collapseWidth, width);
-        const fadeDistance = Math.max(1, Math.min(dockDrag.width || snapWidth, snapWidth) - collapseWidth);
-        const openRatio = Math.min(1, effectiveW / standardWidth);
-        const contentOpacity = open
-            ? Math.max(dockClosingOpacity, Math.min(1, (width - collapseWidth) / fadeDistance))
-            : openRatio;
-        const padStart = 58 + (16 - 58) * openRatio;
-        applyDockFrame(effectiveW, contentOpacity, padStart, effectiveW > 0 ? effectiveW : (dockWidth || standardWidth));
-        const { x, y } = computeNavToggleCoords(open, open ? effectiveW : null);
-        gsap.set(desktopMenuBtn, { x, y });
-        if (desktopTitle.textContent) {
-            const { slotLeft } = computeTitleLayout(true, effectiveW, padStart);
-            const targetScreenX = open ? slotLeft : computeTitleLayout(false, 0, 58).targetScreenX;
-            desktopTitle.style.setProperty('--st-title-shift', `${Math.max(0, targetScreenX - slotLeft)}px`);
-        }
-    }
-
-    function releaseDockDrag() {
-        const { id } = dockDrag;
-        dockDrag = null;
-        root.removeAttribute('data-resizing');
-        if (resizeHandle.hasPointerCapture(id)) resizeHandle.releasePointerCapture(id);
-    }
-
-    function openDockFromDrag() {
-        if (open) return false;
-        const apple = $('img', brandHome).getBoundingClientRect();
-        const appleClearance = 5;
-        const appleVisible = apple.width ? apple.left >= appleClearance : dockState.width >= collapseWidth;
-        if (!appleVisible) return false;
-        releaseDockDrag();
-        setOpen(true, false);
-        return true;
-    }
-
-    function finishDockResize(event) {
-        if (!dockDrag || (event && event.pointerId !== dockDrag.id)) return;
-        if (!open && root.hasAttribute('data-dashboard') && event?.type === 'pointerup' && Math.abs(event.clientX - dockDrag.x) < 4) {
-            releaseDockDrag();
-            setOpen(true);
-            return;
-        }
-        let width = open ? dockDrag.width : 0;
-        if (event?.type === 'pointerup' && event.clientX !== dockDrag.x) {
-            const pointerWidth = widthAtPointer(event);
-            if (open) {
-                width = pointerWidth >= snapWidth && pointerWidth < standardWidth ? standardWidth : pointerWidth;
-            } else {
-                previewDockDrag(pointerWidth);
-                if (openDockFromDrag()) return;
-            }
-        }
-        releaseDockDrag();
-        commitDockWidth(width, { animate: true });
-    }
-
-    resizeHandle.addEventListener('click', event => {
-        // A docked pointer click was already handled when the drag ended.
-        if ((!canDock() || event.detail === 0) && !open && root.hasAttribute('data-dashboard')) setOpen(true);
-    });
-    resizeHandle.addEventListener('pointerdown', event => {
-        if (dockDrag || !event.isPrimary || event.button !== 0 || !canDock()) return;
-        event.preventDefault();
-        resizeHandle.focus({ preventScroll: true });
-        sidebarTl?.kill();
-        sidebarTl = null;
-        root.removeAttribute('data-animating');
-        dockDrag = { id: event.pointerId, x: event.clientX, width: dockState.width };
-        resizeHandle.setPointerCapture(event.pointerId);
-        root.setAttribute('data-resizing', '');
-        previewDockDrag(dockDrag.width);
-    });
-    resizeHandle.addEventListener('pointermove', event => {
-        if (dockDrag?.id !== event.pointerId) return;
-        previewDockDrag(widthAtPointer(event));
-        openDockFromDrag();
-    });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-        resizeHandle.addEventListener(type, finishDockResize);
-    }
-    resizeHandle.addEventListener('keydown', event => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter', ' '].includes(event.key)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        if (!canDock()) {
-            if (!['ArrowLeft', 'Home'].includes(event.key)) setOpen(true);
-            return;
-        }
-        finishDockResize();
-        const current = open ? dockWidth : 0;
-        let width;
-        switch (event.key) {
-            case 'Home': width = 0; break;
-            case 'End': width = maxWidth; break;
-            case ' ':
-            case 'Enter': width = open ? 0 : dockWidth; break;
-            case 'ArrowLeft':
-                width = Math.max(0, current - dockKeyboardStep);
-                if (width >= snapWidth && width < standardWidth) width = Math.ceil(snapWidth) - 1;
-                break;
-            case 'ArrowRight':
-                width = open ? Math.min(maxWidth, current + dockKeyboardStep) : standardWidth;
-                if (width >= snapWidth && width < standardWidth) width = standardWidth;
-                break;
-        }
-        commitDockWidth(width);
-    });
-
-    function startDrag(event) {
-        if (mode !== 'mobile' || event.pointerType !== 'touch' || !event.isPrimary || drag) return;
-        if (event.currentTarget === edge && root.hasAttribute('data-native-panel')) return;
-        if (event.target.closest('input, select, textarea')) return;
-        drag = { id: event.pointerId, x: event.clientX, y: event.clientY, at: performance.now(), wasOpen: open, tracking: false, ratio: open ? 1 : 0, over: open, width: drawer.offsetWidth };
-    }
-    function moveDrag(event) {
-        if (!drag || drag.id !== event.pointerId) return;
-        const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
-        if (!drag.tracking) {
-            if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
-            if (Math.abs(dx) < 9 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
-            if (drag.wasOpen ? dx > 0 : dx < 0) { drag = null; return; }
-            drag.tracking = true;
-            root.setAttribute('data-dragging', '');
-        }
-        const shifted = Math.max(0, Math.min(drag.width, (drag.wasOpen ? drag.width : 0) + dx));
-        drag.ratio = shifted / drag.width;
-        if ((drag.ratio >= .5) !== drag.over) { drag.over = !drag.over; pulse(7); }
-        // Only compositor properties change during the gesture; no layout reads here.
-        root.style.setProperty('--st-drag-x', `${shifted - drag.width}px`);
-        root.style.setProperty('--st-drag-dim', String(drag.ratio));
-    }
-    function finishDrag(cancelled, event) {
-        if (!drag || (event && drag.id !== event.pointerId)) return;
-        const current = drag;
-        drag = null;
-        if (!current.tracking) return;
-        const dx = (event?.clientX ?? current.x) - current.x;
-        const flick = Math.abs(dx) > 35 && Math.abs(dx) / Math.max(1, performance.now() - current.at) > .5;
-        const next = cancelled ? current.wasOpen : flick ? dx > 0 : current.ratio >= .5;
-        root.style.setProperty('--st-drag-x', `${(current.ratio - 1) * current.width}px`);
-        root.style.setProperty('--st-drag-dim', String(current.ratio));
-        // Commit the last tracked frame before switching back to the snapping transition.
-        void drawer.offsetWidth;
-        root.removeAttribute('data-dragging');
-        root.style.removeProperty('--st-drag-x');
-        root.style.removeProperty('--st-drag-dim');
-        clickBlockedUntil = performance.now() + 280;
-        setOpen(next);
-    }
-
-    edge.addEventListener('pointerdown', startDrag, { passive: true });
-    drawer.addEventListener('pointerdown', startDrag, { passive: true });
-    window.addEventListener('pointermove', moveDrag, { passive: true });
-    window.addEventListener('pointerup', event => finishDrag(false, event), { passive: true });
-    window.addEventListener('pointercancel', event => finishDrag(true, event), { passive: true });
     window.visualViewport?.addEventListener('resize', scheduleViewport);
     window.visualViewport?.addEventListener('scroll', scheduleViewport);
-    window.addEventListener('resize', () => { if (mode === 'desktop') syncDesktopSidebar({ animate: false }); scheduleTitleScroll(); }, { passive: true });
-    document.fonts?.ready.then(() => { if (!sidebarTl) syncDesktopTitlePosition(); });
+    window.addEventListener('resize', scheduleTitleScroll, { passive: true });
     const reasoningAnims = new WeakMap();
     function cancelReasoningAnims(details) {
         const active = reasoningAnims.get(details);
@@ -2181,5 +1799,3 @@ function init() {
     showView('main');
     applyLayout();
 }
-
-context().eventSource.on(context().eventTypes.APP_INITIALIZED, init);

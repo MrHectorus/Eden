@@ -487,9 +487,9 @@ async function confirmDelete(c) {
 
 /**
  * @param {HTMLElement} root Eden shell.
- * @param {{ activate: Function, goHome: Function, openCharacter: Function }} routes Native navigation actions.
+ * @param {{ activate: Function, goHome: Function, openCharacter: Function, mountPresentation?: Function }} routes Navigation actions and optional library renderer.
  */
-export function mountHome(root, { activate, goHome, openCharacter }) {
+export function mountHome(root, { activate, goHome, openCharacter, mountPresentation }) {
     const element = document.createElement('main');
     element.id = 'eden-home';
     element.innerHTML = markup();
@@ -631,8 +631,7 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         return character;
     }
 
-    function card({ c, labels }) {
-        const node = find('#eden-card').content.firstElementChild.cloneNode(true);
+    function card({ c, labels }, node = find('#eden-card').content.firstElementChild.cloneNode(true)) {
         node.dataset.avatar = c.avatar;
         visibleCards.observe(node);
         const image = node.querySelector('img');
@@ -658,6 +657,7 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         caption.querySelector('strong').textContent = c.name;
         caption.querySelector('small').textContent = String(worldOf(c) || labels.slice(0, 2).join(' · ') || c.data?.creator || '').trim();
         node.querySelector('[data-do=details]').setAttribute('aria-label', t`View details for ${c.name}`);
+        if (!node.classList.contains('eden-morph')) return node;
         bindMorph(node, {
             loadScenes: () => scenesFor(c),
             loadExcerpt: async () => characterDescription(await fullCharacter(c), excerptLimit),
@@ -670,7 +670,7 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         const { Popup, POPUP_TYPE, POPUP_RESULT } = context();
         const details = document.createElement('div');
         details.className = 'eden-character-details';
-        const cover = node.querySelector('.eden-frame img');
+        const cover = node.querySelector('img');
         if (cover.src) {
             const portrait = new Image();
             portrait.alt = '';
@@ -769,6 +769,11 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         event.preventDefault();
     }, { passive: false });
 
+    const presentation = mountPresentation?.(element, {
+        card, render, reducedMotion,
+        describe: async c => characterDescription(await fullCharacter(c), excerptLimit),
+    });
+
     function render(resetScroll) {
         stopSlide();
         visibleCards.disconnect();
@@ -779,16 +784,21 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         const count = matches.length;
         const unfiltered = !search.value.trim() && !tags.value && favorites.getAttribute('aria-pressed') !== 'true';
         // Reserve only the unused slots on the last page. Filtered results stay compact.
-        const total = unfiltered ? Math.max(1, count) : count;
+        const custom = presentation?.enabled();
+        const total = unfiltered && !custom ? Math.max(1, count) : count;
         const hasCards = total > 0;
         const addSlot = find('#eden-add-slot').content.firstElementChild;
         const pages = document.createDocumentFragment();
-        for (let start = 0; start < total; start += pageSize) {
-            const page = document.createElement('div');
-            page.className = 'eden-portrait-page';
-            for (const item of matches.slice(start, start + pageSize)) page.append(card(item));
-            while (unfiltered && page.childElementCount < pageSize) page.append(addSlot.cloneNode(true));
-            pages.append(page);
+        if (custom) {
+            presentation.populate(pages, matches, resetScroll);
+        } else {
+            for (let start = 0; start < total; start += pageSize) {
+                const page = document.createElement('div');
+                page.className = 'eden-portrait-page';
+                for (const item of matches.slice(start, start + pageSize)) page.append(card(item));
+                while (unfiltered && page.childElementCount < pageSize) page.append(addSlot.cloneNode(true));
+                pages.append(page);
+            }
         }
         portraits.replaceChildren(pages);
         portraits.hidden = !hasCards;
@@ -1036,7 +1046,7 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         if (!c || busy.has(avatar)) return;
         busy.add(avatar);
         try {
-            if (key === 'details') return await showDetails(c, target.closest('.eden-morph'));
+            if (key === 'details') return await showDetails(c, target.closest('.eden-card'));
             if (key === 'chat' || key === 'edit') return await openCharacter(avatar, key === 'edit');
             if (key === 'png' || key === 'json') return await exportCard(c, key);
             if (key === 'star') await changeFavorite(c);
@@ -1045,7 +1055,7 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
             if (key === 'delete' && await confirmDelete(c)) return await goHome();
             refresh();
             if (key === 'star') {
-                const current = [...portraits.querySelectorAll('.eden-morph')].find(node => node.dataset.avatar === avatar);
+                const current = [...portraits.querySelectorAll('.eden-card')].find(node => node.dataset.avatar === avatar);
                 (current?.querySelector('[data-do=star]') || favorites).focus({ preventScroll: true });
             }
         } finally {

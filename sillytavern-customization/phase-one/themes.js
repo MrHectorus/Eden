@@ -1,4 +1,5 @@
-const SETTINGS_KEY = 'phase-one-navigation';
+// Keep existing profiles on their original Classic key.
+const appearanceKey = () => document.body.dataset.edenInterface === 'gallery' ? 'phase-one-navigation-gallery' : 'phase-one-navigation';
 const STYLE_ID = 'eden-theme-vars';
 
 export const DEFAULT_THEME_ID = 'standard';
@@ -310,7 +311,7 @@ function ensureThemeFonts(theme) {
  * @returns {string}
  */
 export function getSavedThemeId(getContext) {
-    const saved = getContext()?.extensionSettings?.[SETTINGS_KEY]?.theme;
+    const saved = getContext()?.extensionSettings?.[appearanceKey()]?.theme;
     return getTheme(saved).id;
 }
 
@@ -319,7 +320,7 @@ export function getSavedThemeId(getContext) {
  * @returns {string} The saved background mode, or Animated for older profiles.
  */
 export function getSavedBackgroundMode(getContext) {
-    const saved = getContext()?.extensionSettings?.[SETTINGS_KEY]?.background;
+    const saved = getContext()?.extensionSettings?.[appearanceKey()]?.background;
     return BACKGROUND_MODES.find(mode => mode.id === saved)?.id ?? 'animated';
 }
 
@@ -328,14 +329,14 @@ export function getSavedBackgroundMode(getContext) {
  * @returns {boolean} Whether to show the gradient behind either star effect.
  */
 export function getSavedStarGradient(getContext) {
-    return getContext()?.extensionSettings?.[SETTINGS_KEY]?.starGradient !== false;
+    return getContext()?.extensionSettings?.[appearanceKey()]?.starGradient !== false;
 }
 
 function saveAppearance(getContext, saveSettingsDebounced, key, value) {
     const settings = getContext()?.extensionSettings;
     if (settings) {
-        settings[SETTINGS_KEY] ??= {};
-        settings[SETTINGS_KEY][key] = value;
+        const appearance = settings[appearanceKey()] ??= {};
+        appearance[key] = value;
         saveSettingsDebounced();
     }
 }
