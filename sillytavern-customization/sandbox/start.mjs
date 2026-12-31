@@ -1,5 +1,5 @@
 import { execFileSync, execSync, spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, realpathSync, watch, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { install, source } from '../install.mjs';
@@ -35,7 +35,8 @@ if (!existsSync(join(checkout, 'node_modules/.package-lock.json'))) {
 // Browser cookies ignore ports. The sandbox patch gives each preview its own session name.
 const serverFile = 'src/server-main.js';
 writeFileSync(join(checkout, serverFile), execFileSync('git', ['show', 'HEAD:' + serverFile], { cwd: checkout }));
-execFileSync('git', ['apply', '--ignore-space-change', join(here, 'session.patch')], options);
+const patch = readFileSync(join(here, 'session.patch'), 'utf8').replaceAll('\r\n', '\n');
+execFileSync('git', ['apply', '-'], { cwd: checkout, input: patch });
 const refresh = () => install(join(checkout, profile, 'default-user'), qa ? '' : variant || 'gallery');
 refresh();
 
