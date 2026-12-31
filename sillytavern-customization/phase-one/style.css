@@ -2112,7 +2112,7 @@ body:has(#eden-home) .popup:has(.eden-character-details) .popup-controls .menu_b
 @media (hover: hover) {
     #eden-home button:enabled:hover, #eden-home #eden-context button:hover { border-color: var(--st-gold-border-hover); background-color: #aecc9321; }
     #eden-home :is(.eden-actions [data-do=create], [data-do=world-create]):hover { background-color: #e6ca92; }
-    #eden-home .eden-card:hover, #eden-home .eden-shelves button:hover { box-shadow: var(--st-sheen), 0 12px 24px #070e0c59; }
+    #eden-home .eden-card:hover:where(:not(.eden-morph), [data-open]), #eden-home .eden-shelves button:hover { box-shadow: var(--st-sheen), 0 12px 24px #070e0c59; }
     #eden-home .eden-shelves .eden-tile:hover { transform: translateY(-4px); }
     /* Keep the Worlds hit area fixed so hovering its lower edge cannot restart the zoom. */
     body:not(.reduced-motion) #eden-home .eden-landscape::before { will-change: transform; }
@@ -2766,7 +2766,7 @@ body[data-st-shell][data-eden-theme="optimizely"] #eden-home #eden-context [data
         background-color: #0d3a29;
         border-color: #92ec41;
     }
-    body[data-st-shell][data-eden-theme="optimizely"] #eden-home .eden-card:hover,
+    body[data-st-shell][data-eden-theme="optimizely"] #eden-home .eden-card:hover:where(:not(.eden-morph), [data-open]),
     body[data-st-shell][data-eden-theme="optimizely"] #eden-home .eden-shelves button:hover {
         box-shadow: none;
     }
@@ -3222,7 +3222,7 @@ body[data-st-shell][data-eden-theme="preset"] #eden-home .eden-gallery > button 
         background-color: #1b273f;
         border-color: #1d997a;
     }
-    body[data-st-shell][data-eden-theme="preset"] #eden-home .eden-card:hover,
+    body[data-st-shell][data-eden-theme="preset"] #eden-home .eden-card:hover:where(:not(.eden-morph), [data-open]),
     body[data-st-shell][data-eden-theme="preset"] #eden-home .eden-shelves button:hover {
         border-color: #1d997a;
         box-shadow: 0 4px 4px #07273440;
@@ -3315,7 +3315,7 @@ body[data-st-shell] .popup:has(#eden-delete-conversation) {
 #eden-home :is(button.eden-add-character, .eden-shelves > button.eden-glass) {
     border-color: var(--eden-home-rim);
 }
-#eden-home .eden-card.eden-morph:is(:hover, :focus-visible, [data-open])::after,
+#eden-home .eden-card.eden-morph:is(:focus-visible, [data-open])::after,
 #eden-home :is(button.eden-add-character, .eden-shelves > button.eden-glass):is(:hover, :focus-visible) {
     border-color: var(--st-quote);
 }
