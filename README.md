@@ -111,10 +111,6 @@ Eden is distributed under the **GNU Affero General Public License v3.0 (AGPL-3.0
 
 ## Star history
 
-<p align="center">
-  <img src="sillytavern-customization/readme/eden-apple-expressions.png" alt="Eden's golden apple mascot looking sleepy, curious, and excited" width="660">
-</p>
-
 <p align="center"><a href="https://github.com/MrHectorus/Eden">Star Eden on GitHub</a> · <a href="https://www.star-history.com/?repos=MrHectorus%2FEden&amp;type=date">Explore the interactive chart</a></p>
 
 <p align="center">
