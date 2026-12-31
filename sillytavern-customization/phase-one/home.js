@@ -30,7 +30,6 @@ const choice = (id, symbol, label, options = '') => `
 // Reading Morph Card by @kedhareswer, adapted for Eden's character gallery.
 const MAX_GALLERY_IMAGES = 4;
 const MORPH_FREQUENCY = 9;
-const HOVER_DELAY_MS = 500;
 const compactNumber = new Intl.NumberFormat(undefined, { notation: 'compact' });
 const stat = (name, label) => `<span><b class="${name}">–</b><small data-i18n="${label}">${label}</small></span>`;
 const portrait = () => `
@@ -128,7 +127,6 @@ function mountScenes(node, files, reducedMotion) {
 }
 
 function bindMorph(node, loadScenes, reducedMotion) {
-    let hoverTimer;
     let hover = false, focus = false, tapped = false, loaded = false;
     let progress = 0, speed = 0, frame = 0, last = 0, reset;
     const controls = node.querySelector('.eden-scenes');
@@ -183,18 +181,13 @@ function bindMorph(node, loadScenes, reducedMotion) {
     }
     function endHover(event) {
         if (event.pointerType !== 'mouse') return;
-        clearTimeout(hoverTimer);
         hover = false;
         sync();
     }
     node.addEventListener('pointerenter', event => {
         if (event.pointerType !== 'mouse') return;
-        clearTimeout(hoverTimer);
-        hoverTimer = setTimeout(() => {
-            if (!node.isConnected || !node.matches(':hover')) return;
-            hover = true;
-            sync();
-        }, HOVER_DELAY_MS);
+        hover = true;
+        sync();
     });
     node.addEventListener('pointerleave', endHover);
     node.addEventListener('pointercancel', endHover);
@@ -219,7 +212,6 @@ function bindMorph(node, loadScenes, reducedMotion) {
         if (event.key === 'Escape') {
             node.querySelector('[data-do=details]').focus({ preventScroll: true });
             document.removeEventListener('pointerdown', dismissOutside);
-            clearTimeout(hoverTimer);
             tapped = focus = hover = false;
             sync();
         }
