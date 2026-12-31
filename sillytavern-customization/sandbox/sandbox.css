@@ -1,0 +1,643 @@
+/* Loaded after the original styles in the isolated preview only. */
+
+body[data-st-shell]:has(#eden-topbar) {
+    --lab-height: calc(70px + var(--st-inset-top));
+    --st-header: var(--lab-height);
+    --topBarBlockSize: var(--lab-height);
+    --st-chat-topbar-height: var(--lab-height);
+    --st-main-offset: 0px;
+
+    & #top-bar,
+    & #st-shell :is(.st-shell-desktop, .st-shell-mobile, .st-shell-edge, .st-shell-backdrop,
+        #st-shell-resize, #st-shell-desktop-menu, #st-shell-mobile-menu, #st-shell-view-back) { display: none; }
+    & #st-shell #eden-home { padding-block-start: 0; }
+    & #st-shell :is(#eden-home, #eden-settings) {
+        top: calc(var(--st-shell-offset) + var(--lab-height));
+        height: calc(var(--st-shell-viewport) - var(--lab-height));
+    }
+}
+
+#st-shell #eden-topbar {
+    display: flex;
+    align-items: center;
+    gap: clamp(16px, 3.6vw, 72px);
+    box-sizing: border-box;
+    position: fixed;
+    inset: var(--st-shell-offset) 0 auto;
+    z-index: 3010;
+    height: var(--lab-height);
+    padding: var(--st-inset-top) max(20px, 4vw, var(--st-inset-right)) 0 max(20px, 4vw, var(--st-inset-left));
+    background: var(--st-header-glass);
+    border-bottom: 1px solid var(--st-line);
+    -webkit-backdrop-filter: var(--st-glass-filter);
+    backdrop-filter: var(--st-glass-filter);
+    color: var(--st-text);
+    visibility: visible !important;
+    interactivity: auto;
+    pointer-events: auto;
+
+    & :is(nav, .lab-actions, .lab-current) {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+    }
+    & > button, & nav button, & .lab-current > .st-shell-chat-actions, & .lab-actions > button, & #st-shell-theme-trigger {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        min-width: 40px;
+        border: 0;
+        padding: 0;
+        border-radius: 10px;
+        color: var(--st-muted);
+        background: transparent;
+        font: 500 15px/1.3 var(--st-font-body);
+        box-shadow: none;
+    }
+    & .lab-brand {
+        font: 400 24px/1.1 var(--st-font-display);
+        letter-spacing: -.025em;
+        color: var(--st-text);
+        gap: 4px;
+        flex-shrink: 0;
+    }
+    & .eden-destinations {
+        padding: 0;
+        height: 100%;
+        gap: clamp(16px, 2.2vw, 38px);
+        margin-inline-end: auto;
+        flex-shrink: 0;
+    }
+    & nav button {
+        position: relative;
+        height: 100%;
+        gap: 4px;
+        border-radius: 0;
+    }
+    & nav button::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 -1px;
+        height: 2px;
+        background-color: var(--st-quote);
+        transform: scaleX(0);
+        transition: transform var(--st-motion) var(--st-ease);
+    }
+    & nav button:is([aria-current], [aria-expanded=true]) { color: var(--st-quote); }
+    & nav button:is([aria-current], [aria-expanded=true])::after { transform: scaleX(1); }
+    & nav:has(#lab-chats[aria-expanded=true]) [data-route][aria-current]::after { transform: scaleX(0); }
+    & nav button:is(:hover, :focus-visible) { color: var(--st-text); }
+    & #lab-chats svg {
+        width: 15px;
+        transform: rotate(90deg);
+        transition: transform var(--st-motion) var(--st-ease);
+    }
+    & #lab-chats[aria-expanded=true] svg { transform: rotate(270deg); }
+    & .lab-current { gap: 9px; }
+    & .lab-current img { border-radius: 50%; object-fit: cover; object-position: center 24%; }
+    & :is(.lab-current strong, .lab-back span) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    & .lab-current > .st-shell-chat-actions { min-width: 30px; }
+    & .lab-current > .st-shell-chat-actions svg { width: 18px; height: 18px; }
+    & .lab-actions { flex: none; }
+    & .lab-actions .lab-compose {
+        gap: 8px;
+        padding-inline: 15px;
+        margin-inline-end: 10px;
+        background: var(--st-granite-image);
+        border: 1px solid var(--st-gold-border);
+        color: var(--st-quote);
+        font-size: 14px;
+    }
+    & #st-shell-theme-trigger .eden-face { display: contents; }
+    & :is(#st-shell-theme-trigger, .lab-settings) svg { width: 21px; height: 21px; }
+    & :is(.lab-settings, #st-shell-theme-trigger, .st-shell-chat-actions, .lab-back):is(:hover, [aria-expanded=true]) {
+        color: var(--st-quote);
+        background: var(--st-line);
+    }
+    & .lab-compose:hover { background: var(--st-granite-hover); border-color: var(--st-gold-border-hover); }
+}
+#st-shell:has(> #eden-settings[open]) > #eden-topbar { visibility: visible !important; interactivity: auto; }
+#st-shell:has(> #eden-settings[open]) #eden-topbar nav [aria-current]::after,
+#st-shell:has(> #eden-settings[open]) #eden-topbar .lab-current { display: none; }
+#st-shell:has(> #eden-settings[open]) #eden-topbar nav [aria-current] { color: var(--st-muted); }
+
+/* Reuse the saved chat list and search endpoint in an anchored panel. */
+#st-shell[data-layout] #st-shell-drawer {
+    --panel-width: min(394px, 100dvw - 24px);
+    position: fixed;
+    inset: calc(var(--lab-height) + var(--st-shell-offset) + 8px) auto auto
+        clamp(12px, var(--anchor, 50vw) - var(--panel-width) / 2, 100dvw - var(--panel-width) - 12px);
+    height: auto;
+    width: var(--panel-width);
+    max-height: min(580px, var(--st-shell-viewport) - var(--lab-height) - 20px);
+    border: 1px solid var(--st-line);
+    border-radius: 18px;
+    padding: 0 14px 12px;
+    box-shadow: var(--st-sheen), 0 22px 50px var(--st-scrim);
+    transform: none;
+    transition: none;
+    & .st-shell-drawer-head { min-height: 56px; padding: 0 0 0 6px; border-bottom: 0; }
+    & #st-shell-view-title { font-size: 15px; }
+    & .st-shell-scroller { min-height: 0; }
+    & #st-shell-search { margin: 0 0 10px; }
+    & #st-shell-search:focus-within { border-color: var(--st-quote); }
+    & #st-shell-search input:focus-visible { outline: none; }
+}
+body:not(.reduced-motion) #st-shell[data-open] #st-shell-drawer {
+    animation: st-theme-menu-in 160ms var(--st-ease) both;
+}
+
+@media (max-width: 960px) {
+    #st-shell #eden-topbar {
+        gap: 14px;
+        padding-inline: max(14px, var(--st-inset-left)) max(14px, var(--st-inset-right));
+        & .lab-actions .lab-compose { padding-inline: 0; margin: 0; }
+        & .lab-compose span { display: none; }
+        & .lab-current img { display: none; }
+    }
+}
+@media (max-width: 760px) {
+    body[data-st-shell]:has(#eden-topbar) { --lab-height: calc(98px + var(--st-inset-top)); }
+    #st-shell #eden-topbar {
+        display: grid;
+        gap: 0 10px;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-rows: 54px 43px;
+        & .lab-brand { font-size: 19px; gap: 2px; }
+        & .lab-brand img { width: 24px; height: 24px; }
+        & nav.eden-destinations { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; margin: 0; gap: 6px; }
+        & nav button { font-size: 14px; }
+        & .lab-actions { grid-column: 3; grid-row: 1; gap: 2px; }
+        & .lab-current { gap: 0; justify-content: end; font-size: 13px; }
+        & .lab-current .st-shell-chat-actions { min-width: 24px; }
+        & .lab-back { min-width: 0; }
+        & #st-shell-theme-menu { right: -40px; }
+    }
+}
+
+/* Let the selected portrait and the story share the canvas. */
+#eden-home #eden-characters .lab-views {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    & button {
+        min-height: 38px;
+        padding-inline: 12px;
+        color: var(--st-muted);
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        gap: 8px;
+    }
+    & button i { color: inherit; }
+    & button:hover { color: var(--st-text); }
+    & button[aria-pressed=true] {
+        color: var(--st-quote);
+        background: color-mix(in srgb, var(--st-quote) 10%, transparent);
+    }
+}
+#eden-home[data-presentation=cards] .lab-add { display: none; }
+#eden-home[data-presentation=gallery] {
+    & .eden-shelves, & #eden-characters .eden-actions { display: none; }
+    & #eden-characters-heading { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+}
+#st-shell #eden-home[data-presentation=gallery][data-eden-view=home] .eden-library {
+    --lab-gutter: clamp(24px, 6vw, 100px);
+    max-width: 1440px;
+    padding: clamp(16px, 3.2dvh, 36px) var(--lab-gutter) 24px;
+}
+#eden-home[data-presentation=gallery] #eden-characters {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 16px;
+    & .eden-heading, & .eden-toolbar {
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 6px;
+        margin: 0;
+    }
+    & .eden-toolbar {
+        justify-content: flex-end;
+        min-width: 0;
+        & :is(.eden-search, button) {
+            min-height: 40px;
+            padding: 0 10px;
+            gap: 7px;
+            background: transparent;
+            color: var(--st-muted);
+            border: 0;
+            border-radius: 9px;
+            box-shadow: none;
+            font: 400 14px/1.3 var(--st-font-body);
+        }
+        & .eden-search {
+            flex: 0 1 232px;
+            margin-inline-end: 8px;
+            border-radius: 0;
+            border-bottom: 1px solid var(--st-line);
+        }
+        & .eden-search:focus-within { border-color: var(--st-quote); }
+        & .eden-search input { font-size: 14px; min-height: 38px; }
+        & button:is(:hover, [aria-expanded=true], [aria-pressed=true]) {
+            color: var(--st-quote);
+            background: var(--st-line);
+        }
+        & .lab-add {
+            height: 40px;
+            width: 40px;
+            min-width: 40px;
+            margin-inline-start: 2px;
+            color: var(--st-quote);
+            background: color-mix(in srgb, var(--st-quote) 10%, transparent);
+        }
+        & [data-do=favorites] { flex: 0 0 40px; }
+        & [data-do=favorites] svg { display: block; }
+        & [data-do=favorites] span { display: none; }
+        & .eden-select { max-width: 160px; }
+        & .eden-select-trigger svg:first-child { width: 17px; }
+        & .eden-select-trigger svg:last-child { width: 14px; }
+    }
+    & :is(.eden-gallery, .eden-empty) { grid-column: 1 / -1; min-width: 0; }
+    & .eden-empty { min-height: 40dvh; border: 0; background: transparent; }
+    & #eden-portraits {
+        --eden-columns: 1;
+        overflow: visible;
+        padding: 0;
+        display: block;
+        scroll-snap-type: none;
+    }
+}
+
+#eden-home .lab-gallery {
+    --thumb: clamp(68px, 9.5dvh, 110px);
+    --spacing: clamp(12px, 1.5vw, 22px);
+    --stage: clamp(355px, 79dvh - 170px, 680px);
+    display: grid;
+    gap: clamp(8px, 1.8dvh, 24px);
+    & .lab-feature {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+        height: auto;
+        min-height: var(--stage);
+        animation: none;
+        border: none;
+        background: transparent;
+        box-shadow: none;
+    }
+    & .lab-copy {
+        display: grid;
+        justify-items: start;
+        gap: clamp(16px, 2.8dvh, 32px);
+        z-index: 1;
+        min-width: 0;
+        padding-inline-start: 6%;
+    }
+    & .lab-title {
+        display: flex;
+        flex-direction: column-reverse;
+        gap: 14px;
+        max-width: 100%;
+        & strong {
+            font: 400 clamp(36px, 5.2cqw, 80px)/1.08 var(--st-font-display);
+            letter-spacing: -.035em;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            overflow: hidden;
+            overflow-wrap: anywhere;
+        }
+        & small {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            overflow-wrap: anywhere;
+            font: 500 13px/1.4 var(--st-font-body);
+            color: var(--st-quote);
+            text-transform: uppercase;
+            letter-spacing: .14em;
+        }
+        & small:empty { display: none; }
+        & small::before { content: ""; height: 1px; width: 34px; background: currentColor; }
+    }
+    & .lab-description {
+        max-width: min(96%, 44ch);
+        margin: 0;
+        color: color-mix(in srgb, var(--st-text) 86%, transparent);
+        font: 400 clamp(17px, 1.53cqw, 23px)/1.52 var(--st-font-prose);
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 4;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        text-wrap: pretty;
+    }
+    & .lab-description:empty { display: none; }
+    & .lab-photo {
+        position: relative;
+        display: block;
+        justify-self: center;
+        width: min(100%, var(--stage) * 1.07);
+        height: var(--stage);
+        touch-action: pan-y pinch-zoom;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        mask-image: linear-gradient(90deg, transparent, black 23% 77%, transparent),
+            linear-gradient(transparent, black 16% 74%, transparent),
+            radial-gradient(ellipse 65% 70%, black 50%, transparent 97%);
+        mask-composite: intersect;
+        & img {
+            display: block;
+            height: 100%;
+            width: 100%;
+            object-fit: cover;
+            object-position: center 12%;
+            transition: transform .6s var(--st-ease);
+        }
+        & img:not([src]) { visibility: hidden; }
+        &:has(img:not([src])) { background: url('/img/logo.svg') center / 35% no-repeat var(--st-raised); }
+        &:focus-visible { mask-image: none; border-radius: 14px; overflow: hidden; }
+    }
+    & .lab-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        & button {
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            background: none;
+            border: 0;
+            color: var(--st-muted);
+            &:hover { background-color: var(--st-line); }
+            & i { color: inherit; font-size: 17px; }
+        }
+        & [data-do=chat] {
+            width: auto;
+            padding-inline: 24px;
+            margin-inline-end: 4px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--st-chat-bg);
+            background-color: var(--st-quote);
+            gap: 18px;
+            &:hover { background-color: color-mix(in srgb, var(--st-quote) 84%, var(--st-text)); }
+            &::after { content: "→"; font: 400 21px/1 var(--st-font-body); }
+        }
+        & [data-do=star][aria-pressed=true] { color: var(--st-quote); }
+        & [aria-pressed=true] svg { fill: currentColor; }
+    }
+    & .lab-stats {
+        display: flex;
+        gap: 14px;
+        color: var(--st-muted);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        & span { display: inline-flex; flex-direction: row-reverse; gap: 6px; align-items: baseline; }
+        & span + span { padding-inline-start: 14px; border-inline-start: 1px solid var(--st-line); }
+        & small { font-size: 13px; font-weight: 400; opacity: .8; }
+        & :is(b, time) { color: var(--st-text); font-weight: 500; }
+    }
+    & .lab-reel {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--spacing);
+        min-width: 0;
+        & > button {
+            padding: 0;
+            flex: 0 0 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: none;
+            border-color: var(--st-line);
+            margin-bottom: 26px;
+        }
+        & > button:enabled:hover { background: var(--st-line); }
+        &:dir(rtl) > button i { transform: scaleX(-1); }
+    }
+    & .lab-thumbs {
+        display: flex;
+        gap: var(--spacing);
+        padding: 4px 2px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        & button {
+            flex: 0 0 var(--thumb);
+            height: auto;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            padding: 0;
+            border: 0;
+            border-radius: 10px;
+            background: none;
+            gap: 9px;
+            color: var(--st-muted);
+            scroll-snap-align: center;
+            font-size: 13px;
+            font-weight: 400;
+            &:focus-visible { outline-offset: 2px; }
+        }
+        & img {
+            display: block;
+            object-fit: cover;
+            object-position: center 20%;
+            width: 100%;
+            height: var(--thumb);
+            border-radius: 10px;
+            background: var(--st-raised);
+            opacity: .58;
+            filter: saturate(.68);
+            transition: opacity var(--st-motion), filter var(--st-motion), transform var(--st-motion);
+        }
+        & span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        & button:is(:hover, :focus-visible, [aria-pressed=true]) img { opacity: 1; filter: none; transform: translateY(-3px); }
+        & button[aria-pressed=true] { color: var(--st-quote); font-weight: 600; }
+    }
+    & .lab-position {
+        color: var(--st-muted);
+        text-align: center;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: .12em;
+    }
+}
+
+@media (hover: hover) {
+    body:not(.reduced-motion) #eden-home .lab-photo:hover img { transform: scale(1.035); }
+}
+body:not(.reduced-motion) #eden-home .lab-feature > * { animation: lab-appear .36s var(--st-ease) both; }
+@keyframes lab-appear { from { opacity: 0; transform: translateY(5px); } }
+
+@container eden-home (max-width: 1030px) {
+    #eden-home[data-presentation=gallery] #eden-characters {
+        & .eden-toolbar .eden-select { flex: 0 0 40px; }
+        & .eden-toolbar .eden-select-trigger {
+            width: 40px;
+            padding: 0;
+            & :is(span, svg:last-child) { display: none; }
+            & svg:first-child { display: block; width: 20px; }
+        }
+        & .lab-copy { padding: 0; gap: 16px; }
+        & .lab-stats {
+            gap: 8px;
+            & span + span { padding-inline-start: 8px; }
+            & small { font-size: 12px; }
+        }
+        & .lab-description { font-size: 17px; }
+    }
+}
+@container eden-home (max-width: 760px) {
+    #st-shell #eden-home[data-presentation=gallery][data-eden-view=home] .eden-library { padding: 12px 16px 18px; }
+    #eden-home #eden-characters .lab-views { gap: 2px; }
+    #eden-home #eden-characters .lab-views button { min-width: 38px; padding: 0 6px; }
+    #eden-home[data-presentation=gallery] #eden-characters {
+        gap: 10px 0;
+        & .eden-toolbar { gap: 2px; }
+        & .eden-toolbar .eden-search input { font-size: 16px; }
+        & .lab-thumbs { gap: 12px; }
+        & .lab-description { -webkit-line-clamp: 4; }
+        & .lab-reel {
+            gap: 8px;
+            & > button { flex-basis: 34px; min-height: 36px; height: 36px; }
+        }
+        & .lab-stats { font-size: 12px; flex-wrap: wrap; }
+        & .lab-title small { font-size: 11px; letter-spacing: .11em; gap: 8px; }
+    }
+}
+@container eden-home (max-width: 655px) {
+    #eden-home #eden-characters .lab-views button span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    #eden-home[data-presentation=gallery] #eden-characters {
+        & .eden-toolbar .eden-search { margin: 0; }
+        & .lab-gallery { gap: 10px; }
+        & .lab-feature { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+        & .lab-photo {
+            grid-row: 1;
+            width: min(100%, 400px);
+            height: clamp(226px, 35dvh, 360px);
+            mask-image: radial-gradient(ellipse 50% 50%, black 57%, transparent 100%);
+        }
+        & .lab-copy { margin-top: -26px; gap: 13px; justify-items: center; text-align: center; }
+        & .lab-title {
+            gap: 8px;
+            & small { justify-content: center; }
+            & small::before { display: none; }
+            & strong { font-size: clamp(32px, 8.5cqw, 44px); }
+        }
+        & .lab-description { max-width: 40ch; line-height: 1.4; font-size: 16px; -webkit-line-clamp: 3; }
+        & .lab-controls { gap: 4px; }
+        & .lab-stats { margin-bottom: 12px; }
+        & .lab-thumbs {
+            container-type: inline-size;
+            flex: 1;
+            justify-content: safe center;
+        }
+        & .lab-thumbs button {
+            --thumb: calc((100cqw + 12px) / var(--visible-portraits, 3) - 12px);
+            gap: 5px;
+            font-size: 12px;
+        }
+        & .lab-position { font-size: 11px; }
+    }
+}
+@container eden-home (430px <= width < 595px) {
+    #eden-home .lab-gallery { --visible-portraits: 5; }
+}
+@container eden-home (595px <= width <= 655px) {
+    #eden-home .lab-gallery { --visible-portraits: 7; }
+}
+@media (max-height: 740px) and (max-width: 655px) {
+    #eden-home[data-presentation=gallery] #eden-characters {
+        & .lab-photo { height: max(160px, 42dvh - 106px); }
+        & .lab-copy { gap: 9px; }
+        & .lab-description { -webkit-line-clamp: 2; }
+        & .lab-stats { margin-bottom: 4px; }
+    }
+}
+@container eden-home (max-width: 484px) {
+    #eden-home[data-presentation=gallery] #eden-characters {
+        & .eden-toolbar {
+            & .eden-search:not(:focus-within) {
+                flex: 0 0 40px;
+                border: 0;
+                padding: 0;
+                gap: 0;
+                position: relative;
+                & input { opacity: 0; position: absolute; inset: 0; cursor: pointer; }
+            }
+            &:has(.eden-search:focus-within) > :not(.eden-search) { display: none; }
+            & .eden-search:focus-within { flex: 1; }
+        }
+    }
+}
+@container eden-home (max-width: 367px) {
+    #eden-home[data-presentation=cards] #eden-characters-heading { font-size: 17px; }
+    #eden-home #eden-characters .eden-character-title { gap: 5px; }
+    #eden-home[data-presentation=gallery] #eden-characters .eden-toolbar { gap: 0; }
+}
+@media (max-height: 750px) and (min-width: 656px) {
+    #eden-home .lab-gallery {
+        & .lab-copy { gap: 14px; }
+        & .lab-title strong { font-size: clamp(36px, 5cqw, 60px); }
+        & .lab-description { font-size: 18px; }
+    }
+}
+
+/* Settings shares the same header. Its own sections open below the search row. */
+#st-shell #eden-settings header [aria-controls] svg { width: 15px; transform: rotate(90deg); }
+#st-shell #eden-settings header [aria-expanded=true] svg { transform: rotate(270deg); }
+@media (min-width: 761px) {
+    #st-shell #eden-settings[open] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        & > aside {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) min(36%, 320px);
+            padding: 12px max(4%, (100% - 1120px) / 2);
+            gap: 0 24px;
+            max-height: calc(var(--st-shell-viewport) - var(--lab-height));
+            overflow: auto;
+            border: 0;
+            border-bottom: 1px solid var(--st-line);
+            background: color-mix(in srgb, var(--st-header-glass) 70%, transparent);
+        }
+        & header { justify-content: flex-start; gap: 16px; }
+        & header [aria-controls] {
+            display: flex;
+            flex-direction: row-reverse;
+            color: var(--st-quote);
+            background: color-mix(in srgb, var(--st-quote) 10%, transparent);
+            padding-inline: 16px;
+        }
+        & .eden-pref-search { margin: 0; }
+        & #eden-settings-nav {
+            display: none;
+            grid-column: 1 / -1;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            padding: 0 0 8px;
+        }
+        &[data-menu] #eden-settings-nav { display: grid; }
+        & #eden-settings-nav section { min-width: 0; }
+        & #eden-settings-nav h2 { color: var(--st-quote); }
+        & .eden-pref-scroll { --eden-top: clamp(16px, 3dvh, 30px); }
+    }
+}
+@media (min-width: 761px) and (max-width: 939px) {
+    #st-shell #eden-settings[open] #eden-settings-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
