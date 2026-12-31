@@ -8,8 +8,23 @@
     assert(getComputedStyle(background).pointerEvents === 'none', 'Background intercepts input');
     const reduced = document.querySelector('#reduced_motion').checked;
     const mode = document.body.dataset.edenBackground;
-    const moving = background.getAnimations({ subtree: true }).some(animation => animation.playState === 'running');
-    assert(moving === (mode === 'animated' && !reduced), 'Background motion does not match Preferences');
+    const trails = background.getAnimations({ subtree: true }).some(animation => animation.playState === 'running');
+    assert(trails === (mode === 'animated' && !reduced), 'Trail motion does not match Preferences');
+    assert(shell.querySelectorAll('[data-background-mode]')[3]?.dataset.backgroundMode === 'pixels', 'Pixel stars should be fourth');
+    assert(shell.querySelectorAll('input[name=eden-background]')[3]?.value === 'pixels', 'Missing pixel stars in Preferences');
+    if (mode === 'animated' || mode === 'pixels') {
+        const canvas = background.querySelector('canvas');
+        assert(canvas.width && canvas.height, 'Star canvas has no drawing area');
+        assert(getComputedStyle(canvas.parentElement).maskImage.includes('eden-star-mask'), 'Star mask is missing');
+        const holes = [...background.querySelectorAll('#eden-star-mask g rect')];
+        for (const slot of shell.querySelectorAll('.eden-add-character')) {
+            const rect = slot.getBoundingClientRect();
+            const gallery = slot.closest('.eden-portraits').getBoundingClientRect();
+            if (!rect.width || rect.left < gallery.left || rect.right > gallery.right || rect.top < 0 || rect.bottom > innerHeight) continue;
+            assert(holes.some(hole => Math.abs(hole.x.baseVal.value - rect.x) < 1 && Math.abs(hole.y.baseVal.value - rect.y) < 1
+                && Math.abs(hole.width.baseVal.value - rect.width) < 1 && Math.abs(hole.height.baseVal.value - rect.height) < 1), 'Star mask misses an empty card');
+        }
+    }
     assert((getComputedStyle(background).backgroundImage === 'none') === (mode === 'flat'), 'Incorrect background fill');
     assert(shell.querySelector('[data-background-mode][aria-checked=true]')?.dataset.backgroundMode === mode, 'Incorrect background in the theme menu');
     const dashboard = shell.hasAttribute('data-dashboard');

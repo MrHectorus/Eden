@@ -205,6 +205,17 @@ body:has(#eden-settings[open]) :is(#sheld, #top-settings-holder, #top-bar) {
 #eden-settings .eden-scale input::-moz-range-thumb { background: var(--st-quote); border-color: var(--st-home-canvas-bg); }
 #eden-settings output { flex: 0 0 44px; text-align: end; font: 500 14px var(--st-font-body); font-variant-numeric: tabular-nums; }
 #eden-settings .eden-theme-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+#eden-settings [aria-labelledby="eden-background-title"] {
+    container-type: inline-size;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+#eden-settings [aria-labelledby="eden-background-title"] label { column-gap: 4px; }
+#eden-settings [aria-labelledby="eden-background-title"] .eden-theme-name { padding-inline-start: 2px; font-size: 13px; }
+#eden-settings [aria-labelledby="eden-background-title"] input { margin-inline-end: 2px; }
+@container (max-width: 520px) {
+    #eden-settings [aria-labelledby="eden-background-title"] label { grid-column: span 2; }
+}
 #eden-settings .eden-theme-choices label {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

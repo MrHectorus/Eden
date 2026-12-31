@@ -133,7 +133,15 @@ function init() {
     const root = document.createElement('div');
     root.id = 'st-shell';
     root.innerHTML = applyLocale(`
-        <div id="eden-background" aria-hidden="true"><canvas id="eden-home-stars"></canvas></div>
+        <div id="eden-background" aria-hidden="true">
+            <svg width="100%" height="100%">
+                <mask id="eden-star-mask">
+                    <rect width="100%" height="100%" fill="white"/>
+                    <g fill="black"></g>
+                </mask>
+            </svg>
+            <div id="eden-stars"><canvas id="eden-home-stars"></canvas></div>
+        </div>
         <header class="st-shell-mobile" aria-label="Conversation controls">
             ${iconButton('st-shell-mobile-menu', 'menu', 'Open navigation')}
             ${iconButton('st-shell-native-back', 'back', 'Back to conversation')}
@@ -781,7 +789,9 @@ function init() {
         if (document.body.dataset.edenBackground === mode) return;
         document.body.dataset.edenBackground = mode;
         stopStars?.();
-        stopStars = mode === 'animated' ? mountPixelStars($('#eden-home-stars', root)) : undefined;
+        stopStars = mode === 'animated' || mode === 'pixels'
+            ? mountPixelStars($('#eden-home-stars', root), mode, isMotionReduced)
+            : undefined;
         for (const option of themeMenu.querySelectorAll('[data-background-mode]')) {
             option.setAttribute('aria-checked', String(option.dataset.backgroundMode === mode));
         }

@@ -6,6 +6,7 @@ export const BACKGROUND_MODES = [
     { id: 'animated', name: 'Animated' },
     { id: 'gradient', name: 'Gradient' },
     { id: 'flat', name: 'Flat colour' },
+    { id: 'pixels', name: 'Pixel stars' },
 ];
 
 const SMART_THEME_MAP = [
@@ -105,7 +106,6 @@ export const THEMES = [
             '--st-user-bubble-border': '#92ec41',
             '--st-system-bubble-bg': '#e4f0da',
             '--st-home-canvas-bg': '#eff6e9',
-            '--st-star-color': '#40a142',
             '--st-menu-bg': '#eff6e9',
             '--st-workspace-border': 'rgb(8 37 26 / 14%)',
             '--st-workspace-surface': '#e4f0da',
@@ -186,7 +186,6 @@ export const THEMES = [
             '--st-user-bubble-border': '#1d997a',
             '--st-system-bubble-bg': 'rgb(255 255 255 / 6%)',
             '--st-home-canvas-bg': '#0b1622',
-            '--st-star-color': '#15a586',
             '--st-menu-bg': '#0b1622',
             '--st-workspace-border': '#26303b',
             '--st-workspace-surface': '#11202f',

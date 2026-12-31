@@ -47,7 +47,7 @@
     --st-user-bubble-border: rgb(127 191 154 / 16%);
     --st-system-bubble-bg: rgb(255 255 255 / 4%);
     --st-home-canvas-bg: #131715;
-    --st-star-color: var(--st-quote);
+    --st-star-color: #d6b77d;
     --st-menu-bg: rgb(18 27 23 / 96%);
     --st-bloom-mesh:
         radial-gradient(circle at 65.34% 44.62%, rgb(238 246 227 / 4.5%) 0%, rgb(238 246 227 / 3.8%) 8.53%, rgb(238 246 227 / 2.2%) 17.05%, rgb(238 246 227 / 0.7%) 25.58%, rgb(238 246 227 / 0%) 34.1%),
@@ -163,8 +163,31 @@ body:is([data-eden-background="gradient"], [data-eden-background="flat"]) #sheld
     inset: 50% 28% auto;
     height: 2px;
     rotate: 33deg;
-    background: linear-gradient(90deg, transparent, var(--st-quote) 92%, var(--st-text));
+    background: linear-gradient(90deg, transparent, var(--st-star-color) 92%, color-mix(in srgb, var(--st-star-color) 60%, white));
     border-radius: 100%;
+}
+.eden-background-swatch[data-preview="pixels"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(currentColor 0 0) 20% 28% / 3px 3px,
+        linear-gradient(currentColor 0 0) 78% 70% / 3px 3px,
+        linear-gradient(currentColor 0 0) 57% 13% / 2px 2px,
+        linear-gradient(currentColor 0 0) 34% 81% / 2px 2px;
+    background-repeat: no-repeat;
+    color: var(--st-star-color);
+}
+#st-shell #eden-background > svg {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+}
+#eden-stars {
+    position: absolute;
+    inset: 0;
+    mask: url("#eden-star-mask");
 }
 #eden-home-stars {
     position: absolute;
@@ -172,30 +195,28 @@ body:is([data-eden-background="gradient"], [data-eden-background="flat"]) #sheld
     width: 100%;
     height: 100%;
 }
-#eden-background > span {
+#eden-stars > span {
     position: absolute;
     width: calc(clamp(84px, 8.5vw, 145px) * var(--eden-trail-length));
     height: 24px;
-    color: var(--st-jade);
+    color: var(--st-star-color);
     opacity: .26;
     translate: -100% -50%;
     rotate: 33deg;
     transform-origin: right center;
     background:
-        linear-gradient(90deg, transparent, currentColor 85%, var(--st-text)) center / 100% 1px no-repeat,
+        linear-gradient(90deg, transparent, currentColor 85%, color-mix(in srgb, var(--st-star-color) 60%, white)) center / 100% 1px no-repeat,
         radial-gradient(ellipse 76% 3px at 100% 50%, color-mix(in srgb, currentColor 60%, transparent), transparent),
         radial-gradient(ellipse 85% 11px at 85% 50%, color-mix(in srgb, currentColor 16%, transparent), transparent);
     animation: eden-starlight linear infinite;
 }
-#eden-background > span:nth-child(3n) { color: var(--st-quote); }
-#eden-background > span:nth-child(4n) { color: var(--st-accent); }
-#eden-background > span::after {
+#eden-stars > span::after {
     content: '';
     position: absolute;
     inset: 0 -12px 0 auto;
     width: 24px;
     background:
-        radial-gradient(ellipse 2.8px 1.7px, var(--st-text) 15%, currentColor 56%, transparent),
+        radial-gradient(ellipse 2.8px 1.7px, color-mix(in srgb, var(--st-star-color) 60%, white) 15%, currentColor 56%, transparent),
         radial-gradient(ellipse 12px 9px, color-mix(in srgb, currentColor 48%, transparent), transparent);
 }
 @keyframes eden-starlight {
@@ -205,7 +226,7 @@ body:is([data-eden-background="gradient"], [data-eden-background="flat"]) #sheld
     to { opacity: 0; transform: translateX(110%); }
 }
 /* Like the sidebar, follow Eden's explicit Reduce motion preference. */
-body.reduced-motion #eden-background > span { animation: none; }
+body.reduced-motion #eden-stars > span { animation: none; }
 #st-shell [hidden] { display: none !important; }
 #st-shell button, #st-shell input, #st-shell select { font: inherit; }
 #st-shell input, body[data-st-shell] #send_textarea { caret-color: var(--st-accent); }
