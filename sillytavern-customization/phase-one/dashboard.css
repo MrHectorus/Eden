@@ -132,16 +132,15 @@ body[data-eden-theme=preset] #eden-characters {
     --eden-etched: #86cbbb;
 }
 
-/* The four-point star repeats the compass motif in the Worlds illustration. */
 #eden-characters-heading::after {
     content: "";
     display: inline-block;
-    width: 58px;
-    height: .76em;
-    margin-inline-start: 14px;
-    vertical-align: .015em;
-    background: var(--st-quote);
-    mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 24'><path d='M10 0Q11 11 20 12Q11 13 10 24Q9 13 0 12Q9 11 10 0M24 9L26 12L24 15L22 12Z'/><path d='M29 11.45L58 12L29 12.55Z' opacity='.72'/></svg>") left center / contain no-repeat;
+    width: .23em;
+    height: .23em;
+    margin-inline-start: .09em;
+    vertical-align: baseline;
+    border-radius: 50%;
+    background-color: #d6b77d;
 }
 
 .st-shell-desktop-actions #st-shell-theme-trigger .eden-face { display: contents; }
@@ -271,7 +270,6 @@ body[data-eden-theme=preset] #eden-characters {
 }
 @container (min-width: 761px) and (max-width: 870px) {
     #eden-home #eden-characters .eden-actions .eden-face { padding-inline: 10px; }
-    #eden-characters-heading::after { display: none; }
 }
 @container (max-width: 470px) {
     #eden-home #eden-characters .eden-select-trigger svg:first-child { display: none; }
@@ -284,5 +282,4 @@ body[data-eden-theme=preset] #eden-characters {
     #eden-home #eden-characters .eden-morph button[data-do=chat],
     #eden-home #eden-characters .eden-actions button.eden-action,
     #eden-home #eden-characters .eden-toolbar :is([data-do=favorites], .eden-select-trigger) { font-size: 12.5px; }
-    #eden-characters-heading::after { display: none; }
 }

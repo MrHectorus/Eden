@@ -90,7 +90,7 @@ function mountScenes(node, files, reducedMotion) {
         if (next === current) return;
         const previous = active;
         active = slides[next];
-        if (active.complete && !active.naturalWidth) {
+        if (active !== cover && active.complete && !active.naturalWidth) {
             active = previous;
             return;
         }
@@ -156,7 +156,6 @@ function bindMorph(node, loadScenes, reducedMotion) {
         } else frame = requestAnimationFrame(draw);
         const m = progress * progress * (3 - 2 * progress);
         node.style.setProperty('--morph', String(m));
-        node.style.setProperty('--frame', String(1 - (1 - m) ** 1.5));
         node.style.setProperty('--title', String(1 - (1 - m) ** 2.4));
         // A quick click during the reveal should reach the portrait, not an invisible action.
         node.toggleAttribute('data-revealed', m >= .9);
@@ -300,7 +299,6 @@ function markup() {
         <template id="eden-add-slot">
             <button type="button" class="eden-card eden-add-character" data-do="add-character" aria-controls="eden-context"
                 aria-expanded="false" aria-label="Add Character" title="Add Character" data-i18n="[aria-label]Add Character;[title]Add Character">
-                <i class="fa-solid fa-user eden-add-silhouette" aria-hidden="true"></i>
                 <span class="eden-add-plus">${icon('plus')}</span>
             </button>
         </template>`);
@@ -566,13 +564,39 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         return files.slice(0, MAX_GALLERY_IMAGES).map(file => `user/images/${encodeURIComponent(folder)}/${encodeURIComponent(file)}`);
     }
 
+    // SillyTavern also embeds the stock silhouette in PNGs created without artwork.
+    const stockPortrait = new Image();
+    stockPortrait.src = default_avatar;
+    let stockPixels;
+    function samplePortrait(image) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 16;
+        canvas.height = 24;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    }
+
+    function omitStockPortrait(image) {
+        if (!stockPortrait.complete) {
+            stockPortrait.addEventListener('load', () => omitStockPortrait(image), { once: true });
+            return;
+        }
+        if (image.naturalWidth !== stockPortrait.naturalWidth || image.naturalHeight !== stockPortrait.naturalHeight) return;
+        stockPixels ??= samplePortrait(stockPortrait);
+        if (samplePortrait(image).every((value, i) => value === stockPixels[i])) image.removeAttribute('src');
+    }
+
     function card({ c, labels }) {
         const node = find('#eden-card').content.firstElementChild.cloneNode(true);
         node.dataset.avatar = c.avatar;
         visibleCards.observe(node);
         const image = node.querySelector('img');
-        image.addEventListener('error', () => { image.src = default_avatar; }, { once: true });
-        image.src = c.avatar && c.avatar !== 'none' ? 'characters/' + encodeURIComponent(c.avatar) : default_avatar;
+        if (c.avatar && c.avatar !== 'none') {
+            image.addEventListener('load', () => omitStockPortrait(image), { once: true });
+            image.addEventListener('error', () => image.removeAttribute('src'), { once: true });
+            image.src = 'characters/' + encodeURIComponent(c.avatar);
+        }
         const star = node.querySelector('[data-do=star]');
         star.setAttribute('aria-pressed', String(favorite(c)));
         star.title = favorite(c) ? t`Remove from favourites` : t`Add to favourites`;
@@ -599,14 +623,18 @@ export function mountHome(root, { activate, goHome, openCharacter }) {
         const { Popup, POPUP_TYPE, POPUP_RESULT } = context();
         const details = document.createElement('div');
         details.className = 'eden-character-details';
-        const portrait = new Image();
-        portrait.src = node.querySelector('.eden-frame img').src;
-        portrait.alt = '';
+        const cover = node.querySelector('.eden-frame img');
+        if (cover.src) {
+            const portrait = new Image();
+            portrait.alt = '';
+            portrait.src = cover.src;
+            details.append(portrait);
+        }
         const name = document.createElement('h2');
         name.textContent = c.name;
         const summary = document.createElement('p');
         summary.textContent = c.description || c.scenario || c.first_mes || '';
-        details.append(portrait, name, summary);
+        details.append(name, summary);
         const result = await new Popup(details, POPUP_TYPE.CONFIRM, '', {
             okButton: node.querySelector('[data-do=chat]').textContent,
             cancelButton: t`Close`,

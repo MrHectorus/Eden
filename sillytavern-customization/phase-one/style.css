@@ -1941,17 +1941,12 @@ body[data-st-shell]:not([data-eden-classic]):has(#chat > .welcomePanel) #eden-ho
     box-shadow: 0 6px 12px #080f0a28;
     transition: transform .45s var(--st-ease), box-shadow .45s var(--st-ease);
 }
-#eden-home .eden-add-character {
+#eden-home #eden-characters button.eden-add-character {
     padding: 0;
     overflow: hidden;
-    border-color: var(--st-gold-border);
-    background: color-mix(in srgb, var(--st-quote) 3%, var(--st-home-canvas-bg));
-}
-#eden-home .eden-add-character > .eden-add-silhouette {
-    position: absolute;
-    font-size: clamp(56px, 26cqw, 140px);
-    color: var(--st-quote);
-    opacity: .08;
+    background: transparent;
+    box-shadow: none;
+    transition: border-color .2s;
 }
 #eden-home .eden-add-plus {
     position: relative;
@@ -1961,29 +1956,19 @@ body[data-st-shell]:not([data-eden-classic]):has(#chat > .welcomePanel) #eden-ho
     height: 40px;
     border: 1px solid var(--eden-home-rim);
     border-radius: 50%;
-    background: #191d18;
     color: var(--st-quote);
 }
 #eden-home .eden-add-plus i { font-size: 15px; }
 #eden-home #eden-characters button.eden-filler {
-    background: transparent;
     border-color: color-mix(in srgb, var(--st-quote) 20%, transparent);
-    box-shadow: none;
-    transition: border-color .2s, background-color .2s;
-}
-#eden-home #eden-characters .eden-filler .eden-add-silhouette {
-    font-size: clamp(68px, 11dvh, 108px);
-    opacity: .055;
 }
 #eden-home #eden-characters .eden-filler .eden-add-plus {
     width: 34px;
     height: 34px;
-    background: var(--st-home-canvas-bg);
     opacity: .62;
     transition: opacity .2s;
 }
 #eden-home #eden-characters button.eden-filler:is(:hover, :focus-visible, [aria-expanded=true]) {
-    background-color: color-mix(in srgb, var(--st-quote) 5%, transparent);
     border-color: var(--eden-home-rim);
 }
 #eden-home #eden-characters .eden-filler:is(:hover, :focus-visible, [aria-expanded=true]) .eden-add-plus { opacity: 1; }
@@ -3116,14 +3101,12 @@ body[data-st-shell][data-eden-theme="preset"] #eden-home .eden-card {
 body[data-st-shell][data-eden-theme="preset"] #eden-home .eden-add-character {
     border-radius: 10px;
     border: 1px solid #26303b;
-    background: color-mix(in srgb, var(--st-text) 4%, var(--st-home-canvas-bg));
     text-transform: none;
     letter-spacing: 0;
 }
 body[data-st-shell][data-eden-theme="preset"] #eden-home .eden-add-plus {
-    background: #ffb48a;
     border-color: #ffb48a;
-    color: #1a0a05;
+    color: #ffb48a;
 }
 body[data-st-shell][data-eden-theme="preset"] #eden-home .eden-card :is([data-do=star], [data-do=menu]) {
     background: rgb(11 22 34 / 78%);
@@ -3363,18 +3346,16 @@ body[data-st-shell] .popup:has(.eden-character-details) .popup-button-cancel {
 /* Reading Morph Card. Container units keep the moving edges aligned on resize. */
 body[data-st-shell] #eden-home .eden-card.eden-morph {
     --morph: 0;
-    --frame: 0;
     --title: 0;
     container-type: size;
     overflow: hidden;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    background: #104437 var(--st-granite-grain);
-    background-blend-mode: soft-light;
+    background: #101915;
     color: var(--st-text);
     font: 400 13px/1.35 var(--st-font-body);
     border: 0;
-    text-shadow: none;
+    text-shadow: 0 1px 4px #0009;
     transform: none;
 }
 body[data-eden-theme=optimizely] #eden-home .eden-card.eden-morph { color: var(--st-bg); }
@@ -3388,12 +3369,15 @@ body[data-eden-theme=optimizely] #eden-home .eden-card.eden-morph { color: var(-
 #eden-home .eden-morph [data-do=details] { inset: 0; width: 100%; height: 100%; opacity: 0; }
 #eden-home .eden-morph:has([data-do=details]:focus-visible) { outline: 2px solid var(--st-quote); outline-offset: -2px; }
 #eden-home .eden-frame {
-    --inset: calc(-1px + 7px * var(--frame));
-    inset: var(--inset) var(--inset) calc(var(--frame) * var(--body) - 1px);
+    inset: 0;
+    isolation: isolate;
     overflow: hidden;
     pointer-events: none;
-    background: #101915;
-    border-radius: calc(18px - 6px * var(--frame));
+    border-radius: inherit;
+}
+#eden-home .eden-scenes {
+    position: absolute;
+    inset: 0 0 var(--body);
 }
 #eden-home .eden-scenes button { pointer-events: auto; }
 #eden-home .eden-morph:not([data-revealed]) button:not([data-do=details], [data-do=preview]) { pointer-events: none; }
@@ -3406,16 +3390,27 @@ body[data-eden-theme=optimizely] #eden-home .eden-card.eden-morph { color: var(-
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center 29%;
+    object-position: center 20%;
     user-select: none;
 }
+#eden-home .eden-frame img:not([src]) { display: none; }
+#eden-home .eden-frame::before,
 #eden-home .eden-frame::after {
     content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
+}
+#eden-home .eden-frame::before {
+    z-index: 1;
     background: linear-gradient(#000c, #0007 24%, transparent 48%, #0001 58%, #000b 82%, #000e);
-    opacity: calc(1 - var(--morph) * 1.6);
+    opacity: calc(1 - var(--title));
+}
+#eden-home .eden-frame::after {
+    top: auto;
+    height: calc(var(--body) + 22px);
+    background: linear-gradient(transparent, rgb(10 13 12 / 56%) 30px, rgb(7 10 9 / 78%));
+    opacity: var(--title);
 }
 #eden-home .eden-caption {
     top: calc(14px + var(--title) * (100cqh - var(--body) - 5px));
@@ -3464,15 +3459,14 @@ body[data-eden-theme=optimizely] #eden-home .eden-card.eden-morph { color: var(-
     grid-template-columns: .75fr 1.15fr 1.1fr;
     text-align: start;
 }
-/* A star between two tapered rules echoes the constellations on Home. */
 #eden-home .eden-activity::before {
     content: "";
     position: absolute;
-    inset: -15px 0 auto;
-    height: 11px;
-    background:
-        url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 12' fill='%23f6d69e'><path d='M15 0Q15.6 5.5 21 6Q15.6 6.5 15 12Q14.4 6.5 9 6Q14.4 5.5 15 0M3 4L5 6L3 8L1 6ZM27 4L29 6L27 8L25 6Z'/></svg>") center/28px 11px no-repeat,
-        linear-gradient(90deg, transparent, #efd299aa calc(50% - 18px), transparent calc(50% - 18px) calc(50% + 18px), #efd299aa calc(50% + 18px), transparent) center/100% 1px no-repeat;
+    top: -10px;
+    inset-inline-start: calc(6cqw - var(--pad));
+    width: 88cqw;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgb(255 246 229 / 30%), transparent);
     opacity: calc(1 - var(--morph) * 4);
 }
 #eden-home .eden-activity > span {
@@ -3533,9 +3527,10 @@ body[data-st-shell] #eden-home .eden-morph [data-do=menu] i,
 body[data-st-shell] #eden-home .eden-scenes button i { color: inherit; }
 #eden-home .eden-dots {
     position: absolute;
-    bottom: 6px;
-    left: 50%;
-    transform: translateX(-50%);
+    top: 14px;
+    left: var(--pad);
+    border-radius: 24px;
+    background: rgb(8 15 13 / 51%);
     display: flex;
     direction: ltr;
 }
