@@ -67,6 +67,8 @@ The gallery position and spoken name change with the selected character and filt
 
 ## Check the sandbox
 
+The [Worlds guide](../phase-one/WORLDS.md) covers the separate adventure checks. After starting the QA profile below, run `node sillytavern-customization/sandbox/worlds-check.mjs` to test a save across Gallery and Standard. Add `--webkit` to test WebKit. Replies and saves for this check are simulated in the browser.
+
 Start a separate profile on port 18933 with `node sillytavern-customization/sandbox/start.mjs --qa`. Use a second terminal at the repository root for the following checks.
 
 ```sh

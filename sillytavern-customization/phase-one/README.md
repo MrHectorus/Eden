@@ -19,7 +19,7 @@ Both interfaces share chats, characters, provider settings and general preferenc
 - Character replies appear gradually, including when a provider returns the entire reply at once. Click the text to show the rest immediately. **Settings → Preferences → Auto-scroll Chat** follows new text until you scroll up. Scroll to the bottom to resume.
 - Search by name, tag or linked world. Use the star to change favourites and the three-dot menu to edit, duplicate, export or delete a card.
 - Select the plus in any empty slot to create or import a character. These slots appear on the last page when no search or filter is active.
-- **Worlds** lists World Info files. Select a world to edit it or its character count to see the linked portraits. Lorebooks opens the editor directly.
+- **Worlds** opens [adventures and the world importer](WORLDS.md). Choose **One Piece → New adventure** to start at Lantern Quay. Under **Lorebooks**, select a book to edit it or its character count to see the linked portraits.
 - **Personas** opens from the sidebar or the Home card. Search saved personas by name. **Manage personas** and **Settings → Personas** open the native editor.
 - **Settings** at the bottom of the sidebar opens full-screen Preferences. Use the same sidebar to switch between Preferences, Application settings, Extensions, API connections, Response settings and Response formatting. In Application settings and Response formatting, select a section to see its controls or **All** to see every section. Searching in Application settings shows matches across all sections. Media and backgrounds and Library still open their existing tools. Select **Back to Eden** to return to the previous screen.
 

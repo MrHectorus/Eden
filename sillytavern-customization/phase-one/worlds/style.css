@@ -1,0 +1,602 @@
+/* Eden Worlds uses the active shell's typefaces. Prose always sits on dark ink. */
+#eden-home #eden-worlds #eden-voyages,
+#eden-voyage {
+    --ev-paper: #fff3dc;
+    --ev-dim: #c1c6b8;
+    --ev-gold: #efc989;
+    --ev-rule: rgb(240 233 201 / 14%);
+    --ev-wash: rgb(238 244 220 / 6%);
+    --ev-ink: #101914;
+    --ev-type: var(--st-font-body, sans-serif);
+    --ev-title: var(--st-font-display, sans-serif);
+    --ev-book: var(--st-font-prose, Georgia);
+    font: 400 15px/1.5 var(--ev-type);
+    color: var(--ev-paper);
+    color-scheme: dark;
+    text-align: left;
+    text-shadow: none;
+    overflow-wrap: anywhere;
+}
+
+#eden-home #eden-worlds #eden-voyages *,
+#eden-voyage *,
+#eden-home #eden-worlds #eden-voyages *::before,
+#eden-voyage *::before,
+#eden-home #eden-worlds #eden-voyages *::after,
+#eden-voyage *::after {
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+#eden-home #eden-worlds #eden-voyages [hidden],
+#eden-voyage [hidden] { display: none !important; }
+#eden-home #eden-worlds #eden-voyages :is(input, select, textarea, button, summary):focus-visible,
+#eden-voyage :is(input, select, textarea, button, summary):focus-visible {
+    outline: 2px solid #e8cb93;
+    outline-offset: 3px;
+}
+
+#eden-home #eden-worlds #eden-voyages button,
+#eden-voyage button {
+    appearance: none;
+    box-shadow: none;
+    text-shadow: none;
+    text-transform: none;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ev-paper);
+    font: inherit;
+    width: auto;
+    height: auto;
+    letter-spacing: normal;
+    cursor: pointer;
+}
+
+#eden-home #eden-worlds #eden-voyages button.ev-btn,
+#eden-voyage button.ev-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    flex: none;
+    min-height: 39px;
+    border: 1px solid var(--ev-rule);
+    border-radius: 12px;
+    background: var(--ev-wash);
+    padding: 9px 14px;
+    max-width: 100%;
+    font: 500 14px/1.25 var(--ev-type);
+}
+
+#eden-home #eden-worlds #eden-voyages button.ev-btn.link,
+#eden-voyage button.ev-btn.link,
+#eden-home #eden-worlds #eden-voyages button.ev-btn.square,
+#eden-voyage button.ev-btn.square {
+    background: transparent;
+    border-color: transparent;
+    color: var(--ev-dim);
+    padding-inline: 10px;
+}
+#eden-home #eden-worlds #eden-voyages button.ev-btn.square,
+#eden-voyage button.ev-btn.square { width: 40px; }
+#eden-home #eden-worlds #eden-voyages button.ev-btn.glass,
+#eden-voyage button.ev-btn.glass {
+    background: rgb(11 22 17 / 55%);
+    backdrop-filter: blur(20px);
+}
+#eden-home #eden-worlds #eden-voyages button.ev-btn:hover,
+#eden-voyage button.ev-btn:hover {
+    background: rgb(238 244 220 / 12%);
+    color: var(--ev-paper);
+}
+#eden-home #eden-worlds #eden-voyages button.ev-btn.primary,
+#eden-voyage button.ev-btn.primary {
+    color: #252115;
+    background: #e7c68b;
+    border-color: transparent;
+    font-weight: 600;
+}
+#eden-home #eden-worlds #eden-voyages .ev-caption button.primary i { color: inherit; }
+#eden-home #eden-worlds #eden-voyages button.ev-btn.primary:hover,
+#eden-voyage button.ev-btn.primary:hover { background: #f7d99e; }
+
+#eden-home #eden-worlds #eden-voyages :is(input:not([type=checkbox]), textarea, select),
+#eden-voyage :where(input:not([type=checkbox]), textarea, select) {
+    display: block;
+    margin: 0;
+    min-height: 42px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--ev-rule);
+    border-radius: 11px;
+    background: #111d18;
+    color: var(--ev-paper);
+    box-shadow: none;
+    text-shadow: none;
+    text-overflow: ellipsis;
+    font: 400 15px/1.45 var(--ev-type);
+}
+#eden-voyage :is(textarea, select, input)::placeholder { color: #b7beaf; opacity: .8; }
+#eden-voyage textarea { resize: vertical; }
+#eden-voyage select, #eden-voyages select { cursor: pointer; }
+#eden-home #eden-worlds #eden-voyages .ev-face,
+#eden-voyage .ev-face {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 31px;
+    height: 31px;
+    background: #2c493a;
+    border-radius: 50%;
+    color: var(--ev-gold);
+    overflow: hidden;
+    font: 500 1em var(--ev-type);
+}
+#eden-home #eden-worlds #eden-voyages .ev-face img,
+#eden-voyage .ev-face img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+    object-position: 50% 20%;
+    display: block;
+}
+#eden-home #eden-worlds #eden-voyages .ev-face.ev-p-darya img,
+#eden-voyage .ev-face.ev-p-darya img { object-position: 50% 63%; }
+#eden-voyage .ev-face.large.ev-p-darya img { object-position: 50% 95%; }
+#eden-home #eden-worlds #eden-voyages .ev-face.ev-p-helm img,
+#eden-voyage .ev-face.ev-p-helm img { object-position: 50% 0%; }
+#eden-home #eden-worlds #eden-voyages .ev-row,
+#eden-voyage .ev-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#eden-home #eden-worlds #eden-voyages .ev-overline,
+#eden-voyage .ev-overline {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    text-transform: uppercase;
+    color: var(--ev-gold);
+    font: 500 12px/1.4 var(--ev-type);
+    letter-spacing: .16em;
+}
+#eden-home #eden-worlds #eden-voyages .ev-error,
+#eden-voyage .ev-error { color: #ffc098; }
+
+/* Library */
+#eden-home #eden-worlds .eden-lore-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 32px 0 16px;
+}
+#eden-home #eden-worlds .eden-lore-heading h2 {
+    font: 400 22px/1.3 var(--st-font-display);
+    color: var(--st-text);
+    margin: 0;
+}
+#eden-home #eden-worlds .eden-lore-heading button[data-do=world-create] {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    color: var(--st-quote);
+    border: 1px solid var(--st-line);
+    border-radius: 12px;
+    background: var(--ev-wash, rgb(255 255 255 / 5%));
+    cursor: pointer;
+}
+#eden-home #eden-worlds #eden-voyages .ev-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: clamp(330px, 42vh, 500px);
+    display: flex;
+    align-items: center;
+    background: #12211b;
+    border-radius: 24px;
+}
+#eden-home #eden-worlds #eden-voyages .ev-land {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 85%;
+    height: 100%;
+    object-position: 50% 73%;
+    object-fit: cover;
+    z-index: -2;
+}
+#eden-voyages .ev-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, #102019 16%, #102019da 31%, #10201929 70%, transparent), linear-gradient(0deg,#0c1612ab, transparent 55%);
+    box-shadow: inset 0 0 0 1px #fff3dc1a;
+    border-radius: inherit;
+}
+#eden-voyages .ev-caption { padding: clamp(30px, 4vw, 66px); max-width: min(660px, 65%); }
+#eden-voyages .ev-caption .ev-overline i { font-size: 19px; }
+#eden-home #eden-worlds #eden-voyages .ev-caption h2 {
+    margin: 14px 0 10px;
+    font: 400 clamp(40px, 4.65vw, 77px)/1.1 var(--ev-title);
+    letter-spacing: -.042em;
+    color: var(--ev-paper);
+}
+#eden-home #eden-worlds #eden-voyages .ev-caption p {
+    margin: 0 0 27px;
+    max-width: 44ch;
+    color: #f3ead4;
+    font: 400 clamp(17px, 1.32vw, 21px)/1.48 var(--ev-book);
+    text-wrap: pretty;
+}
+#eden-home #eden-worlds #eden-voyages .ev-caption .ev-btn { min-height: 45px; padding: 12px 18px; }
+#eden-home #eden-worlds #eden-voyages button.ev-fan {
+    position: absolute;
+    right: 26px;
+    bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font: 500 14px/1.35 var(--ev-type);
+    border-radius: 30px;
+    background: rgb(14 25 20 / 78%);
+    padding: 7px 15px 7px 8px;
+    backdrop-filter: blur(14px);
+}
+#eden-home #eden-worlds #eden-voyages button.ev-fan:hover { background: #13251c; }
+#eden-voyages .ev-fan > span { display: flex; }
+#eden-home #eden-worlds #eden-voyages .ev-fan .ev-face { border: 2px solid #19271f; width: 37px; height: 37px; }
+#eden-voyages .ev-fan .ev-face + .ev-face { margin-left: -10px; }
+#eden-voyages .ev-recap { margin-top: 16px; font-size: 13px; color: var(--ev-dim); }
+#eden-voyages .ev-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 0 0; }
+#eden-home #eden-worlds #eden-voyages .ev-tools select { width: min(245px, 100%); margin-right: auto; }
+#eden-home #eden-worlds #eden-voyages .ev-tools .ev-btn { color: var(--st-text); }
+
+/* Forms */
+dialog#eden-voyage {
+    padding: 0;
+    margin: auto;
+    width: min(540px, calc(100vw - 28px));
+    max-width: none;
+    height: fit-content;
+    max-height: calc(100dvh - 38px);
+    border: 1px solid var(--ev-rule);
+    border-radius: 22px;
+    overflow: hidden;
+    background: #17241e;
+    box-shadow: 0 35px 120px #0007;
+}
+#eden-voyage::backdrop { background: #05110bb8; backdrop-filter: blur(8px); }
+#eden-voyage .ev-sheet, #eden-voyage .ev-sheet > form, #eden-voyage .ev-drawer {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+#eden-voyage .ev-sheet { max-height: calc(100dvh - 42px); }
+#eden-voyage :is(.ev-sheet, .ev-drawer) > header,
+#eden-voyage .ev-sheet footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    padding: 18px 22px;
+}
+#eden-voyage :is(.ev-sheet, .ev-drawer) > header { border-bottom: 1px solid var(--ev-rule); }
+#eden-voyage :is(.ev-sheet, .ev-drawer) > header > h2 { margin-right: auto; }
+#eden-voyage .ev-sheet footer { border-top: 1px solid var(--ev-rule); justify-content: flex-end; }
+#eden-voyage .ev-form, #eden-voyage .ev-detail {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+    scrollbar-width: thin;
+}
+#eden-voyage .ev-form > *, #eden-voyage .ev-detail > * { flex: none; }
+#eden-voyage .ev-detail { gap: 10px; }
+#eden-voyage .ev-detail .ev-form { padding: 0; }
+#eden-voyage h2 { color: var(--ev-paper); margin: 0; font: 400 21px/1.25 var(--ev-title); letter-spacing: -.025em; }
+#eden-voyage h3 { margin: 16px 0 4px; font: 600 16px/1.35 var(--ev-type); color: var(--ev-gold); }
+#eden-voyage p { margin: 0; font: 400 15px/1.55 var(--ev-type); color: var(--ev-dim); }
+#eden-voyage :is(small, .ev-hint) { color: var(--ev-dim); font-size: 13px; }
+#eden-voyage .ev-field { display: flex; flex-direction: column; gap: 6px; }
+#eden-voyage .ev-field > span { font-size: 14px; font-weight: 500; }
+#eden-voyage .ev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#eden-voyage details { padding-block: 4px; }
+#eden-voyage details[open] > *:not(summary) { margin-top: 12px; }
+#eden-voyage summary { cursor: pointer; color: var(--ev-gold); font-size: 14px; }
+#eden-voyage .ev-check { min-height: 36px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+#eden-voyage input[type="checkbox"] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: #e3c18b; }
+#eden-voyage .ev-choices { max-height: 250px; overflow-y: auto; }
+#eden-voyage .ev-review { padding-top: 12px; border-top: 1px solid var(--ev-rule); }
+#eden-voyage :is(blockquote, pre) { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; margin: 0; color: var(--ev-dim); }
+#eden-voyage .ev-notice {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 8;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 14px;
+    background: #472b22;
+    border: 1px solid #e8b58c85;
+    box-shadow: 0 8px 40px #0008;
+    border-radius: 14px;
+}
+
+/* Reading room */
+dialog#eden-voyage[data-view=reader] {
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    background: var(--ev-ink);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+#eden-voyage .ev-reader {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: 100%;
+    height: 100%;
+}
+#eden-voyage .ev-scene-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    object-fit: cover;
+    object-position: center 78%;
+    height: min(94%, 950px);
+    mask-image: linear-gradient(black 68%, transparent);
+    z-index: -2;
+}
+#eden-voyage .ev-reader::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #0b16112e, #0e18149c min(46vh, 430px), var(--ev-ink) 96%),
+        linear-gradient(90deg, #0a110e09, #0a110eac 28%, #0a110e99 65%, #0a110e0d);
+    z-index: -1;
+}
+#eden-voyage .ev-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(10px, env(safe-area-inset-top)) 24px 10px;
+    background: rgb(14 25 20 / 66%);
+    backdrop-filter: blur(26px);
+    border-bottom: 1px solid var(--ev-rule);
+}
+#eden-voyage .ev-bar > div, #eden-voyage .ev-bar nav { display: flex; align-items: center; gap: 8px; }
+#eden-voyage .ev-bar nav { flex: none; }
+#eden-voyage .ev-bar-title :is(small,b) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#eden-voyage .ev-bar button.ev-btn { color: var(--ev-paper); }
+#eden-voyage .ev-story { display: flex; flex-direction: column; min-height: 0; position: relative; }
+#eden-voyage .ev-scroll {
+    flex: 1;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #bacfb455 transparent;
+    scrollbar-gutter: stable both-edges;
+    overscroll-behavior: contain;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+#eden-voyage .ev-paper {
+    width: min(708px, calc(100% - 44px));
+    margin: auto;
+    padding: clamp(24px, 5vh, 58px) 0 30px;
+}
+#eden-voyage .ev-chapter { margin-bottom: clamp(18px, 4vh, 36px); }
+#eden-voyage .ev-chapter small {
+    display: inline-flex;
+    gap: 14px;
+    align-items: center;
+    color: var(--ev-gold);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+}
+#eden-voyage .ev-chapter small::after { content: ""; height: 1px; width: 45px; background: currentColor; }
+#eden-voyage .ev-chapter h2 { font-size: clamp(34px, 3.75vw, 57px); letter-spacing: -.036em; line-height: 1.12; }
+#eden-voyage .ev-turn { margin: 0; text-shadow: 0 2px 6px #0005; }
+#eden-voyage .ev-turn + .ev-turn, #eden-voyage .ev-pending .ev-turn { margin-top: 37px; }
+#eden-voyage .ev-turn p {
+    margin: 0;
+    white-space: pre-wrap;
+    color: #f2ecdd;
+    font: 400 clamp(18px, 1.5vw, 21px)/1.62 var(--ev-book);
+    text-wrap: pretty;
+}
+#eden-voyage .ev-turn q { quotes: none; color: var(--ev-gold); }
+#eden-voyage .ev-turn q::before, #eden-voyage .ev-turn q::after { content: none; }
+#eden-voyage .ev-own { margin: 0 0 26px auto; width: fit-content; max-width: 90%; padding-right: 21px; border-right: 2px solid #91bc9a; }
+#eden-voyage .ev-own b { display: block; text-align: right; color: #b7d4be; font: 500 14px/1.6 var(--ev-type); margin-bottom: 5px; }
+#eden-voyage .ev-own p { font: 400 17px/1.55 var(--ev-type); }
+#eden-voyage .ev-by { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; color: var(--ev-paper); font: 600 15px var(--ev-type); }
+#eden-voyage .ev-by small { font-weight: 400; }
+#eden-voyage .ev-by i { color: var(--ev-gold); }
+#eden-voyage .ev-retry { font-size: 13px; margin-top: 10px; }
+#eden-voyage .ev-compose { padding: 8px 18px max(26px, env(safe-area-inset-bottom)); }
+#eden-voyage .ev-editor {
+    width: min(756px, 100%);
+    margin-inline: auto;
+    border: 1px solid rgb(225 232 209 / 24%);
+    background: #19271fdf;
+    backdrop-filter: blur(26px);
+    box-shadow: inset 0 1px 0 #fff1, 0 15px 40px #0002;
+    border-radius: 22px;
+    padding: 8px 12px 12px;
+}
+#eden-voyage .ev-editor:focus-within { border-color: #dacba174; }
+#eden-voyage .ev-audience, #eden-voyage .ev-voice, #eden-voyage .ev-editor form { display: flex; align-items: center; gap: 6px; }
+#eden-voyage .ev-voice { padding: 0 0 0 7px; }
+#eden-voyage .ev-editor .ev-voice select {
+    min-height: 38px;
+    border: 0;
+    background: transparent;
+    font: 500 14px var(--ev-type);
+    padding: 0 4px;
+    width: auto;
+    max-width: 205px;
+}
+#eden-voyage .ev-voice option { color: var(--ev-paper); background: #18251f; }
+#eden-voyage .ev-voice .ev-face { width: 26px; height: 26px; }
+#eden-voyage .ev-audience button[data-cmd=actions] { margin-left: auto; color: var(--ev-gold); }
+#eden-voyage .ev-editor form { align-items: flex-end; gap: 12px; padding-top: 6px; }
+#eden-voyage .ev-editor textarea {
+    flex: 1;
+    resize: none;
+    border: none;
+    background: transparent;
+    max-height: min(170px, 27dvh);
+    min-height: 42px;
+    outline: none;
+    padding: 10px;
+    overflow-y: auto;
+    font: 400 17px/1.4 var(--ev-type);
+}
+#eden-voyage .ev-editor button.square { border-radius: 50%; width: 41px; height: 41px; }
+#eden-voyage:not([data-writing]) button[data-cmd=stop],
+#eden-voyage[data-writing] .ev-editor button[type=submit],
+#eden-voyage[data-writing] .ev-retry { display: none; }
+#eden-voyage[data-writing] button[data-cmd=stop] { background: var(--ev-gold); color: var(--ev-ink); }
+#eden-voyage[aria-busy=true] button:not([data-cmd=stop]) { cursor: progress; }
+
+/* Adventure side panel */
+#eden-voyage .ev-drawer {
+    width: clamp(345px, 29vw, 425px);
+    overflow: hidden;
+    background: #132019f5;
+    border-left: 1px solid var(--ev-rule);
+    backdrop-filter: blur(22px);
+}
+#eden-voyage .ev-drawer .ev-detail { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+#eden-voyage .ev-item {
+    width: 100%;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 12px 8px;
+    text-align: left;
+    border-radius: 12px;
+}
+#eden-voyage .ev-item:hover { background: var(--ev-wash); }
+#eden-voyage .ev-item > span:not(.ev-face,.ev-num) { flex: 1; }
+#eden-voyage .ev-item > i { flex: none; color: var(--ev-gold); }
+#eden-voyage .ev-item b { font-weight: 500; }
+#eden-voyage .ev-item small { display: block; margin-top: 2px; }
+#eden-voyage .ev-item .ev-here { width: 9px; height: 9px; border-radius: 50%; background: #9cc9aa; }
+#eden-voyage .ev-face.medium { width: 48px; height: 48px; }
+#eden-voyage .ev-face.large { width: 130px; height: 155px; border-radius: 65px 65px 20px 20px; font-size: 50px; }
+#eden-voyage .ev-profile { display: flex; flex-direction: column; text-align: center; gap: 10px; align-items: center; }
+#eden-voyage .ev-profile .ev-row { justify-content: center; margin-top: 7px; }
+#eden-voyage .ev-profile small, #eden-voyage .ev-credit { color: var(--ev-gold); }
+#eden-voyage .ev-credit { font-size: 13px; text-align: center; margin-block: 10px; }
+#eden-voyage .ev-sub { display: flex; justify-content: space-between; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--ev-rule); }
+#eden-voyage .ev-sub b { color: var(--ev-dim); font-weight: 400; }
+#eden-voyage .ev-meter { --gauge: #90bca4; margin: 12px 0; }
+#eden-voyage .ev-meter.ev-romance { --gauge: #da978e; }
+#eden-voyage .ev-meter.ev-tension { --gauge: #daa972; }
+#eden-voyage .ev-meter > div { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+#eden-voyage .ev-meter span { font-variant-numeric: tabular-nums; color: var(--ev-dim); }
+#eden-voyage .ev-meter meter { display: block; width: 100%; height: 6px; margin-top: 7px; border: 0; background: #ffffff19; border-radius: 9px; }
+#eden-voyage meter::-webkit-meter-bar { height: 6px; background: transparent; border: 0; }
+#eden-voyage meter::-webkit-meter-optimum-value { background: var(--gauge); border-radius: 9px; }
+#eden-voyage meter::-moz-meter-bar { background: var(--gauge); border-radius: 9px; }
+#eden-voyage .ev-map {
+    position: relative;
+    aspect-ratio: 1.8;
+    color: #dab782;
+    background-color: #1b3128;
+    background-image: linear-gradient(#dab78214 1px, transparent 1px), linear-gradient(90deg, #dab78214 1px, transparent 1px);
+    background-size: 24px 24px;
+    border-radius: 14px;
+}
+#eden-voyage .ev-map svg { width: 100%; height: 100%; position: absolute; inset: 0; }
+#eden-voyage .ev-map path { fill: #c9ab7a17; stroke: #c9ab7a4d; }
+#eden-voyage .ev-map polyline { fill: none; stroke-width: 1; stroke-dasharray: 4; stroke: currentColor; }
+#eden-voyage .ev-num, #eden-voyage .ev-pin {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    border-radius: 50%;
+    background: #18251f;
+    color: var(--ev-gold);
+    border: 1px solid #d5bd8570;
+}
+#eden-voyage .ev-pin { position: absolute; transform: translate(-50%, -50%); }
+#eden-voyage .ev-pin:disabled, #eden-voyage .ev-pin:hover { background: var(--ev-gold); color: var(--ev-ink); opacity: 1; }
+#eden-voyage .ev-record p { white-space: pre-wrap; margin: 12px 0; }
+#eden-voyage .ev-objective { color: var(--ev-gold); padding-bottom: 14px; border-bottom: 1px solid var(--ev-rule); }
+body:not(.reduced-motion) #eden-voyage .ev-detail { animation: ev-enter .16s ease-out; }
+@keyframes ev-enter { from { opacity: 0; transform: translateY(4px); } }
+
+@media (max-width: 1050px) {
+    #eden-voyages .ev-caption { max-width: 90%; padding: 36px 30px 94px; }
+    #eden-home #eden-worlds #eden-voyages button.ev-fan { right: auto; left: 24px; }
+    #eden-voyages .ev-hero::before { background: linear-gradient(90deg, #102019 8%, #102019b5 58%, #10201922); }
+}
+@media (max-width: 760px) {
+    #eden-voyage .ev-drawer { position: absolute; inset: 0; width: 100%; background: #132019; z-index: 4; }
+    #eden-voyage .ev-bar { padding-inline: 8px; }
+    #eden-voyage .ev-bar nav, #eden-voyage .ev-bar > div { gap: 0; }
+    #eden-voyage .ev-bar nav button.ev-btn { width: 39px; padding: 0; }
+    #eden-voyage .ev-bar nav span { display: none; }
+    #eden-voyage .ev-bar-title small { font-size: 12px; white-space: normal; text-wrap: balance; }
+    #eden-voyage .ev-paper { width: calc(100% - 38px); }
+    #eden-voyage .ev-compose { padding: 8px 10px max(10px, env(safe-area-inset-bottom)); }
+    #eden-voyage .ev-editor { padding: 5px 8px 8px; border-radius: 17px; }
+    #eden-voyage .ev-editor .ev-btn.link { padding-inline: 6px; gap: 6px; font-size: 13px; }
+    #eden-voyage .ev-editor .ev-voice select { max-width: 30vw; font-size: 13px; }
+    #eden-voyage .ev-audience, #eden-voyage .ev-voice { gap: 2px; }
+    #eden-voyage .ev-editor textarea { font-size: 16px; }
+    #eden-voyage .ev-form, #eden-voyage .ev-detail { padding: 16px; }
+    #eden-voyage .ev-sheet > header, #eden-voyage .ev-sheet footer { padding: 12px 16px; }
+}
+@media (max-height: 825px) {
+    #eden-voyage .ev-drawer .ev-profile { gap: 6px; }
+    #eden-voyage .ev-drawer .ev-face.large { width: 90px; height: 100px; }
+    #eden-voyage .ev-drawer .ev-meter { margin: 8px 0; }
+    #eden-voyage .ev-drawer .ev-meter meter { margin-top: 4px; }
+}
+@media (max-width: 560px) {
+    #eden-home #eden-worlds #eden-voyages .ev-hero { border-radius: 18px; }
+    #eden-home #eden-worlds #eden-voyages .ev-land { width: 100%; height: 65%; }
+    #eden-voyages .ev-hero::before { background: linear-gradient(0deg, #102019 35%, #1020198a 77%, #1020190d); }
+    #eden-voyages .ev-caption { padding: 110px 20px 94px; max-width: 100%; }
+    #eden-home #eden-worlds #eden-voyages .ev-caption h2 { font-size: clamp(27px, 8vw, 42px); }
+    #eden-home #eden-worlds #eden-voyages .ev-caption .ev-btn { padding: 10px 12px; min-height: 42px; }
+    #eden-home #eden-worlds #eden-voyages button.ev-fan { left: 13px; gap: 8px; max-width: calc(100% - 22px); }
+    #eden-home #eden-worlds #eden-voyages .ev-fan .ev-face { width: 32px; height: 32px; }
+    #eden-voyages .ev-tools { gap: 0; }
+    #eden-home #eden-worlds #eden-voyages .ev-tools .ev-btn { padding-inline: 7px; gap: 6px; font-size: 13px; }
+    #eden-home #eden-worlds #eden-voyages .ev-tools select { width: 100%; margin-bottom: 6px; }
+    #eden-voyage .ev-voice { padding-left: 1px; }
+}
+@media (max-width: 375px) {
+    #eden-home #eden-worlds .eden-lore-heading h2 { font-size: 17px; }
+    #eden-home #eden-worlds .eden-lore-heading button[data-do=world-create] { font-size: 12px; }
+    #eden-voyage .ev-bar-title b { font-size: 13px; }
+    #eden-voyage .ev-grid { grid-template-columns: 1fr; }
+    #eden-voyage .ev-voice .ev-face, #eden-voyage [data-cmd=audience] i:last-child { display: none; }
+    #eden-voyage .ev-bar nav button.ev-btn { width: 34px; }
+    #eden-home #eden-worlds #eden-voyages .ev-fan .ev-face:nth-child(n+4) { display: none; }
+}

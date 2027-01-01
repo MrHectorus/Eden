@@ -292,13 +292,17 @@ function markup() {
                 <div class="eden-heading">
                     ${button('home', 'arrow-left', 'Back to Home', true)}
                     <h1 data-i18n="Worlds">Worlds</h1>
-                    ${button('world-create', 'plus', 'Create world')}
+                </div>
+                <div id="eden-voyages" aria-live="polite"></div>
+                <div class="eden-lore-heading">
+                    <h2 data-i18n="Lorebooks">Lorebooks</h2>
+                    ${button('world-create', 'plus', 'New lorebook')}
                 </div>
                 <label class="eden-search">${icon('magnifying-glass')}
-                    <input type="search" autocomplete="off" placeholder="Search worlds" aria-label="Search worlds" data-i18n="[placeholder]Search worlds;[aria-label]Search worlds">
+                    <input type="search" autocomplete="off" placeholder="Search lorebooks" aria-label="Search lorebooks" data-i18n="[placeholder]Search lorebooks;[aria-label]Search lorebooks">
                 </label>
                 <div class="eden-world-list"></div>
-                ${button('more-worlds', 'plus', 'Show more worlds')}
+                ${button('more-worlds', 'plus', 'Show more lorebooks')}
             </section>
             <section id="eden-personas" hidden>
                 <div class="eden-heading">
@@ -513,6 +517,7 @@ export function mountHome(root, { activate, goHome, openCharacter, mountPresenta
     next.setAttribute('aria-controls', portraits.id);
     const menu = find('#eden-context');
     const worldSearch = find('#eden-worlds input');
+    let adventures;
     const personaSearch = find('#eden-personas input');
     const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
     const batch = 24;
@@ -868,6 +873,11 @@ export function mountHome(root, { activate, goHome, openCharacter, mountPresenta
     }
 
     function renderWorlds() {
+        adventures ??= import('./worlds/index.js').then(({ mountWorlds }) => mountWorlds(find('#eden-voyages'), openCharacter)).catch(error => {
+            console.error('Eden Worlds', error);
+            find('#eden-voyages').textContent = t`Adventures couldn’t load. Refresh the page to try again.`;
+            adventures = null;
+        });
         const ctx = context();
         const names = ctx.getWorldInfoNames();
         const term = worldSearch.value.trim().toLocaleLowerCase();
@@ -910,7 +920,7 @@ export function mountHome(root, { activate, goHome, openCharacter, mountPresenta
             }
             list.append(tile);
         }
-        if (!filtered.length) list.textContent = names.length ? t`No matching worlds.` : t`No worlds yet.`;
+        if (!filtered.length) list.textContent = names.length ? t`No matching lorebooks.` : t`No lorebooks yet.`;
         action('more-worlds').hidden = filtered.length <= worldLimit;
     }
 

@@ -7,7 +7,7 @@ export const source = join(here, 'phase-one');
 const runtime = [
     'boot.js', 'boot.css', 'index.js', 'home.js', 'chat.js', 'settings.js', 'settings.css', 'themes.js', 'pixel-stars.js',
     'dashboard-icons.js', 'dashboard.css', 'lucide-LICENSE.txt', 'fonts.css', 'fonts', 'style.css',
-    'worlds-banner.webp', 'worlds.svg', 'persona.svg', 'book.svg', 'lib', 'classic', 'gallery',
+    'worlds-banner.webp', 'worlds.svg', 'persona.svg', 'book.svg', 'lib', 'classic', 'gallery', 'worlds',
 ];
 
 /**

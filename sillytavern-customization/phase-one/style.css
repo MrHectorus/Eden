@@ -1,5 +1,6 @@
 @import url('./settings.css');
 @import url('./dashboard.css');
+@import url('./worlds/style.css');
 
 /* Eden shell tokens — #152a1c / #024537 + Bloom Field mesh + Raycast precision. */
 :root {
