@@ -220,6 +220,16 @@ export function addMissingConfigValues(configPath) {
             }
         }
 
+        // The previous default was a faulty ONNX export. Keep other local models and
+        // explicit environment overrides, including the independent Xenova Jina build.
+        const embedding = 'extensions.models.embedding';
+        const oldModel = _.get(config, embedding);
+        if (oldModel === 'Cohee/jina-embeddings-v2-base-en') {
+            const newModel = _.get(defaultConfig, embedding);
+            _.set(config, embedding, newModel);
+            migratedKeys.push({ oldKey: embedding, newKey: embedding, oldValue: oldModel, newValue: newModel });
+        }
+
         // Get all keys from the original config
         const originalKeys = getAllKeys(config);
 

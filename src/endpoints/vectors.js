@@ -5,11 +5,13 @@ import vectra from 'vectra';
 import express from 'express';
 import sanitize from 'sanitize-filename';
 
-import { getConfigValue, sanitizeFileName } from '../util.js';
+import { sanitizeFileName } from '../util.js';
 
 import { getNomicAIBatchVector, getNomicAIVector } from '../vectors/nomicai-vectors.js';
 import { getOpenAIVector, getOpenAIBatchVector } from '../vectors/openai-vectors.js';
 import { getTransformersVector, getTransformersBatchVector } from '../vectors/embedding.js';
+import { getModelForTask, getPipeline } from '../transformers.js';
+import { miniLM, searchIndex, splitPassages } from '../vectors/passages.js';
 import { getExtrasVector, getExtrasBatchVector } from '../vectors/extras-vectors.js';
 import { getMakerSuiteVector, getMakerSuiteBatchVector } from '../vectors/google-vectors.js';
 import { getVertexVector, getVertexBatchVector } from '../vectors/google-vectors.js';
@@ -227,7 +229,7 @@ function getSourceSettings(source, request) {
             };
         case 'transformers':
             return {
-                model: getConfigValue('extensions.models.embedding', ''),
+                model: getModelForTask('feature-extraction'),
             };
         case 'palm':
         case 'vertexai':
@@ -290,6 +292,23 @@ function getModelScope(sourceSettings) {
     return (sourceSettings?.model || '');
 }
 
+function usesPassages(source, sourceSettings) {
+    return source === 'transformers' && getModelScope(sourceSettings) === miniLM;
+}
+
+async function passageSplitter() {
+    const { tokenizer } = await getPipeline('feature-extraction');
+    return text => splitPassages(text, value => tokenizer.encode(value).length);
+}
+
+async function queryVectors(source, sourceSettings, searchText, directories) {
+    if (usesPassages(source, sourceSettings)) {
+        const split = await passageSplitter();
+        return getTransformersBatchVector(split(searchText));
+    }
+    return [await getVector(source, sourceSettings, searchText, true, directories)];
+}
+
 /**
  * Gets the index for the vector collection
  * @param {import('../users.js').UserDirectoryList} directories - User directories
@@ -305,7 +324,10 @@ async function getIndex(directories, collectionId, source, sourceSettings) {
     if (!sourceFolder || !collectionFolder) {
         throw new Error('Vector source or collection ID is empty after sanitizing');
     }
-    const pathToFile = path.join(directories.vectors, sourceFolder, collectionFolder, sanitize(model));
+    // Older MiniLM indexes may contain only the beginning of each source. Rebuild
+    // lazily in an independent folder, leaving all previous models intact.
+    const scope = usesPassages(source, sourceSettings) ? model + '-passages-v1' : model;
+    const pathToFile = path.join(directories.vectors, sourceFolder, collectionFolder, sanitize(scope));
     const store = new vectra.LocalIndex(pathToFile);
 
     if (!await store.isIndexCreated()) {
@@ -324,6 +346,10 @@ async function getIndex(directories, collectionId, source, sourceSettings) {
  * @param {{ hash: number; text: string; index: number; }[]} items - The items to insert
  */
 async function insertVectorItems(directories, collectionId, source, sourceSettings, items) {
+    if (usesPassages(source, sourceSettings) && items.length) {
+        const split = await passageSplitter();
+        items = items.flatMap(item => split(item.text).map(text => ({ ...item, text })));
+    }
     const store = await getIndex(directories, collectionId, source, sourceSettings);
 
     await store.beginUpdate();
@@ -353,7 +379,7 @@ async function getSavedHashes(directories, collectionId, source, sourceSettings)
     const items = await store.listItems();
     const hashes = items.map(x => Number(x.metadata.hash));
 
-    return hashes;
+    return usesPassages(source, sourceSettings) ? [...new Set(hashes)] : hashes;
 }
 
 /**
@@ -390,11 +416,10 @@ async function deleteVectorItems(directories, collectionId, source, sourceSettin
  */
 async function queryCollection(directories, collectionId, source, sourceSettings, searchText, topK, threshold) {
     const store = await getIndex(directories, collectionId, source, sourceSettings);
-    const vector = await getVector(source, sourceSettings, searchText, true, directories);
-
-    const result = await store.queryItems(vector, topK);
-    const metadata = result.filter(x => x.score >= threshold).map(x => x.item.metadata);
-    const hashes = result.map(x => Number(x.item.metadata.hash));
+    const vectors = await queryVectors(source, sourceSettings, searchText, directories);
+    const result = await searchIndex(store, vectors, topK, threshold, usesPassages(source, sourceSettings));
+    const metadata = result.map(x => x.item.metadata);
+    const hashes = metadata.map(item => Number(item.hash));
     return { metadata, hashes };
 }
 
@@ -411,19 +436,18 @@ async function queryCollection(directories, collectionId, source, sourceSettings
  * @returns {Promise<Record<string, { hashes: number[], metadata: object[] }>>} - The top K results from each collection
  */
 async function multiQueryCollection(directories, collectionIds, source, sourceSettings, searchText, topK, threshold) {
-    const vector = await getVector(source, sourceSettings, searchText, true, directories);
+    const vectors = await queryVectors(source, sourceSettings, searchText, directories);
     const results = [];
 
     for (const collectionId of collectionIds) {
         const store = await getIndex(directories, collectionId, source, sourceSettings);
-        const result = await store.queryItems(vector, topK);
+        const result = await searchIndex(store, vectors, topK, threshold, usesPassages(source, sourceSettings));
         results.push(...result.map(result => ({ collectionId, result })));
     }
 
-    // Sort results by descending similarity, apply threshold, and take top K
+    // Take the strongest matches across all eligible collections.
     const sortedResults = results
         .sort((a, b) => b.result.score - a.result.score)
-        .filter(x => x.result.score >= threshold)
         .slice(0, topK);
 
     /**

@@ -203,6 +203,7 @@ function getFileCollectionId(fileUrl) {
 }
 
 async function onVectorizeAllClick() {
+    localSyncRevision++;
     try {
         if (!settings.enabled_chats) {
             return;
@@ -439,7 +440,34 @@ async function summarize(hashedMessages, endpoint = 'main', { skipOnFailure = fa
     return hashedMessages;
 }
 
-async function synchronizeChat(batchSize = 5) {
+// Rebuild the current chat in idle batches after a local model change. Opening a
+// chat must never trigger paid summarization or send history to a hosted source.
+let localSyncRevision = 0;
+const localBatchSize = 16;
+const localSyncEnabled = () => settings.enabled_chats && settings.source === 'transformers' && !settings.summarize;
+
+function scheduleLocalSync() {
+    const revision = ++localSyncRevision;
+    if (!localSyncEnabled() || !getCurrentChatId()) return;
+    const chatId = getCurrentChatId();
+    const active = () => revision === localSyncRevision && chatId === getCurrentChatId() && localSyncEnabled();
+    function run() {
+        if (!active()) return;
+        if (syncBlocked || is_send_press) {
+            setTimeout(run, debounce_timeout.relaxed);
+            return;
+        }
+        void synchronizeChat(localBatchSize, active);
+    }
+    setTimeout(run, debounce_timeout.relaxed);
+}
+
+/**
+ * @param {number} batchSize Messages per insert.
+ * @param {() => boolean} [active] Present only for a cancellable local rebuild.
+ * @returns {Promise<number|null>} Messages remaining, a negative stop signal or null on error.
+ */
+async function synchronizeChat(batchSize = 5, active = undefined) {
     if (!settings.enabled_chats) {
         return -1;
     }
@@ -462,13 +490,37 @@ async function synchronizeChat(batchSize = 5) {
         }
 
         /** @type {HashedMessage[]} */
-        const hashedMessages = context.chat.filter(x => settings.keep_hidden || !x.is_system).map(x => ({ text: String(substituteParams(x.mes)), hash: getStringHash(substituteParams(x.mes)), index: context.chat.indexOf(x) }));
-        const hashesInCollection = await getSavedHashes(chatId);
+        const hashedMessages = [];
+        if (active && !active()) return -1;
+        const current = new Set();
+        context.chat.forEach((message, index) => {
+            if (!settings.keep_hidden && message.is_system) return;
+            const text = String(substituteParams(message.mes));
+            const hash = getStringHash(text);
+            if (!active || !current.has(hash)) hashedMessages.push({ text, hash, index });
+            current.add(hash);
+        });
+        const hashesInCollection = new Set(await getSavedHashes(chatId));
+        if (active && !active()) return -1;
 
         const newVectorItems = hashedMessages
-            .filter(x => !hashesInCollection.includes(x.hash))
+            .filter(x => !hashesInCollection.has(x.hash))
             .filter(x => !skippedHashes.has(x.hash));
-        const deletedHashes = hashesInCollection.filter(x => !hashedMessages.some(y => y.hash === x));
+        const deletedHashes = [...hashesInCollection].filter(hash => !current.has(hash));
+
+        if (active) {
+            // Take one snapshot per idle period, even for thousands of messages.
+            for (let i = 0; i < newVectorItems.length; i += batchSize) {
+                if (!active()) return -1;
+                if (is_send_press) {
+                    scheduleLocalSync();
+                    return -1;
+                }
+                await insertVectorItems(chatId, splitByChunks(newVectorItems.slice(i, i + batchSize)));
+            }
+            if (active() && deletedHashes.length) await deleteVectorItems(chatId, deletedHashes);
+            return 0;
+        }
 
         let batch = newVectorItems.slice(0, batchSize);
 
@@ -925,7 +977,11 @@ function overlapChunks(chunk, index, chunks, overlapSize) {
 
 globalThis.vectors_rearrangeChat = rearrangeChat;
 
-const onChatEvent = debounce(async () => await moduleWorker.update(), debounce_timeout.relaxed);
+const updateChat = debounce(async () => await moduleWorker.update(), debounce_timeout.relaxed);
+function onChatEvent() {
+    if (localSyncEnabled()) scheduleLocalSync();
+    else updateChat();
+}
 
 /**
  * Gets the text to query from the chat
@@ -939,11 +995,11 @@ async function getQueryText(chat, initiator) {
         return String(x?.mes || '').substring(fileLength).trim();
     };
 
-    let hashedMessages = chat
-        .map(x => ({ text: substituteParams(getTextWithoutAttachments(x)), hash: getStringHash(substituteParams(getTextWithoutAttachments(x))), index: chat.indexOf(x) }))
-        .filter(x => x.text)
-        .reverse()
-        .slice(0, settings.query);
+    const hashedMessages = [];
+    for (let index = chat.length - 1; index >= 0 && hashedMessages.length < settings.query; index--) {
+        const text = substituteParams(getTextWithoutAttachments(chat[index]));
+        if (text) hashedMessages.push({ text, hash: getStringHash(text), index });
+    }
 
     if (initiator === 'chat' && settings.enabled_chats && settings.summarize && settings.summarize_sent) {
         const minLength = Math.max(0, Number(settings.summary_threshold) || 0);
@@ -1274,6 +1330,7 @@ async function purgeFileVectorIndex(fileUrl) {
  * @returns <Promise<boolean>> True if deleted, false if not
  */
 async function purgeVectorIndex(collectionId) {
+    if (collectionId === getCurrentChatId()) localSyncRevision++;
     try {
         if (!settings.enabled_chats) {
             return true;
@@ -1304,6 +1361,7 @@ async function purgeVectorIndex(collectionId) {
  * Purges all vector indexes.
  */
 async function purgeAllVectorIndexes() {
+    localSyncRevision++;
     try {
         const response = await fetch('/api/vector/purge-all', {
             method: 'POST',
@@ -1779,12 +1837,14 @@ export async function init() {
     $('#vectors_container').append(template);
     $('#vectors_enabled_chats').prop('checked', settings.enabled_chats).on('input', () => {
         settings.enabled_chats = $('#vectors_enabled_chats').prop('checked');
+        scheduleLocalSync();
         Object.assign(extension_settings.vectors, settings);
         saveSettingsDebounced();
         toggleSettings();
     });
     $('#vectors_keep_hidden').prop('checked', settings.keep_hidden).on('input', () => {
         settings.keep_hidden = !!$('#vectors_keep_hidden').prop('checked');
+        scheduleLocalSync();
         Object.assign(extension_settings.vectors, settings);
         saveSettingsDebounced();
     });
@@ -1796,6 +1856,7 @@ export async function init() {
     });
     $('#vectors_source').val(settings.source).on('change', () => {
         settings.source = String($('#vectors_source').val());
+        scheduleLocalSync();
         Object.assign(extension_settings.vectors, settings);
         saveSettingsDebounced();
         toggleSettings();
@@ -1938,6 +1999,7 @@ export async function init() {
 
     $('#vectors_summarize').prop('checked', settings.summarize).on('input', () => {
         settings.summarize = !!$('#vectors_summarize').prop('checked');
+        scheduleLocalSync();
         Object.assign(extension_settings.vectors, settings);
         saveSettingsDebounced();
     });
@@ -2124,6 +2186,8 @@ export async function init() {
     });
 
     toggleSettings();
+    eventSource.on(event_types.CHAT_CHANGED, scheduleLocalSync);
+    scheduleLocalSync();
     eventSource.on(event_types.MESSAGE_DELETED, onChatEvent);
     eventSource.on(event_types.MESSAGE_EDITED, onChatEvent);
     eventSource.on(event_types.MESSAGE_SENT, onChatEvent);

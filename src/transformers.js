@@ -6,6 +6,7 @@ import { Buffer } from 'node:buffer';
 import { pipeline, env, RawImage } from 'sillytavern-transformers';
 import { getConfigValue } from './util.js';
 import { serverDirectory } from './server-directory.js';
+import { miniLM } from './vectors/passages.js';
 
 configureTransformers();
 
@@ -30,7 +31,7 @@ const tasks = {
         quantized: true,
     },
     'feature-extraction': {
-        defaultModel: 'Xenova/all-mpnet-base-v2',
+        defaultModel: miniLM,
         pipeline: null,
         configField: 'extensions.models.embedding',
         quantized: true,
@@ -72,7 +73,7 @@ export async function getRawImage(image) {
  * @param {string} task The task to get the model for
  * @returns {string} The model to use for the given task
  */
-function getModelForTask(task) {
+export function getModelForTask(task) {
     const defaultModel = tasks[task].defaultModel;
 
     try {

@@ -49,6 +49,24 @@ describe('addMissingConfigValues', () => {
 
     const readConfig = () => yaml.parse(fs.readFileSync(configPath, 'utf8'));
 
+    test.each([
+        [undefined, 'Xenova/all-MiniLM-L6-v2'],
+        ['Cohee/jina-embeddings-v2-base-en', 'Xenova/all-MiniLM-L6-v2'],
+        ['Xenova/jina-embeddings-v2-base-en', 'Xenova/jina-embeddings-v2-base-en'],
+        ['local/custom', 'local/custom'],
+    ])('selects the embedding default without replacing custom models (%s)', (embedding, expected) => {
+        fs.writeFileSync(configPath, yaml.stringify({ extensions: { models: { embedding, autoDownload: false } } }));
+        addMissingConfigValues(configPath);
+        addMissingConfigValues(configPath);
+        expect(readConfig().extensions.models).toMatchObject({ embedding: expected, autoDownload: false });
+    });
+
+    test('upgrades the old embedding key and model together', () => {
+        fs.writeFileSync(configPath, yaml.stringify({ extras: { embeddingModel: 'Cohee/jina-embeddings-v2-base-en' } }));
+        addMissingConfigValues(configPath);
+        expect(readConfig().extensions.models.embedding).toBe('Xenova/all-MiniLM-L6-v2');
+    });
+
     test.each([false, true])('moves privateAddressWhitelist.enabled: %p to mode auto', (oldValue) => {
         fs.writeFileSync(configPath, yaml.stringify({ privateAddressWhitelist: { enabled: oldValue } }));
 
