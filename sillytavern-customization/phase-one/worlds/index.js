@@ -1,15 +1,20 @@
 import { t } from '/scripts/i18n.js';
-import { download } from '/scripts/utils.js';
+import { download, getStringHash } from '/scripts/utils.js';
 import { activities, travel } from './activities.js';
-import { makeBackup, restoreBackup } from './backup.js';
-import { append, branch, createAdventure, personOf, project, sceneFor } from './engine.js';
+import { backupBlob, readBackup } from './backup.js';
+import { materialize, memoryPages, readTurns, shelfEntry } from './archive.js';
+import { append, branch, clock, createAdventure, factStates, personOf, project, sceneFor, turnCount } from './engine.js';
 import { createForm, createWorld, editCharacter, editForm, importForm, reviewChanges, reviewForm, stageImports } from './imports.js';
+import { chronicle, selectSources } from './memory.js';
 import { castList, composerTools, drawer, profile, reader, turn } from './reader.js';
 import { requestReply } from './request.js';
-import { loadLibrary, saveAdventure, saveLibrary } from './storage.js';
+import { semanticSearch } from './semantic.js';
+import { loadLibrary, openAdventure, saveAdventure, saveLibrary } from './storage.js';
 import { arrivalForm, btn, esc, field, guide, recap, saveList, sheet, shelf, tr } from './view.js';
 
 const pageSize = 60;
+const chapterPage = 8;
+const range = (start, end) => Array.from({ length: end - start }, (_, i) => start + i);
 
 /**
  * Attach the adventure library once, when Worlds first opens. All interfaces share these profile files.
@@ -23,8 +28,12 @@ export async function mountWorlds(host, openCharacter) {
     document.body.append(dialog);
     const find = selector => dialog.querySelector(selector);
     const drafts = new Map();
+    const recall = semanticSearch(getStringHash);
+    const onFailure = () => toastr.warning(t`Some memories could not be loaded. Recent dialogue is still available.`);
     let store, world, save, state, batch, generation, pending;
-    let busy = false, focusChanged = false, first = 0, journalLimit = pageSize;
+    let busy = false, focusChanged = false, first = 0, journalOffset = 0;
+    let chapterOffset = 0, query = '', period = 'chapters', returnPanel = 'journal';
+    let replaced = new Map();
     const story = () => find('.ev-scroll');
     const composer = () => find('textarea[name=say]');
     const list = () => store.saved.filter(item => item.world.id === world.id);
@@ -93,6 +102,10 @@ export async function mountWorlds(host, openCharacter) {
     }
 
     function render(scroll = true, position = 0) {
+        first = Math.max(0, turnCount(save) - pageSize);
+        journalOffset = 0;
+        chapterOffset = 0;
+        query = '';
         state = project(save);
         show(reader(save, state, first), 'reader');
         composer().value = drafts.get(save.id) || '';
@@ -100,21 +113,78 @@ export async function mountWorlds(host, openCharacter) {
         story().scrollTop = scroll ? story().scrollHeight : position;
     }
 
-    async function commit(next, clear = false) {
-        const saved = await saveAdventure(next);
-        if (clear) drafts.delete(saved.id);
-        store.saved = [saved, ...store.saved.filter(s => s.id !== saved.id)];
-        save = saved;
-        focusChanged = false;
-        first = Math.max(0, save.turns.length - pageSize);
-        journalLimit = pageSize;
-        render();
+    async function persist(next) {
+        if (next.archive) return saveAdventure(next);
+        const status = document.createElement('div');
+        status.className = 'ev-notice ev-progress';
+        status.setAttribute('role', 'status');
+        status.textContent = t`Preparing the adventure… Keep this window open.`;
+        const timer = setTimeout(() => dialog.append(status), 650);
+        let progress = 0;
+        try {
+            return await saveAdventure(next, {
+                onProgress(done, total) {
+                    if (done === total) status.textContent = t`Checking saved history…`;
+                    else if (done / total >= progress + 0.05) {
+                        progress = done / total;
+                        status.textContent = t`Saving history… ${Math.floor(progress * 100)}%`;
+                    }
+                },
+            });
+        } finally {
+            clearTimeout(timer);
+            status.remove();
+        }
     }
 
-    function panel(name, id = '') {
+    async function commit(next, clear = false) {
+        const saved = await persist(next);
+        if (clear) drafts.delete(saved.id);
+        store.saved = [shelfEntry(saved), ...store.saved.filter(s => s.id !== saved.id)];
+        save = saved;
+        focusChanged = false;
+        render();
+        void recall.start(save, onFailure);
+    }
+
+    async function panel(name, id = '') {
         const area = find('.ev-drawer');
+        const page = {};
+        if (name === 'journal') {
+            returnPanel = 'journal';
+            replaced = new Map();
+            page.end = turnCount(save) - journalOffset;
+            page.start = Math.max(0, page.end - pageSize);
+            page.entries = await readTurns(save, range(page.start, page.end));
+        } else if (name === 'memories') {
+            returnPanel = 'memories';
+            const scene = sceneFor(save.world, state, save.scene);
+            const pages = await memoryPages(save, state);
+            const chosen = selectSources(pages, scene, query, state, {
+                semantic: await recall.search(save, query, new AbortController().signal), world: save.world,
+            });
+            page.query = query;
+            page.scene = scene;
+            replaced = chosen.replaced;
+            page.replaced = replaced;
+            page.matches = [...new Set([...chosen.records, ...chosen.milestones, ...chosen.replaced.keys()])]
+                .filter(i => query ? chosen.scores.has(i) : !chosen.replaced.has(i))
+                .sort((a, b) => (chosen.scores.get(b) ?? 0) - (chosen.scores.get(a) ?? 0)).slice(0, 20);
+            const chapters = chronicle(pages, scene)[period];
+            page.period = period;
+            chapterOffset = Math.min(chapterOffset, Math.floor(Math.max(0, chapters.length - 1) / chapterPage) * chapterPage);
+            page.end = chapters.length - chapterOffset;
+            page.start = Math.max(0, page.end - chapterPage);
+            page.later = chapterOffset > 0;
+            page.chapters = chapters.slice(page.start, page.end).reverse();
+            page.entries = await readTurns(save, [...page.matches, ...page.chapters.flatMap(c => c.highlights.length ? c.highlights.map(([i]) => i) : [c.start])]);
+        } else if (['inspect', 'correct'].includes(name) || (name === 'record' && id !== '')) {
+            page.event = (await readTurns(save, [Number(id)])).get(Number(id));
+            page.parent = returnPanel;
+            page.superseded = replaced.has(Number(id));
+        }
         area.hidden = !name;
-        area.innerHTML = name ? drawer(save, state, name, id, journalLimit) : '';
+        area.innerHTML = name ? drawer(save, state, name, id, page) : '';
         area.dataset.panel = name;
         const compact = matchMedia('(max-width: 760px)').matches;
         find('.ev-story').inert = Boolean(name && compact);
@@ -124,6 +194,7 @@ export async function mountWorlds(host, openCharacter) {
 
     function focus(choice) {
         save = { ...save, scene: sceneFor(save.world, state, choice) };
+        void recall.start(save, onFailure);
         focusChanged = true;
         panel('');
         find('.ev-audience').innerHTML = composerTools(save, state);
@@ -131,9 +202,13 @@ export async function mountWorlds(host, openCharacter) {
 
     async function close() {
         if (save && focusChanged) {
-            const saved = await saveAdventure(save);
-            store.saved = store.saved.map(s => s.id === saved.id ? saved : s);
+            const saved = await persist(save);
+            store.saved = store.saved.map(s => s.id === saved.id ? shelfEntry(saved) : s);
         }
+        recall.stop();
+        returnPanel = 'journal';
+        period = 'chapters';
+        replaced = new Map();
         dialog.close();
         dialog.replaceChildren();
         save = state = batch = null;
@@ -148,6 +223,7 @@ export async function mountWorlds(host, openCharacter) {
         } catch (error) {
             console.error('Eden Worlds save', error);
             if (error.name === 'InvalidStateError') throw error;
+            if (!pending.next.archive && pending.next.revision > 0) throw error;
             throw new Error(t`The reply is still here. Retry saving without asking the model again.`);
         }
     }
@@ -185,7 +261,7 @@ export async function mountWorlds(host, openCharacter) {
             const event = await requestReply(base, text, signal, value => {
                 target = value;
                 if (reduced) paint(value.length);
-            });
+            }, { search: recall.search, onFailure });
             target = event.body;
             const start = performance.now();
             while (!reduced && !document.hidden && shown < target.length && performance.now() - start < 1450) {
@@ -227,6 +303,26 @@ export async function mountWorlds(host, openCharacter) {
                 return commit(createAdventure(world, start));
             }
             case 'say': return say();
+            case 'search-memories':
+                query = data.get('query').trim();
+                return panel('memories');
+            case 'record': {
+                const topic = data.get('topic').trim();
+                const body = data.get('text').trim();
+                const who = data.get('to');
+                const standing = data.get('standing');
+                const effectiveDay = Number(data.get('day') || clock(state.time).day);
+                if (!topic || !body) throw new Error(t`Enter a topic and a memory.`);
+                if (!factStates.includes(standing) || !Number.isSafeInteger(effectiveDay) || effectiveDay < 1 || effectiveDay > clock(state.time).day) {
+                    throw new Error(t`Choose a status and a day up to today.`);
+                }
+                if (who !== '*' && !personOf(save.world, who)) throw new Error(t`Choose who knows this fact.`);
+                await commit(append(save, {
+                    kind: 'note', place: state.place, time: state.time, topic, body, fact: body, standing, effectiveDay,
+                    mode: who === '*' ? 'world' : 'private', audience: who === '*' ? save.world.cast.map(c => c.id) : [who],
+                }));
+                return panel('memories');
+            }
             case 'group': {
                 const group = [save.scene.speaker, ...data.getAll('party')];
                 if (group.length < 2) throw new Error(t`Choose at least one other person.`);
@@ -240,7 +336,7 @@ export async function mountWorlds(host, openCharacter) {
                 const text = data.get('text').trim();
                 const target = Number(form.dataset.id);
                 if (action !== 'correct' && !text) throw new Error(t`Enter a name or note first.`);
-                if (action === 'branch') return commit(branch(save, target, text));
+                if (action === 'branch') return commit(branch(await materialize(save, target), target, text));
                 const who = data.get('to');
                 const event = { kind: action, place: state.place, time: state.time, body: text, audience: who ? [who] : [], mode: who ? 'private' : 'journal' };
                 if (action === 'correct') {
@@ -265,9 +361,9 @@ export async function mountWorlds(host, openCharacter) {
                 return show(reviewForm(batch, world));
             case 'restore': {
                 const file = data.get('backup');
-                if (!file?.size || file.size > 32000000) throw new Error(t`Choose an Eden adventure backup under 32 MB.`);
+                if (!file?.size) throw new Error(t`Choose an Eden adventure backup.`);
                 try {
-                    batch = restoreBackup(JSON.parse(await file.text()));
+                    batch = await readBackup(file);
                 } catch (error) {
                     console.error('Eden Worlds restore', error);
                     throw new Error(t`This file isn’t a supported Eden adventure backup. Nothing changed.`);
@@ -289,7 +385,7 @@ export async function mountWorlds(host, openCharacter) {
         }
     }
 
-    const panels = ['cast', 'person', 'audience', 'map', 'actions', 'player', 'journal', 'inspect', 'branch', 'correct', 'note', 'checkpoint', 'account'];
+    const panels = ['cast', 'person', 'audience', 'map', 'actions', 'player', 'journal', 'inspect', 'branch', 'correct', 'note', 'checkpoint', 'account', 'memories', 'record'];
     async function command(cmd, id) {
         if (save && panels.includes(cmd)) return panel(cmd, id);
         switch (cmd) {
@@ -308,19 +404,46 @@ export async function mountWorlds(host, openCharacter) {
             case 'person': return show(sheet('Character', btn('cast', 'Meet the cast', 'arrow-left', '', 'link') + profile(world, personOf(world, id))));
             case 'saves': return show(saveList(list()));
             case 'resume':
-                save = store.saved.find(s => s.id === id);
-                first = Math.max(0, save.turns.length - pageSize);
+                try {
+                    save = await openAdventure(store.saved.find(s => s.id === id));
+                    void recall.start(save, onFailure);
+                } catch (error) {
+                    console.error('Eden adventure load failed', error);
+                    return show(sheet('Adventures', `<p>${tr('Could not open this adventure. Check the connection and reload Worlds.')}</p>${btn('load', 'Reload Worlds', 'rotate')}`));
+                }
                 return render();
             case 'earlier': {
+                const start = Math.max(0, first - pageSize);
+                const rows = await readTurns(save, range(start, first));
                 const offset = story().scrollHeight - story().scrollTop;
-                first = Math.max(0, first - pageSize);
-                render(false);
+                const button = find('[data-cmd=earlier]');
+                button.insertAdjacentHTML('afterend', [...rows].map(([i, event]) => turn(save, event, i)).join(''));
+                first = start;
+                if (!first) button.remove();
                 story().scrollTop = story().scrollHeight - offset;
                 return;
             }
             case 'more-notes':
-                journalLimit += pageSize;
+                journalOffset = Math.min(turnCount(save) - 1, journalOffset + pageSize);
                 return panel('journal');
+            case 'later-notes':
+                journalOffset = Math.max(0, journalOffset - pageSize);
+                return panel('journal');
+            case 'earlier-chapters':
+            case 'later-chapters':
+                chapterOffset += cmd === 'earlier-chapters' ? chapterPage : -chapterPage;
+                return panel('memories');
+            case 'semantic':
+                await commit({ ...save, semantic: !save.semantic });
+                return panel('memories');
+            case 'pin': {
+                const target = Number(id);
+                await commit(append(save, {
+                    kind: 'pin', target, pinned: !state.pins.has(target), time: state.time,
+                    place: state.place, mode: 'journal', audience: [], body: '',
+                }));
+                return panel('inspect', id);
+            }
             case 'panel-close': return panel('');
             case 'private': return focus({ mode: 'private', speaker: id });
             case 'speak': return focus({ mode: 'talk', speaker: id });
@@ -340,7 +463,7 @@ export async function mountWorlds(host, openCharacter) {
             case 'retry-save': return finishReply();
             case 'keep-branch': {
                 const next = pending.next;
-                pending.next = branch(next, next.turns.length - 1, t`${next.title.slice(0, 76)} (branch)`);
+                pending.next = branch(await materialize(next), turnCount(next) - 1, t`${next.title.slice(0, 76)} (branch)`);
                 return finishReply();
             }
             case 'discard':
@@ -364,11 +487,11 @@ export async function mountWorlds(host, openCharacter) {
                 return show(sheet('Restore adventure', field('Eden adventure backup', '<input type="file" name="backup" accept=".json" required>'), 'restore', 'Review backup'));
             case 'export': {
                 try {
-                    const backup = await makeBackup(save);
-                    return download(JSON.stringify(backup), `eden-adventure-${save.id}.json`, 'application/json');
+                    const backup = await backupBlob(save);
+                    return download(backup, `eden-adventure-${save.id}.json`, 'application/json');
                 } catch (error) {
                     console.error('Eden Worlds export', error);
-                    throw new Error(t`Couldn’t load the portraits for this backup. Check your connection and try again.`);
+                    throw new Error(t`Could not export this adventure. Check the connection and try again.`);
                 }
             }
         }
@@ -406,6 +529,11 @@ export async function mountWorlds(host, openCharacter) {
         if (dataset.change === 'voice') {
             const keep = save.scene.mode === 'group' && save.scene.audience.includes(value);
             focus(keep ? { ...save.scene, speaker: value } : { speaker: value, mode: save.scene.mode === 'private' ? 'private' : 'talk' });
+        }
+        if (dataset.change === 'period' && ['scenes', 'chapters', 'arcs', 'eras'].includes(value)) {
+            period = value;
+            chapterOffset = 0;
+            void run(() => panel('memories'));
         }
     });
     dialog.addEventListener('input', event => {

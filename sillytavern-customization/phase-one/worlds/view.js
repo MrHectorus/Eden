@@ -8,8 +8,11 @@ export { esc };
 export const tr = text => esc(translate(text));
 /** @param {string} name Font Awesome icon. @returns {string} */
 export const icon = name => name ? `<i class="fa-solid fa-${name}" aria-hidden="true"></i>` : '';
-/** @param {string} name Landscape. @returns {string} */
-export const landscape = name => new URL(`./art/${art.includes(name) ? name : 'harbor'}.jpg`, import.meta.url).href;
+/** @param {string} name Built-in landscape. @param {string} [cover] Profile artwork. @returns {string} */
+export function landscape(name, cover) {
+    if (/^eden-landscape-[a-z0-9-]+\.(?:jpg|webp)$/.test(cover)) return `/user/files/${cover}`;
+    return new URL(`./art/${art.includes(name) ? name : 'harbor'}.jpg`, import.meta.url).href;
+}
 
 /**
  * @param {string} cmd Command.
@@ -54,7 +57,7 @@ export function when(time) {
 
 /** @param {object} save Adventure. @returns {string} */
 export function recap(save) {
-    const state = project(save);
+    const state = save.recap ?? project(save);
     const task = { carrying: 'Carrying the chart', delivered: 'Receipt in hand', paid: 'Chart delivered' }[state.errand];
     return `${esc(placeOf(save.world, state.place).name)} · ${when(state.time)}${task ? ' · ' + tr(task) : ''}`;
 }
@@ -65,7 +68,7 @@ export function shelf(store, world) {
     const latest = saved[0];
     const other = store.worlds.length > 1;
     return `<div class="ev-hero">
-        <img alt="" class="ev-land" src="${esc(landscape(world.art))}">
+        <img alt="" class="ev-land" src="${esc(landscape(world.art, world.cover))}">
         <div class="ev-caption">
             <div class="ev-overline">${icon('compass')} ${esc(world.region || world.setting || translate('Adventure'))}</div>
             <h2>${esc(world.title)}</h2>
@@ -107,7 +110,7 @@ export function arrivalForm(world, count, focus) {
         ${field('Starting connection', `<select name="tie"><option value="">${tr('New arrival')}</option>${options(world.cast)}</select>`)}
         </div>
         <details><summary>${tr('Era and opening scene')}</summary>
-        ${field('Era', `<input name="era" maxlength="180" value="${quay ? tr('Great Pirate Era, before the time skip') : tr('Present day')}">`)}
+        ${field('Era', `<input name="era" maxlength="180" value="${world.era ? esc(world.era) : quay ? tr('Great Pirate Era, before the time skip') : tr('Present day')}">`)}
         ${field('Public premise', `<textarea rows="3" name="premise" maxlength="1400">${esc(world.premise)}</textarea>`)}
         ${field('Custom opening', `<textarea rows="3" name="opening" maxlength="2400" placeholder="${tr('Leave blank to use the location’s opening.')}"></textarea>`)}
         </details>`, 'start', 'Begin');
@@ -123,7 +126,7 @@ export function saveList(saves) {
 export function guide() {
     return sheet('How to play', `<div class="ev-info">
         <h3>${tr('Tell your story')}</h3>
-        <p>${tr('Choose a speaker above the writing box or let the narrator describe the scene. Sending a message uses your current model. Exploring, reading and taking actions use no model credits.')}</p>
+        <p>${tr('Choose a speaker or the narrator. Each reply uses two requests to your model, one for the story and one for memories and relationships. Exploring, reading and taking actions use no model credits.')}</p>
         <h3>${tr('Who can hear you?')}</h3>
         <p>${tr('Talk includes everyone present. A group shares only what its members heard together. Go private to share a secret or recall a private conversation.')}</p>
         <h3>${tr('Make a choice')}</h3>
@@ -131,6 +134,7 @@ export function guide() {
         <h3>${tr('Let a bond grow')}</h3>
         <p>${tr('Trust, affection, respect and tension change with the conversation. Romance develops through mutual interest. A score never grants consent.')}</p>
         <h3>${tr('Keep another ending')}</h3>
-        <p>${tr('Eden saves each completed turn in your profile. Open the journal to correct a recollection, keep a note or start a branch from an earlier moment.')}</p>
+        <p>${tr('Eden keeps the full story in your profile. The model receives recent dialogue and selected memories for the current audience.')}</p>
+        <p>${tr('Open Journal to correct a memory, pin a turn or start a branch. Choose Memories to search older scenes and update facts or promises.')}</p>
         </div>`);
 }

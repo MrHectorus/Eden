@@ -16,7 +16,8 @@ export function loreEntries(source) {
     return entries.flatMap(row => {
         if (!row || row.disable || row.enabled === false || row.constant || row.use_regex || row.keysecondary?.length || row.secondary_keys?.length) return [];
         const keys = row.keys || row.key;
-        const body = text(row.content || row.text, 1200);
+        const content = row.content || row.text;
+        const body = typeof content === 'string' ? content.trim() : '';
         if (!Array.isArray(keys) || !body || /{{|@@/.test(body)) return [];
         const terms = keys.map(value => text(value, 80)).filter(value => value && !value.startsWith('/') && !value.includes('{{')).slice(0, 20);
         return terms.length ? [{ keys: terms, text: body }] : [];
@@ -74,6 +75,7 @@ export function worldDraft(source) {
         publicHistory: text(source.publicHistory, 2000), currency: text(source.currency, 40) || 'coins',
         places, start: ids.has(source.start) ? source.start : places[0].id, cast: [], links: [], lore: loreEntries(source.lore),
     };
+    if (text(source.era, 180)) world.era = text(source.era, 180);
     world.cast = (source.cast || []).map(c => cardDraft(c, world, { keepId: true }).person);
     const people = new Set(world.cast.map(c => c.id));
     if (people.size !== world.cast.length) throw new TypeError('identity');

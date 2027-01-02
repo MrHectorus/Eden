@@ -1,10 +1,11 @@
 import { t } from '/scripts/i18n.js';
 import { library } from './library.js';
+import { adventureStore } from './archive.js';
+import { makeBackup, restoreBackup } from './backup.js';
+import { project } from './engine.js';
 
 const atlasName = 'eden-atlas-v1.json';
 const extraName = 'eden-world-extra-v1.json';
-const voyageFile = id => `eden-voyage-v1-${id}.json`;
-const voyages = /^eden-voyage-v1-[0-9a-f-]{36}\.json$/;
 
 async function files(method, params) {
     const response = await fetch(`/api/files/${method}`, {
@@ -16,11 +17,11 @@ async function files(method, params) {
     return response.json();
 }
 
-async function read(name) {
+async function read(name, version = 1) {
     const response = await fetch(`/user/files/${encodeURIComponent(name)}`, { cache: 'no-store' });
     if (!response.ok) throw new Error(t`Eden couldn’t load this file. Check your connection and try again.`);
     const data = await response.json();
-    if (data.version !== 1) throw new Error(t`This file needs a different version of Eden Worlds.`);
+    if (data.version !== version) throw new Error(t`This file needs a different version of Eden Worlds.`);
     return data;
 }
 
@@ -49,24 +50,61 @@ async function write(name, data) {
     return navigator.locks ? navigator.locks.request(name, commit) : commit();
 }
 
-/** @returns {Promise<object>} Profile library and adventure snapshots. */
-export async function loadLibrary() {
-    const names = await files('list', { prefix: 'eden-' });
+async function catalog() {
+    const url = name => 'user/files/' + name;
+    const verified = await files('verify', { urls: [url(atlasName), url(extraName)] });
+    if ([atlasName, extraName].some(name => typeof verified[url(name)] !== 'boolean')) {
+        throw new Error(t`Eden couldn’t access the files in this profile. Check the server and try again.`);
+    }
     const [atlas, extra] = await Promise.all([
-        names.includes(atlasName) ? read(atlasName) : { version: 1, revision: 0, worlds: [], additions: [] },
-        names.includes(extraName) ? read(extraName) : undefined,
+        verified[url(atlasName)] ? read(atlasName) : { version: 1, revision: 0, worlds: [], additions: [] },
+        verified[url(extraName)] ? read(extraName) : undefined,
     ]);
-    const results = await Promise.allSettled(names.filter(name => voyages.test(name)).map(async name => {
-        const save = await read(name);
-        if (voyageFile(save.id) !== name || !save.turns?.length || !save.world?.places?.length) throw new TypeError('voyage');
-        return save;
-    }));
-    const saved = results.filter(r => r.status === 'fulfilled').map(r => r.value).sort((a, b) => b.updated - a.updated);
-    return { atlas, extra, worlds: library(atlas, extra), saved, unreadable: results.length - saved.length };
+    return { atlas, extra, worlds: library(atlas, extra) };
 }
 
-/** @param {object} save Candidate adventure. @returns {Promise<object>} Committed snapshot. */
-export const saveAdventure = save => write(voyageFile(save.id), save);
+/** @returns {Promise<object[]>} Profile worlds without opening any adventure saves. */
+export async function loadWorldCatalog() {
+    return (await catalog()).worlds;
+}
+
+const adventures = adventureStore({
+    list: prefix => files('list', { prefix }),
+    read: name => read(name, name.startsWith('eden-voyage-v1-') ? 1 : 2),
+    write: (name, data) => files('upload', { name, data: encode(data) }),
+}, async save => {
+    const restored = restoreBackup(await makeBackup(save));
+    const state = data => JSON.stringify(project(data), (_, item) => item instanceof Map || item instanceof Set ? [...item] : item);
+    if (state(save) !== state(restored)) throw new Error(t`Could not verify the adventure backup.`);
+});
+
+/** @returns {Promise<object>} Library with shelf entries and unconverted legacy saves. */
+export async function loadLibrary() {
+    const [library, saves] = await Promise.all([
+        catalog(), files('list', { prefix: 'eden-voyage-' }).then(names => adventures.list(names)),
+    ]);
+    return { ...library, ...saves };
+}
+
+/** @param {object} entry Shelf entry. @returns {Promise<object>} Adventure with its active window. */
+export const openAdventure = entry => adventures.load(entry);
+
+/**
+ * @param {object} save Candidate adventure.
+ * @param {object} [options] Progress updates while preparing a large history.
+ * @returns {Promise<object>} Committed snapshot.
+ */
+export async function saveAdventure(save, options) {
+    const commit = () => adventures.save(save, options);
+    try {
+        return await (navigator.locks ? navigator.locks.request(`eden-voyage-v1-${save.id}.json`, commit) : commit());
+    } catch (error) {
+        if (error.name === 'InvalidStateError') throw new DOMException(t`This file changed elsewhere. Reload Worlds to use the latest version.`, error.name);
+        console.error('Eden adventure write failed', error);
+        if (!save.archive && save.revision > 0) throw new Error(t`Could not update this adventure. The original save is intact. Check the connection, storage and portrait files.`);
+        throw new Error(t`Could not save the adventure. Check the connection and available storage.`);
+    }
+}
 
 /**
  * Validate the complete library before publishing its manifest. Original cards and lore are untouched.

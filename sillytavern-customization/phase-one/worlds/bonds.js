@@ -84,7 +84,8 @@ export function respond(person, bond, event, turn) {
     }
     if (mutual) bond.interest = true;
     if (type === 'boundary') bond.boundary = true;
-    if (bond.boundary || bond.tension >= 30 || ['pushy', 'cruel', 'dishonest'].includes(type)) bond.interest = false;
+    const declinedAdvance = type === 'refused' && event.kind === 'reply';
+    if (bond.boundary || declinedAdvance || bond.tension >= 30 || ['pushy', 'cruel', 'dishonest'].includes(type)) bond.interest = false;
     bond.mood = type === 'mutual' && !mutual ? 'Thoughtful' : reaction.mood;
     bond.until = event.time + (bond.tension >= 30 ? 720 : 180);
     if (Object.keys(changes).length) bond.last = { turn, changes, type };

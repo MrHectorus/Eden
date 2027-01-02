@@ -10,7 +10,7 @@ Lantern Quay is an original East Blue port. Four original residents, five locati
 
 ## Play without managing a spreadsheet
 
-- **Write** in the bottom field. Enter sends and Shift+Enter adds a line. Each send or retry asks your current connection for one reply. Stop cancels acceptance of partial text. Your provider may already have processed the request.
+- **Write** in the bottom field. Enter sends and Shift+Enter adds a line. Each send or retry asks your current connection for a story reply, then normally makes a second, smaller request to track the exchange. Stop prevents partial text from being accepted. Your provider may already have processed the request.
 - **Next speaker** selects someone present or the narrator. **Talk** is audible to everyone there. **Private** is between you and the speaker. **Group** lets you select listeners and switch speakers among them. Newly arrived listeners cannot read earlier dialogue. The narrator only receives public scenes the current audience could hear.
 - **Actions** confirms commitments and physical outcomes. Tell someone you made a delivery and they have your word. Hand over the chart and its owner changes. Show a receipt and its reader has evidence. Speech alone cannot move money, time, items or people.
 - **Map** shows the five locations and who is there now. Travel costs 30 minutes. Watches change at 06:00, 12:00, 18:00 and 21:00. Rest, wait or spend time with someone to move the clock. Time pauses when you leave.
@@ -20,13 +20,25 @@ Lantern Quay is an original East Blue port. Four original residents, five locati
 
 Try asking Inés why the chart matters. Accept privately, decline or do something else. Mara closes her shop at 18:00. If you miss her, come back in the morning. The missing island is a separate thread. Start at the lighthouse, the ship or the Brass Kettle.
 
+## Continuing a long adventure
+
+Keep playing in the same adventure. Eden keeps the full history and chooses a smaller set of evidence for each reply. A change of model or context size takes effect on the next send. If even the current action and essential instructions cannot fit, the draft stays in the composer. Shorten it or the preset, reduce the reply length or increase the context size.
+
+**Journal → Memories** shows what the selected audience can recall. Search words from either side of the conversation, or browse scenes, chapters, arcs and eras. Open a result to inspect the original exchange. Earlier and later entries in the Journal remain available even when a character has no access to them.
+
+- **Pin memory** gives a source priority within the available space. It keeps its original audience. **Unpin memory** removes that priority.
+- **Record fact** is optional. Give it a topic, status and audience. Record an open or settled promise, a current fact, a report, an inference or a dispute. A private entry reaches the selected person in private. **Everyone** makes it public.
+- Use **Update fact** or the same topic to record a change. For an event from a previous day, set **Day it happened**. A character can learn today about an older event without treating it as a new change. Rewind to before the disclosure and the character no longer knows it.
+- **Edit memory** changes how a source is recalled. An empty correction excludes the source from future requests. The historical turn remains in the Journal and the export. A correction cannot give someone access to another person's conversation.
+- **Local semantic search** is off by default. Enable it under **Journal → Memories** to find related wording. Eden defaults to MiniLM, which searches long passages in smaller pieces. The server may download the model and store excerpts and vectors in this profile. Disabling the feature stops future indexing and queries. Existing local cache files can remain. Ordinary search works without this feature.
+
 ## Continuity, consent and recovery
 
 An adventure has one chronological history shared by both interfaces. It has its own copy of the world, persona and cast. Later library edits apply to new adventures. The journal and game stats are projections of accepted events, rebuilt when you load a save or branch.
 
 Eden filters evidence by audience before selecting recent turns, older memories or keyword lore. Private asides return in private. A group receives only shared evidence. Confirmed changes stay outside the recent dialogue window. A model can still guess, misremember or invent details. Correct the memory or branch to change the outcome.
 
-The model can suggest one small reaction and a brief memory at the end of its reply. Eden hides the annotation and accepts a fixed list of reactions. The model cannot assign arbitrary numbers or inventory. Repeating the same favorable response yields diminishing returns that day. A temporary mood can fade while the relationship persists. An adult character who is open to romance may reciprocate once familiarity, trust and affection have developed. Mutual interest can unlock a date. A request to stay friends ends courtship. A percentage never implies permission.
+The tracker can suggest one small reaction and a brief memory. Eden accepts a fixed list of reactions. The model cannot assign arbitrary numbers or inventory. If tracking fails, the dialogue remains searchable. Repeating the same favorable response yields diminishing returns that day. A temporary mood can fade while the relationship persists. An adult character who is open to romance may reciprocate once familiarity, trust and affection have developed. Mutual interest can unlock a date. A request to stay friends ends courtship. A percentage never implies permission.
 
 Every completed turn is saved in the current profile. **Try another reply** replaces only the latest reply after the replacement succeeds. **Retry save** resubmits the already completed reply without asking the model again. **Journal → Save point** names a moment. **Branch from here** makes a separate adventure from that turn, preserving the original and its later outcomes.
 
@@ -50,7 +62,9 @@ The shared module is in `phase-one/worlds/`. The extension installer copies it a
 
 Chat Completion uses the active provider, model, sampler settings, response budget and enabled main and closing writing prompts. Eden builds its own message history. It replaces only character and player name placeholders in those writing prompts. It does not run normal chat extensions, unrelated author notes, tools or global lore against a private adventure. Text Completion uses the native Text Completion service. Other backends use SillyTavern’s raw generation path. Sending story text transmits the selected context to your configured provider.
 
-Each adventure is one profile file. Writes use revision checks and the browser lock API where available. Use a single active window when editing a save. Simultaneous multi-device editing is unsupported. Portrait files and private supplements stay local to the profile.
+Each adventure has a shelf entry, a saved edition of the world, recent turns and older pages. The first successful save of an older adventure checks a portable backup and preserves the original file. Keep the window open while it prepares the history. Use **Export adventure** to move an adventure between installations. Copying a shelf entry alone will leave the history behind. Search indexes and the semantic search preference stay out of exports.
+
+Writes use revision checks and the browser lock API where available. Use a single active window when editing a save. Simultaneous multi-device editing is unsupported. Portrait files and private supplements stay local to the profile.
 
 ## Artwork
 
@@ -69,7 +83,8 @@ The included portraits and seascapes are public-domain works sourced from Wikime
 Run the following checks from an isolated checkout with dependencies installed.
 
 ```sh
-npm run test:unit --prefix tests -- --runInBand eden-worlds.test.js
+npm run test:unit --prefix tests -- --runInBand eden-world
+node sillytavern-customization/sandbox/worlds-memory-benchmark.mjs
 node sillytavern-customization/sandbox/start.mjs --qa
 ```
 
@@ -78,6 +93,13 @@ With the QA server running, use a second terminal.
 ```sh
 node sillytavern-customization/sandbox/worlds-check.mjs
 node sillytavern-customization/sandbox/worlds-check.mjs --webkit
+node sillytavern-customization/sandbox/worlds-check.mjs --text
+node sillytavern-customization/sandbox/worlds-memory-check.mjs
+node sillytavern-customization/sandbox/worlds-providers.mjs
 ```
 
-The browser check uses an isolated session cookie and simulated model replies and save storage. It follows an invented secret, a failed write and an unconfirmed delivery across the two layouts. Never point it at a personal profile.
+The browser checks require an isolated session cookie and simulate story replies. The original smoke test simulates files. The memory checks write synthetic adventures to the disposable profile using the real file service. Never point them at a personal profile. See [the verification report](WORLD_MEMORY_TESTS.md) for additional checks.
+
+## Development reference
+
+Read [Persistent world memory](WORLD_MEMORY.md) before changing long-term recall, context budgets, adventure storage or rewind behavior.

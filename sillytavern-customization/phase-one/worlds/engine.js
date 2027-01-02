@@ -6,6 +6,7 @@ export const newId = () => crypto.randomUUID?.() ?? SillyTavern.getContext().uui
 export const DAY = 1440;
 export const START = 9 * 60;
 export const TRAVEL = 30;
+export const factStates = ['current', 'open', 'settled', 'reported', 'inferred', 'disputed'];
 const watches = ['Morning', 'Afternoon', 'Evening', 'Night'];
 const weather = ['Clear', 'Sea mist', 'Light rain', 'Fresh wind', 'Overcast', 'Clear'];
 
@@ -50,36 +51,66 @@ export function sceneFor(world, state, choice = {}) {
     return { mode: 'talk', speaker, audience: here };
 }
 
+/** @param {object} save Adventure. @returns {number} Includes sealed turns outside the active window. */
+export const turnCount = save => (save.archive?.offset ?? 0) + save.turns.length;
+
+function copyCheckpoint(state) {
+    return {
+        ...state, bonds: structuredClone(state.bonds), notice: { ...state.notice },
+        corrections: new Map(state.corrections), ignored: new Set(state.ignored),
+        activities: new Set(state.activities), visits: new Set(state.visits), pins: new Set(state.pins),
+    };
+}
+
 /**
- * The log owns all changes. Replay a prefix to inspect or branch without mutating its parent.
+ * The log owns all changes. A loaded archive supplies the state just before its active window.
  * @param {object} save Adventure.
  * @param {number} [through] Last included turn, zero-based.
+ * @param {object} [options] Final ignored reactions when rebuilding an earlier checkpoint.
  * @returns {object}
  */
-export function project(save, through = save.turns.length - 1) {
+export function project(save, through = turnCount(save) - 1, { ignored } = {}) {
     const { world, start } = save;
-    const state = {
+    const offset = save.archive?.offset ?? 0;
+    if (through < offset - 1 || through >= turnCount(save)) throw new RangeError('Outside the loaded window');
+    const state = offset ? copyCheckpoint(save.archive.checkpoint) : {
         time: START, place: start.place, coins: 240, stamina: 90, renown: 0, skill: 0, bounty: 0,
         errand: 'open', clue: false, repaired: false, learned: false, reached: false, deadline: null,
         bonds: Object.fromEntries(world.cast.map(c => [c.id, initialBond(c, c.id === start.tie)])),
-        corrections: new Map(), ignored: new Set(), visits: new Set(), activities: new Set(),
+        corrections: new Map(), ignored: new Set(), visits: new Set(), activities: new Set(), pins: new Set(),
+        notice: { bounty: 0, pending: 0, day: 0, reached: 0 },
     };
     // Replaying the affected reaction also restores any daily caps and later mood changes.
-    for (let i = 0; i <= through; i++) {
-        const event = save.turns[i];
+    for (let i = offset; i <= through; i++) {
+        const event = save.turns[i - offset];
+        if (event.kind === 'pin') {
+            if (event.pinned) state.pins.add(event.target);
+            else state.pins.delete(event.target);
+        }
         if (event.kind !== 'correct') continue;
         state.corrections.set(event.target, event.body);
         if (event.ignoreReaction) state.ignored.add(event.target);
         else state.ignored.delete(event.target);
     }
-    for (let i = 0; i <= through; i++) {
-        const event = save.turns[i];
-        if (['correct', 'checkpoint', 'note', 'account'].includes(event.kind)) continue;
+    for (let i = offset; i <= through; i++) {
+        const event = save.turns[i - offset];
+        if (['correct', 'checkpoint', 'note', 'account', 'pin'].includes(event.kind)) continue;
         if (event.speaker) {
-            const exchange = state.ignored.has(i) ? { ...event, reaction: '' } : event;
+            const exchange = (ignored ?? state.ignored).has(i) ? { ...event, reaction: '' } : event;
             respond(personOf(world, event.speaker), state.bonds[event.speaker], exchange, i);
         }
         const effect = event.effects ?? {};
+        const day = clock(event.time).day;
+        if (effect.bounty) {
+            if (state.notice.day !== day) {
+                state.notice.bounty += state.notice.pending;
+                state.notice.pending = 0;
+                state.notice.day = day;
+            }
+            state.notice.pending += effect.bounty;
+        }
+        if (effect.reached && !state.notice.reached) state.notice.reached = day;
+        const previousDay = clock(state.time).day;
         if (effect.to) state.place = effect.to;
         state.time += effect.minutes ?? 0;
         for (const key of ['coins', 'renown', 'skill', 'stamina', 'bounty']) {
@@ -89,7 +120,9 @@ export function project(save, through = save.turns.length - 1) {
         for (const key of ['errand', 'clue', 'repaired', 'learned', 'reached', 'deadline', 'late']) {
             if (effect[key] !== undefined) state[key] = effect[key];
         }
-        if (event.action) state.activities.add(`${clock(event.time).day}/${event.action}/${event.speaker || ''}`);
+        if (event.action) state.activities.add(`${day}/${event.action}/${event.speaker || ''}`);
+        // Only today's activity caps apply. Old days remain in the journal.
+        if (clock(state.time).day !== previousDay) state.activities.clear();
         state.visits.add(state.place);
         if (i === through || event.kind === 'opening' || effect.to || effect.minutes) {
             for (const person of present(world, state)) {
@@ -132,6 +165,7 @@ export function append(save, event) {
 
 /** @param {object} save Current adventure. @param {number} through Last turn to retain. @param {string} title Branch title. @returns {object} */
 export function branch(save, through, title) {
+    if (save.archive) throw new RangeError('Load the branch prefix first');
     if (!Number.isInteger(through) || through < 0 || through >= save.turns.length) throw new RangeError('Invalid branch point');
     const turns = save.turns.slice(0, through + 1);
     const last = turns.findLast(e => e.nextScene || e.kind === 'reply');
@@ -147,7 +181,7 @@ export function branch(save, through, title) {
  * @returns {boolean}
  */
 export function perceived(event, scene) {
-    if (['correct', 'checkpoint'].includes(event.kind) || event.mode === 'journal') return false;
+    if (['correct', 'checkpoint', 'pin'].includes(event.kind) || event.mode === 'journal') return false;
     if (scene.mode === 'world') {
         if (event.mode === 'private' || event.mode === 'group') return false;
         return scene.audience.every(id => event.audience.includes(id));
@@ -156,15 +190,31 @@ export function perceived(event, scene) {
         && (event.mode !== 'private' || scene.mode === 'private');
 }
 
+/**
+ * Keep the original witnesses. Corrections can replace recollection, never create new witnesses.
+ * @param {object} event Archived event.
+ * @param {number} index Absolute turn index.
+ * @param {Map<number, string>} corrections Replacements including explicit removals.
+ * @returns {object|null}
+ */
+export function recollection(event, index, corrections) {
+    if (!corrections.has(index)) return { ...event, index };
+    const body = corrections.get(index);
+    if (!body) return null;
+    const { time, place, source, mode, audience, topic, standing, effectiveDay } = event;
+    return {
+        kind: event.kind === 'account' ? 'account' : 'note', body, fact: body, time, place, source, mode, audience,
+        topic, standing, effectiveDay, index,
+    };
+}
+
 /** @param {object} save Current adventure. @param {object} state Projection. @param {object} scene Resolved next exchange. @returns {object[]} */
 export function evidence(save, state, scene) {
     const result = [];
     save.turns.forEach((event, index) => {
         if (!perceived(event, scene)) return;
-        if (state.corrections.has(index)) {
-            const body = state.corrections.get(index);
-            if (body) result.push({ kind: event.kind === 'account' ? 'account' : 'note', body, fact: body, time: event.time, place: event.place, source: event.source, index });
-        } else result.push({ ...event, index });
+        const value = recollection(event, index + (save.archive?.offset ?? 0), state.corrections);
+        if (value) result.push(value);
     });
     return result;
 }

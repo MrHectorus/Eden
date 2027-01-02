@@ -91,7 +91,8 @@ export function activities(save, state) {
     }
 
     const partner = here.find(c => c.id === save.scene.speaker);
-    if (partner?.pastimes && !bonds[partner.id].meetings && partner.greeting && save.turns[0].body !== partner.greeting) {
+    const opening = save.archive?.opening ?? save.turns[0].body;
+    if (partner?.pastimes && !bonds[partner.id].meetings && partner.greeting && opening !== partner.greeting) {
         offer('hello', 'Say hello', 'comment', partner.greeting, {}, save.scene);
     }
     if (partner && !already('time', partner.id)) {

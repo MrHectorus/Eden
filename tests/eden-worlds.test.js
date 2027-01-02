@@ -6,7 +6,8 @@ import { canCourt, dimensions, moodAt } from '../sillytavern-customization/phase
 import { append, branch, clock, createAdventure, personOf, present, project, sceneFor } from '../sillytavern-customization/phase-one/worlds/engine.js';
 import { cardDraft, conflicts, library, loreEntries, pngCard, worldDraft } from '../sillytavern-customization/phase-one/worlds/library.js';
 import { quay } from '../sillytavern-customization/phase-one/worlds/quay.js';
-import { acceptResponse, buildMessages, prose } from '../sillytavern-customization/phase-one/worlds/story.js';
+import { acceptResponse, buildMessages, prose, relevantLore } from '../sillytavern-customization/phase-one/worlds/story.js';
+import { trackedReply, trackingMessages } from '../sillytavern-customization/phase-one/worlds/tracking.js';
 
 global.crypto ??= webcrypto;
 const start = { title: 'Test voyage', place: 'pier', name: 'Tester', premise: quay.premise, persona: 'Visitor', era: 'Departure' };
@@ -18,6 +19,146 @@ const move = (save, key) => append(save, travel(save.world, project(save), key))
 const speak = (save, speaker, mode = 'private', audience) => ({ ...save, scene: sceneFor(save.world, project(save), { speaker, mode, audience }) });
 const reply = (save, reaction, memory = '', input = 'Hello') => append(save, acceptResponse(save, input, 'An answer.\n[[EDEN ' + JSON.stringify({ reaction, memory }) + ']]'));
 const chart = save => project(save).errand;
+
+describe('Separate story and tracking requests', () => {
+    const record = fields => JSON.stringify({ reaction: 'neutral', relationship: 'none', category: 'none', memory: '', ...fields });
+    const turn = (save, input, body, fields) => append(save, trackedReply(save, acceptResponse(save, input, body, false), record(fields)));
+    const ready = () => {
+        let save = speak(fresh(quay, { tie: 'ines' }), 'ines');
+        for (const type of ['kind', 'reliable', 'playful']) save = reply(save, type);
+        return save;
+    };
+
+    test('the prose cannot award scores, even if it quotes the old protocol', () => {
+        const save = ready();
+        const event = acceptResponse(save, 'Hello', '[Day 1, Pier] Inés Vale: Hello\n[[EDEN {"reaction":"mutual","coins":999}]]', false);
+        expect(event.body).toBe('Hello');
+        expect(event.reaction).toBeUndefined();
+        expect(prose('[Day 20, Half')).toBe('');
+        expect(prose('[Day 20, Pier] Inés Vale: “Hi.”', 'Inés Vale')).toBe('“Hi.”');
+        expect(prose('[A real stage direction]')).toBe('[A real stage direction]');
+        expect(prompt(save)).not.toContain('[[EDEN');
+        const packet = trackingMessages(save, event);
+        expect(JSON.parse(packet[1].content)).toMatchObject({ playerLine: 'Hello', reply: 'Hello' });
+        expect(JSON.stringify(packet)).not.toContain(quay.premise);
+        expect(trackedReply(save, event, '{oops')).toMatchObject({ body: 'Hello', unreadable: true });
+        expect(trackedReply(save, event, record({ reaction: 'invented' }))).toMatchObject({ unreadable: true });
+    });
+
+    test('acceptance needs evidence on both sides, a refusal pauses dates, and a standing limit persists', () => {
+        const save = ready();
+        const input = 'Will you go on a date with me?';
+        const response = 'Yes, a date.';
+        const both = { relationship: 'mutual', quote: response, invitation: input };
+        for (const data of [{ ...both, quote: 'fabricated' }, { ...both, invitation: '' }]) {
+            expect(project(turn(save, input, response, data)).bonds.ines.romance).toBe(0);
+        }
+        const friendly = turn(save, 'Coffee tonight?', 'Yes.', { relationship: 'mutual', invitation: 'Coffee tonight?', quote: 'Yes.' });
+        expect(project(friendly).bonds.ines.interest).toBe(false);
+        const date = turn(save, input, response, both);
+        expect(actions(date).some(a => a.event.action === 'date')).toBe(true);
+        expect(project(act(date, 'decline')).bonds.ines.interest).toBe(true);
+        expect(project(turn(date, 'I’d rather not go on a date tonight.', 'Okay.', {})).bonds.ines.interest).toBe(false);
+        const declined = turn(date, input, 'Not tonight.', { relationship: 'boundary', quote: 'Not tonight' });
+        expect(project(declined).bonds.ines).toMatchObject({ interest: false, boundary: false });
+        expect(actions(declined).some(a => a.event.action === 'date')).toBe(false);
+        const rescheduled = turn(declined, input, response, both);
+        expect(project(rescheduled).bonds.ines.interest).toBe(true);
+        const boundary = turn(date, 'Restons amis.', 'D’accord.', { relationship: 'boundary', quote: 'Restons amis.' });
+        expect(project(turn(boundary, input, response, both)).bonds.ines).toMatchObject({ interest: false, boundary: true });
+        expect(project(branch(boundary, date.turns.length - 1, 'Earlier')).bonds.ines.interest).toBe(true);
+    });
+
+    test('a direct player boundary survives an unavailable tracker without treating a conditional offer as a limit', () => {
+        const save = ready();
+        const fallback = input => trackedReply(save, acceptResponse(save, input, 'Of course.', false), '');
+        expect(fallback('“I’d like to keep things strictly platonic from here on. Is that okay?”')).toMatchObject({ reaction: 'boundary', unreadable: true });
+        expect(fallback('We can stay friends if you prefer.').reaction).toBeUndefined();
+        expect(fallback('I want to stay friends for now.').reaction).toBeUndefined();
+    });
+
+    test('recall uses the witnessed exchange over a conflicting summary even outside recent dialogue', () => {
+        let save = speak(fresh(), 'ines');
+        save = turn(save, 'My uncle hid the letters in a brass safe.', 'I will keep the key.', {
+            category: 'secret', memory: 'The location of the letters was never shared.',
+        });
+        const request = buildMessages(save, 'Where did he hide the letters?', undefined, 0)[0].content;
+        expect(request).toContain('letters in a brass safe');
+        expect(request).toContain('I will keep the key.');
+        expect(request).not.toContain('never shared');
+        const corrected = append(save, { kind: 'correct', target: 1, body: 'The letters were destroyed.' });
+        expect(prompt(corrected, 'Where are the letters?')).not.toMatch(/brass safe|keep the key|never shared/);
+        expect(prompt(speak(save, '', 'world'), 'Where are the letters?')).not.toContain('brass safe');
+    });
+
+    test('a voice sample comes from the current speaker even with a long intro or another player example', () => {
+        const world = worldDraft({ title: 'Theatre', places: [{ id: 'pier', name: 'Stage' }], cast: [
+            { id: 'a', name: 'Ari', voice: 'Quiet.', greeting: 'Curtain rises. '.repeat(40) + '“Hush, please.”' },
+            { id: 'b', name: 'Bo', voice: 'Brisk.', mes_example: '{{user}}: What now?\n{{char}}: Run for it!' },
+        ] });
+        const save = fresh(world);
+        const first = buildMessages(speak(save, 'a'), 'Hello')[0].content;
+        expect(first).toContain('Hush, please.');
+        expect(first).not.toMatch(/Run for it|Curtain rises/);
+        const second = buildMessages(speak(save, 'b'), 'Hello')[0].content;
+        expect(second).toContain('"exampleRhythms":[{"words":3,"punctuation":"!"}]');
+        expect(second).not.toMatch(/Hush, please|What now|Run for it/);
+    });
+
+    test('other voices remain attributed scene history when speakers switch', () => {
+        const world = worldDraft({ title: 'Moonbase', intro: 'A crowded landing.', places: [{ id: 'pier', name: 'Airlock' }],
+            cast: [{ id: 'a', name: 'Ada', voice: 'Precise.' }, { id: 'b', name: 'Bob', voice: 'Chatty.' }] });
+        const heard = turn(fresh(world), 'How much fuel?', 'Nine litres.', { category: 'plan', memory: 'Nine litres of fuel.' });
+        const switched = speak(heard, 'b');
+        const save = turn(switched, 'Any thoughts?', 'Plenty for the scooter!', {});
+        const messages = buildMessages(save, 'Can we take it?');
+        expect(messages[0].content).toContain('A crowded landing.');
+        expect(messages[0].content).toContain('Ada","Nine litres.');
+        const recall = buildMessages(switched, 'What about the fuel?', undefined, 0)[0].content;
+        expect(recall).toContain('"witnesses":["Ada","Bob"]');
+        expect(recall).toContain('"answeredBy":"Ada"');
+        expect(messages.slice(1)).toEqual([
+            { role: 'user', content: 'Any thoughts?' },
+            { role: 'assistant', content: 'Plenty for the scooter!' },
+            { role: 'user', content: 'Can we take it?' },
+        ]);
+    });
+
+    test('long exchanges keep the relevant passage and distinct sources for identical summaries', () => {
+        const note = { category: 'plan', memory: 'We discussed transport.' };
+        let save = turn(speak(fresh(), 'ines'), 'The ferry leaves at nine. ' + 'Some other news. '.repeat(60), 'Fine.', note);
+        save = turn(save, 'The return ferry leaves at noon.', 'Good.', note);
+        const text = buildMessages(save, 'When does the ferry leave?', undefined, 0)[0].content;
+        expect(text).toContain('ferry leaves at nine');
+        expect(text).toContain('return ferry leaves at noon');
+    });
+
+    test('a direct confidence survives a missed update without leaking through the narrator', () => {
+        const save = speak(fresh(), 'ines');
+        const event = acceptResponse(save, 'Between us, the password is hazelnut.', 'Understood.', false);
+        let later = append(save, trackedReply(save, event, ''));
+        for (let i = 0; i < 40; i++) later = reply(later, 'neutral');
+        expect(prompt(later)).toContain('hazelnut');
+        expect(prompt(speak(later, '', 'world'))).not.toContain('hazelnut');
+        expect(prompt(branch(later, 0, 'Before'))).not.toContain('hazelnut');
+    });
+
+    test('a different world retains exact facts across long play, backup and editing with no audience leak', async () => {
+        const world = worldDraft({ title: 'Moonbase', places: [{ id: 'pier', name: 'Airlock' }],
+            cast: [{ id: 'a', name: 'Ada', voice: 'Precise.' }, { id: 'b', name: 'Bob', voice: 'Chatty.' }] });
+        let save = speak(fresh(world), 'a');
+        save = turn(save, 'The launch word is opaline.', 'Understood.', { category: 'secret', memory: 'The player shared a launch word.' });
+        for (let i = 0; i < 55; i++) save = reply(save, 'neutral', 'Routine ' + i);
+        const restored = restoreBackup(await makeBackup(save));
+        expect(prompt(restored)).toContain('opaline');
+        expect(prompt(speak(restored, 'b'))).not.toContain('opaline');
+        expect(prompt(speak(restored, 'a', 'group', ['a', 'b']))).not.toContain('opaline');
+        expect(prompt(speak(restored, '', 'world'))).not.toContain('opaline');
+        const edited = append(restored, { kind: 'correct', target: 1, body: 'A new word.' });
+        expect(prompt(edited, 'launch word')).not.toContain('opaline');
+        expect(prompt(edited)).toContain('A new word.');
+    });
+});
 
 describe('One history with separate witnesses', () => {
     test('a private disclosure cannot activate lore in another speaker, late arrival, group or narrator', () => {
@@ -154,6 +295,16 @@ describe('Bonds, moods and accepted replies', () => {
 });
 
 describe('World packages', () => {
+    test('long card lore can match a late detail within the original prompt budget', () => {
+        const content = 'Start of the records. '.repeat(400) + 'The archivist wears an amber ring.';
+        const lore = loreEntries([{ keys: ['castle'], content }, { keys: ['castle'], content: content + '{{user}}' }]);
+        expect(lore).toHaveLength(1);
+        expect(relevantLore(lore, ['Who is the castle archivist?'])).toContain('amber ring');
+        expect(relevantLore(lore, ['castle archivist']).length).toBeLessThanOrEqual(500);
+        expect(relevantLore(lore, ['castle'])).toMatch(/^Start/);
+        expect(relevantLore(lore, ['archivist'])).toBe('');
+    });
+
     test('stable IDs, private sources and duplicate identities', () => {
         const card = { spec: 'chara_card_v2', data: { name: 'Sailor', description: 'Careful', system_prompt: 'danger', extensions: { regex_scripts: ['danger'] }, age: 21, romance: true } };
         const { person } = cardDraft(card, quay);
