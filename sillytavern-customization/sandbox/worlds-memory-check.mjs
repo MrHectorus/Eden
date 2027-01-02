@@ -70,6 +70,7 @@ try {
         ctx.chatCompletionSettings.openai_max_context = 8192;
         ctx.powerUserSettings.reduced_motion = true;
         const save = createAdventure(quay, { title: 'The attic', name: 'Sam', focus: 'ines', place: 'pier', persona: '', premise: quay.premise, era: '' });
+        delete save.semantic; // Legacy adventure without a preference.
         save.world.cast.find(c => c.id === 'tomas').routine[0] = 'pier';
         const event = { kind: 'reply', mode: 'private', speaker: 'ines', audience: ['ines'], place: 'pier', time: 540 };
         save.turns.push({ ...event, input: 'Our old compass was copper.', body: 'Only you and I know.', category: 'secret', fact: 'The compass was copper.', reaction: 'kind' });
@@ -107,6 +108,13 @@ try {
     await page.locator('[data-route=worlds]:visible, [data-do=worlds]:visible').first().click();
     await page.locator('.ev-hero').waitFor();
     await command('resume', id);
+    await command('journal');
+    await command('memories');
+    const semantic = details.locator('[data-cmd=semantic]');
+    assert.match(await semantic.innerText(), /Disable semantic search/);
+    await command('semantic');
+    assert.match(await semantic.innerText(), /Enable semantic search/);
+    await command('panel-close');
     await send('What was our compass made of?');
     assert.match(JSON.stringify(requests.at(-1)), /copper/);
     assert.doesNotMatch(JSON.stringify(requests.at(-1)), /jonquil/);
@@ -120,6 +128,7 @@ try {
     assert.equal(await details.locator('[data-cmd=inspect]').count(), 60);
     await command('later-notes');
     await command('memories');
+    assert.match(await semantic.innerText(), /Enable semantic search/);
     for (const [period, title] of [['scenes', 'Scene'], ['arcs', 'Arc'], ['eras', 'Era'], ['chapters', 'Chapter']]) {
         await dialog.locator('[name=period]').selectOption(period);
         await ready();
@@ -157,6 +166,7 @@ try {
     await ready();
     assert.match(await details.innerText(), /Happened on day 2. Learned on day 3/);
     await command('memories');
+    const corrected = vectors.length;
     const insert = localVectors && page.waitForResponse(response => response.url().endsWith('/api/vector/insert')
         && response.request().postData().includes('platinum') && response.ok(), { timeout: 90000 });
     await command('semantic');
@@ -174,7 +184,8 @@ try {
     assert.match(JSON.stringify(requests.at(-1)), /platinum/);
     assert.match(JSON.stringify(requests.at(-1)), /belongs to Inés/);
     assert.doesNotMatch(JSON.stringify(requests.at(-1)), /copper|jonquil/);
-    assert.doesNotMatch(JSON.stringify(vectors), /copper|jonquil/);
+    assert.doesNotMatch(JSON.stringify(vectors), /jonquil/);
+    assert.doesNotMatch(JSON.stringify(vectors.slice(corrected)), /copper/);
     if (localVectors) assert.ok(vectors.some(r => r.searchText === 'What happened to the compass?'));
     stopNext = true;
     await send('Cancel this test reply.');

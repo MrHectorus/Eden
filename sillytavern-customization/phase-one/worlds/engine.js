@@ -149,7 +149,7 @@ export function createAdventure(world, start) {
     const body = start.opening || privateOpening || (!focus && intro) || arrival.description;
     const scene = focus ? { mode: 'private', speaker, audience: [speaker] } : { mode: speaker ? 'talk' : 'world', speaker, audience: here };
     return {
-        version: 1, id: newId(), revision: 0, title: start.title, world: structuredClone(world), start,
+        version: 1, id: newId(), revision: 0, title: start.title, world: structuredClone(world), start, semantic: true,
         scene,
         turns: [{ kind: 'opening', time: START, place: start.place, audience: scene.audience, mode: scene.mode, body, nextScene: scene }],
     };

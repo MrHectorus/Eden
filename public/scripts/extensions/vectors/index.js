@@ -85,7 +85,7 @@ const settings = {
     force_chunk_delimiter: '',
 
     // For chats
-    enabled_chats: false,
+    enabled_chats: true,
     keep_hidden: false,
     template: 'Past events:\n{{text}}',
     depth: 2,
@@ -1824,15 +1824,15 @@ export async function init() {
         extension_settings.vectors = settings;
     }
 
-    // Migrate from old settings
-    if (settings.enabled) {
-        settings.enabled_chats = true;
-    }
-
-    Object.assign(settings, extension_settings.vectors);
+    const saved = extension_settings.vectors;
+    Object.assign(settings, saved);
 
     // Migrate from TensorFlow to Transformers
     settings.source = settings.source !== 'local' ? settings.source : 'transformers';
+    // Default only to local retrieval. Never opt a profile into a remote source
+    // or a summarization service when upgrading existing settings.
+    settings.enabled_chats = saved.enabled_chats ?? (settings.source === 'transformers' && !settings.summarize && saved.enabled !== false);
+    saved.enabled_chats = settings.enabled_chats;
     const template = await renderExtensionTemplateAsync(MODULE_NAME, 'settings');
     $('#vectors_container').append(template);
     $('#vectors_enabled_chats').prop('checked', settings.enabled_chats).on('input', () => {

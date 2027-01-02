@@ -15,7 +15,7 @@
 
 | Check | Result |
 |---|---|
-| Repository tests | 879 tests in 57 suites passed after the MiniLM change. |
+| Repository tests | 881 tests in 57 suites passed after enabling local semantic search by default. |
 | Superseded terms and attribution | After 520 turns and 50 other facts, a question using the previous wording found a sale that omitted the item's name. Only witnesses learned of the sale. Group witnesses could also recall someone else's promise without being identified as the person who made it. |
 | Static checks | Repository lint, test lint and explicit lint of the extension and Worlds test scripts passed. Five pre-existing test warnings remain in ImageTool, MacroEngine, MacroLexer and ToolCallSwipe. |
 | Day 47 farewell | After 20,000 exchanges the phrase “the little thing you gave me before you left” recalled the silver pendant, mother, farewell and sale. The former owner was excluded from current facts. The recipient of a retelling knew only about a trinket. A stranger, a mixed group and a branch before the farewell received none of the private account. |
@@ -83,6 +83,10 @@ The former Cohee default failed the optional three-of-four quality gate. On a wi
 **MiniLM rollout checks.** The isolated server migrated a copy of the old default at startup. With the new settings, the small 16-question probe ranked all 16 first. A repeat of the initial 32 paraphrases put the right text in 31 Worlds prompts and 31 individual chat prompts. All eight exact controls passed in both. For eight questions with no matching source, Worlds returned a semantic match once and individual chats inserted a match four times at their default 0.25 threshold. Results reflect small synthetic English samples.
 
 [The MiniLM browser check](../sandbox/worlds-minilm.mjs) retrieved a detail past character 10,000, verified deletion and deduplication, rebuilt a 35-message chat without its hidden message, and verified that a 0.99 cutoff kept an exact match and excluded an unrelated probe. Chromium also passed the Worlds migration, recall, provider, desktop and touch-emulation checks after the switch. Live hosted generation was outside this run.
+
+### Default settings
+
+The archive tests cover new, restored and legacy adventures, migration from the old automatic false value, and opting out across saves and branches. The Chromium checks cover local chat indexing without a manual toggle, a saved opt-out after reload, and profiles with hosted embeddings or summarization configured. The Worlds checks exercise the toggle and reload with both a working local model and an unavailable service.
 
 ## Repeating the checks
 

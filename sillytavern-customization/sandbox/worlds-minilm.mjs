@@ -11,6 +11,7 @@ const origin = 'http://127.0.0.1:' + port + '/';
 const browser = await chromium.launch({ executablePath: process.env.EDEN_BROWSER_PATH });
 const page = await browser.newPage();
 const errors = [], writes = [];
+let vectorSettings = {};
 page.on('pageerror', err => errors.push(err.message));
 try {
     const api = page.request;
@@ -51,7 +52,7 @@ try {
             const data = await (await route.fetch()).json();
             const settings = JSON.parse(data.settings);
             settings.extension_settings ??= {};
-            settings.extension_settings.vectors = { source: 'transformers', enabled_chats: false };
+            settings.extension_settings.vectors = vectorSettings;
             data.settings = JSON.stringify({ ...settings, firstRun: false, auto_connect: false });
             return route.fulfill({ json: data });
         }
@@ -63,6 +64,8 @@ try {
     await page.locator('#eden-boot [data-interface=gallery]').click();
     await page.locator('#eden-boot').waitFor({ state: 'detached' });
     await page.waitForFunction(() => window.vectors_rearrangeChat && document.getElementById('vectors_enabled_chats'));
+    assert.equal(await page.locator('#vectors_enabled_chats').isChecked(), true);
+    await vector('purge', { collectionId: 'Elara - First meeting' });
     const chat = await page.evaluate(async clue => {
         const ctx = SillyTavern.getContext();
         await ctx.selectCharacterById(ctx.characters.findIndex(c => c.name === 'Elara'));
@@ -72,9 +75,6 @@ try {
         return { id: ctx.getCurrentChatId(), size: docs.length };
     }, clue);
     assert.ok(chat.id.includes('Elara'));
-    assert.equal(writes.length, 0);
-    await vector('purge', { collectionId: chat.id });
-    await page.evaluate(() => document.getElementById('vectors_enabled_chats').click());
     const deadline = Date.now() + 60000;
     while ((await vector('list', { collectionId: chat.id })).length !== chat.size) {
         assert.ok(Date.now() < deadline, 'Local index did not finish rebuilding');
@@ -99,6 +99,18 @@ try {
     }, [clue, absent.searchText]);
     assert.ok(prompts[0].includes(clue));
     assert.equal(prompts[1], '');
+    vectorSettings = await page.evaluate(() => {
+        document.getElementById('vectors_enabled_chats').click();
+        return SillyTavern.getContext().extensionSettings.vectors;
+    });
+    assert.equal(vectorSettings.enabled_chats, false);
+    for (const profile of [vectorSettings, { source: 'openai' }, { source: 'openai', enabled: true }, { source: 'transformers', summarize: true }]) {
+        vectorSettings = profile;
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await page.locator('#eden-boot [data-interface=gallery]').click();
+        await page.waitForFunction(() => window.vectors_rearrangeChat && document.getElementById('vectors_enabled_chats'));
+        assert.equal(await page.locator('#vectors_enabled_chats').isChecked(), false);
+    }
     assert.deepEqual(errors, []);
     console.log('Automatic local chat index, hidden messages and thresholded prompt recall passed.');
 } finally {

@@ -279,7 +279,7 @@ function windowCheck({ turns, scene, seals, semantic }) {
 async function load(io, card) {
     const { id } = card;
     ensure(uuid.test(id));
-    if (card.version === 1) return card;
+    if (card.version === 1) return { ...card, semantic: card.semantic !== false };
     const latest = check(await io.read(head(id)), id);
     const [base, window] = await Promise.all([io.read(edition(id)), io.read(windowName(id, latest.revision))]);
     check(base, id);
@@ -291,7 +291,9 @@ async function load(io, card) {
     const archive = runtime(io, id, window.seals, valid ? unpack(window.snapshot) : null, base.opening);
     const save = {
         ...base.data, version: 1, id, title: latest.title, updated: latest.updated, revision: latest.revision,
-        turns: window.turns, scene: window.scene, archive, semantic: window.semantic === true,
+        turns: window.turns, scene: window.scene, archive,
+        // Earlier windows always serialized false even when the switch was untouched.
+        semantic: window.semanticDefault !== true || window.semantic === true,
     };
     if (archive.offset && !valid) {
         console.warn('Eden rebuilding the adventure checkpoint');
@@ -331,11 +333,13 @@ async function commit(io, data, verify, onProgress) {
         ensure(JSON.stringify(await io.read(edition(id))) === JSON.stringify(base));
     }
     const save = await stagePages(io, data, names, onProgress);
+    // Portable backups omit preferences. Apply the local default on first save.
+    save.semantic ??= true;
     save.revision++;
     save.updated = Date.now();
     const snapshot = save.archive.checkpoint ? pack(save.archive.checkpoint) : null;
     const tail = {
-        version, id, revision: save.revision, commit: token, scene: save.scene, semantic: save.semantic === true,
+        version, id, revision: save.revision, commit: token, scene: save.scene, semantic: save.semantic === true, semanticDefault: true,
         turns: save.turns, seals: save.archive.seals, snapshot, snapshotCheck: checksum(snapshot),
     };
     tail.check = windowCheck(tail);

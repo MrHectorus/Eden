@@ -47,6 +47,33 @@ function fixture() {
 }
 
 describe('Profile archives', () => {
+    test('new, legacy and imported adventures start with local search enabled', async () => {
+        const { store } = fixture();
+        const save = fresh();
+        expect(save.semantic).toBe(true);
+        delete save.semantic;
+        expect((await store.load(save)).semantic).toBe(true);
+        const imported = restoreBackup(await makeBackup(save));
+        expect((await store.save(imported)).semantic).toBe(true);
+    });
+
+    test('upgrades the old automatic false once and remembers a subsequent opt-out', async () => {
+        const { store, files, load } = fixture();
+        await store.save({ ...fresh(), semantic: false });
+        const name = [...files.keys()].find(key => key.startsWith('eden-window-'));
+        const previous = JSON.parse(files.get(name));
+        delete previous.semanticDefault;
+        files.set(name, JSON.stringify(previous));
+        const upgraded = await load();
+        expect(upgraded.semantic).toBe(true);
+        await store.save({ ...upgraded, semantic: false });
+        const disabled = await load();
+        expect(disabled.semantic).toBe(false);
+        expect(branch(await materialize(disabled), 0, 'Another road').semantic).toBe(false);
+        await store.save(append(disabled, turn('Still off')));
+        expect((await load()).semantic).toBe(false);
+    });
+
     test('library metadata, resume, append, recall and a prefix branch read only required pages', async () => {
         const { store, reads, writes, load, list } = fixture();
         const original = long();
